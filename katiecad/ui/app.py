@@ -5759,6 +5759,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     _wand_schraffur = ""
     _wand_schraffur_abstand = 180.0
     _wand_hoehe = 2500.0
+    _wand_dach_kappen = True               # a roof of the storey cuts new walls (3D)
     _etage = 0                          # storey of the building tools (0 = ground floor)
 
     # ---- view: show one storey only -------------------------------------
@@ -5967,7 +5968,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if self._dach_daten is None:
             self._dach_daten = {"neigung": DACH_VORGABE["neigung"], "spitz": DACH_VORGABE["spitz"],
                                 "firsthoehe": DACH_VORGABE["firsthoehe"], "traufe": DACH_VORGABE["traufe"],
-                                "giebel": [], "etage": self._etage}
+                                "giebel": [], "etage": self._etage, "hilfslinien": True}
         return self._dach_daten
 
     def _dach_layer_daten(self):
@@ -6018,7 +6019,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.status.set(tr("msg.dach.fertig", h=f"{d.firsthoehe_berechnet():.0f}"))
 
     def _dach_bearbeiten(self, el):
-        d = {k: getattr(el, k) for k in ("neigung", "spitz", "firsthoehe", "traufe", "giebel", "etage")}
+        d = {k: getattr(el, k) for k in ("neigung", "spitz", "firsthoehe", "traufe", "giebel", "etage",
+                                         "hilfslinien")}
         dlg = DachDialog(self.root, d, neu=False, kanten=len(el.punkte))
         if dlg.result is None or not self._etage_pruefen(dlg.result["etage"]):
             return
@@ -6138,12 +6140,14 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         dlg = WandDialog(self.root, self._wand_dicke, self._wand_ausrichtung,
                          schraffur=self._wand_schraffur,
                          schraffur_abstand=self._wand_schraffur_abstand,
-                         hoehe=self._wand_hoehe, etage=self._etage)
+                         hoehe=self._wand_hoehe, etage=self._etage,
+                         dach_kappen=self._wand_dach_kappen)
         if dlg.result is None or not self._etage_pruefen(dlg.result["etage"]):
             self.aktives_werkzeug.set("auswahl")
             self._werkzeug_toolbar()
             return
         self._etage = dlg.result["etage"]
+        self._wand_dach_kappen = dlg.result["dach_kappen"]
         self._wand_dicke = dlg.result["dicke"]
         self._wand_ausrichtung = dlg.result["ausrichtung"]
         self._wand_schraffur = dlg.result["schraffur"]
@@ -6208,10 +6212,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def _wand_bearbeiten(self, el):
         dlg = WandDialog(self.root, el.dicke, el.ausrichtung, laenge=el.laenge(),
                          schraffur=el.schraffur, schraffur_abstand=el.schraffur_abstand,
-                         hoehe=el.hoehe, etage=el.etage)
+                         hoehe=el.hoehe, etage=el.etage, dach_kappen=el.dach_kappen)
         if dlg.result is None or not self._etage_pruefen(dlg.result["etage"]):
             return
         self._snapshot()
+        el.dach_kappen = dlg.result["dach_kappen"]
         el.etage = dlg.result["etage"]
         el.hoehe = dlg.result["hoehe"]
         el.dicke = dlg.result["dicke"]
@@ -6367,7 +6372,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     self.aktuelle_polylinie, geschlossen=geschlossen,
                     dicke=self._wand_dicke, ausrichtung=self._wand_ausrichtung,
                     schraffur=self._wand_schraffur, schraffur_abstand=self._wand_schraffur_abstand,
-                    hoehe=self._wand_hoehe, etage=self._etage, **self._wand_layer_daten()))
+                    hoehe=self._wand_hoehe, etage=self._etage,
+                    dach_kappen=self._wand_dach_kappen, **self._wand_layer_daten()))
             elif self.aktives_werkzeug.get() == "spline":
                 self._ziel_liste().append(Spline(self.aktuelle_polylinie,
                                                  geschlossen=geschlossen,

@@ -13,6 +13,7 @@ from katiecad.model.core import (Wand, Oeffnung, Decke, Treppe, Dach, Koerper3D,
                                  Polylinie, Kreis, Bogen, Ellipse, ZUSAMMENGESETZT, bogen_punkte,
                                  bogen_sweep, profil_aus_element, extrusion)
 from katiecad.model import geom3d as G
+from katiecad.model import dachkappen as DK
 from katiecad.model.core import G_dot_tiefe as core_dot_tiefe
 
 KOERPER_TYPEN = (Koerper3D, Gruppe3D)
@@ -34,7 +35,11 @@ def _wand_sig(el):
         return (tuple(tuple(p) for p in el.punkte), el.geschlossen, el.dicke, el.ausrichtung,
                 el.hoehe, tuple(tuple(o) for o in getattr(el, "_oeff3", [])), el._zbasis,
                 tuple((tuple(tuple(round(c, 1) for c in p) for p in q), h)
-                      for q, h in zip(getattr(el, "_abzug", []), getattr(el, "_abzug_h", []))))
+                      for q, h in zip(getattr(el, "_abzug", []), getattr(el, "_abzug_h", []))),
+                tuple(r[0] for r in getattr(el, "_dach", [])), bool(getattr(el, "dach_kappen", True)),
+                tuple((tuple(tuple(round(c, 1) for c in p) for p in q), a,
+                       tuple(round(v, 6) for v in b) if isinstance(b, (tuple, list)) else b)
+                      for q, a, b in getattr(el, "_abzug3", [])))
     if isinstance(el, Decke):
         return (tuple(tuple(p) for p in el.punkte), el.art, el.dicke, el.hoehe, el._zbasis,
                 tuple(tuple(tuple(p) for p in l) for l in getattr(el, "_aussparungen", [])))
@@ -66,9 +71,13 @@ def virtuelle_netze(el):
     netze = []
     if isinstance(el, Wand):
         zb = el._zbasis
-        netze = wand_netze([(q, a + zb, b + zb) for q, a, b in el.stuecke3d() if b - a > 1e-6],
+        netze = wand_netze([(q, a + zb, DK.hoehe_verschoben(b, zb)) for q, a, b in el.stuecke3d()
+                            if isinstance(b, (tuple, list)) or b - a > 1e-6],
                            [(q, h[0], h[1]) for q, h in zip(getattr(el, "_abzug", []),
-                                                            getattr(el, "_abzug_h", []))])
+                                                            getattr(el, "_abzug_h", []))
+                            if h is not None]
+                           + [(q, a + zb, DK.hoehe_verschoben(b, zb))
+                              for q, a, b in getattr(el, "_abzug3", [])])
     elif isinstance(el, Treppe):
         zb = el._zbasis
         netze = wand_netze([(q, a + zb, b + zb) for q, a, b in el.stuecke3d()])
@@ -353,7 +362,7 @@ def _quad_ccw(q):
 def _im_stueck(p, st):
     x, y, z = p
     q, za, zb = st
-    if z < za - 1e-9 or z > zb + 1e-9:
+    if z < za - 1e-9 or z > DK.oberkante(zb, x, y) + 1e-9:
         return False
     pos = neg = False
     for i in range(len(q)):
@@ -369,7 +378,7 @@ def _strikt_innen(p, st, rand=0.6):
     plane of the box count as inside only if p is clearly inside the plan outline)."""
     x, y, z = p
     q, za, zb = st
-    if z < za - rand or z > zb + rand:
+    if z < za - rand or z > DK.oberkante(zb, x, y) + rand:
         return False
     for i in range(len(q)):
         (ax, ay), (bx, by) = q[i], q[(i + 1) % len(q)]
@@ -399,23 +408,29 @@ def wand_netze(stuecke, abzug=None):
             (ax, ay), (bx, by) = q[i], q[(i + 1) % n]
             d = math.hypot(bx - ax, by - ay) or 1.0
             seit.append(((by - ay) / d, -(bx - ax) / d, 0.0))        # outward (counter-clockwise)
-        for z, nv in ((za, (0, 0, -1.0)), (zb, (0, 0, 1.0))):
-            idx = [nz.punkt((x, y, z)) for x, y in q]
-            if z == zb:
-                nz.flaeche(idx)
-            else:
-                nz.flaeche(list(reversed(idx)))
+        if isinstance(zb, (tuple, list)):                  # top cut by the roof: plane z = a*x + b*y + c
+            ln_ = math.sqrt(zb[0] ** 2 + zb[1] ** 2 + 1.0)
+            n_oben = (-zb[0] / ln_, -zb[1] / ln_, 1.0 / ln_)
+        else:
+            n_oben = (0, 0, 1.0)
+        for oben in (False, True):
+            hz = [DK.oberkante(zb, x, y) if oben else za for x, y in q]
+            idx = [nz.punkt((x, y, z)) for (x, y), z in zip(q, hz)]
+            nz.flaeche(idx if oben else list(reversed(idx)))
+            nv = n_oben if oben else (0, 0, -1.0)
             for i in range(n):
-                kanten.append(((*q[i], z), (*q[(i + 1) % n], z), nv, seit[i]))
+                kanten.append(((*q[i], hz[i]), (*q[(i + 1) % n], hz[(i + 1) % n]), nv, seit[i]))
         for i in range(n):
-            kanten.append(((*q[i], za), (*q[i], zb), seit[i - 1], seit[i]))
+            ti = DK.oberkante(zb, *q[i])
+            kanten.append(((*q[i], za), (*q[i], ti), seit[i - 1], seit[i]))
             j = (i + 1) % n
-            idx = [nz.punkt((*q[i], za)), nz.punkt((*q[j], za)), nz.punkt((*q[j], zb)),
-                   nz.punkt((*q[i], zb))]
+            tj = DK.oberkante(zb, *q[j])
+            idx = [nz.punkt((*q[i], za)), nz.punkt((*q[j], za)), nz.punkt((*q[j], tj)),
+                   nz.punkt((*q[i], ti))]
             nz.flaeche(idx)
         for x, y in q:
             verts.append((x, y, za))
-            verts.append((x, y, zb))
+            verts.append((x, y, DK.oberkante(zb, x, y)))
     eps = 0.6
     gesehen = set()
     neu = G.Netz()
@@ -453,6 +468,8 @@ def wand_netze(stuecke, abzug=None):
                         ts.add(t)
             if abs(ez) > 1e-9:
                 for zz in (za_, zb_):
+                    if isinstance(zz, (tuple, list)):
+                        continue
                     t = (zz - a[2]) / ez
                     if 1e-6 < t < 1 - 1e-6:
                         ts.add(t)
@@ -479,13 +496,21 @@ def wand_netze(stuecke, abzug=None):
                 continue
             gesehen.add(k)
             neu.kante(pkt(p0), pkt(p1))
+    # roof cut: where two pieces of the wall meet with different top planes (ridge / hip / the line
+    # where the roof reaches the wall top) the top surface has a crease - a real edge
+    schraeg = [st for st in stuecke if isinstance(st[2], (tuple, list))
+               or any(isinstance(o[2], (tuple, list)) for o in stuecke)]
+    if schraeg:
+        _knickkanten(stuecke, neu, pkt, gesehen)
     # where a side face of this wall meets the face of another wall (T joint, wall ending in a wall):
     # the vertical crease line there is not an edge of either box (it ends inside the other wall)
     for q, za, zb in stuecke:
         for aq, za2, zb2 in abzug:
-            z0, z1 = max(za, za2), min(zb, zb2)
-            if z1 - z0 < 1e-6:
-                continue
+            z0 = max(za, za2)
+            if not isinstance(zb, (tuple, list)) and not isinstance(zb2, (tuple, list)):
+                z1 = min(zb, zb2)
+                if z1 - z0 < 1e-6:
+                    continue
             for i in range(len(q)):
                 (ax, ay), (bx, by) = q[i], q[(i + 1) % len(q)]
                 for j in range(len(aq)):
@@ -500,6 +525,9 @@ def wand_netze(stuecke, abzug=None):
                     if not (1e-4 < t < 1 - 1e-4 and 1e-4 < u < 1 - 1e-4):
                         continue
                     px, py = ax + ex * t, ay + ey * t
+                    z1 = min(DK.oberkante(zb, px, py), DK.oberkante(zb2, px, py))
+                    if z1 - z0 < 1e-6:
+                        continue
                     mz = (z0 + z1) / 2.0
                     if any(_strikt_innen((px, py, mz), st) for st in stuecke + abzug
                            if st is not (q, za, zb) and st is not (aq, za2, zb2)
@@ -511,6 +539,35 @@ def wand_netze(stuecke, abzug=None):
                     gesehen.add(k)
                     neu.kante(pkt((px, py, z0)), pkt((px, py, z1)))
     return [neu]
+
+
+def _knickkanten(stuecke, netz, pkt, gesehen):
+    """Top edges shared by two pieces whose tops differ in slope: drawn as edges of the wall."""
+    ringe = []
+    for q, za, zb in stuecke:
+        for i in range(len(q)):
+            a, b = q[i], q[(i + 1) % len(q)]
+            ringe.append((a, b, zb))
+    for i, (a1, b1, t1) in enumerate(ringe):
+        for a2, b2, t2 in ringe[i + 1:]:
+            if not ((math.hypot(a1[0] - b2[0], a1[1] - b2[1]) < 0.5
+                     and math.hypot(b1[0] - a2[0], b1[1] - a2[1]) < 0.5)):
+                continue
+            za1, zb1 = DK.oberkante(t1, *a1), DK.oberkante(t1, *b1)
+            za2, zb2 = DK.oberkante(t2, *a1), DK.oberkante(t2, *b1)
+            if abs(za1 - za2) > 0.5 or abs(zb1 - zb2) > 0.5:
+                continue                                    # a step, not a crease (handled by the probes)
+            pl1 = t1 if isinstance(t1, (tuple, list)) else (0.0, 0.0, t1)
+            pl2 = t2 if isinstance(t2, (tuple, list)) else (0.0, 0.0, t2)
+            if abs(pl1[0] - pl2[0]) < 1e-6 and abs(pl1[1] - pl2[1]) < 1e-6:
+                continue                                    # same slope: one surface
+            p0, p1 = (a1[0], a1[1], za1), (b1[0], b1[1], zb1)
+            k = tuple(sorted(((round(p0[0], 1), round(p0[1], 1), round(p0[2], 1)),
+                              (round(p1[0], 1), round(p1[1], 1), round(p1[2], 1)))))
+            if k in gesehen:
+                continue
+            gesehen.add(k)
+            netz.kante(pkt(p0), pkt(p1))
 
 
 def wand_treffer(elemente, kamera, cx, cy, mx, my):

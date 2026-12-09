@@ -1569,8 +1569,12 @@ class Wand(Polylinie):
     which is computed by wand_verknuepfen()."""
 
     def __init__(self, punkte, geschlossen=False, dicke=240.0, ausrichtung="mitte",
-                 schraffur="", schraffur_abstand=180.0, hoehe=WAND_HOEHE_STANDARD, etage=0, **kw):
+                 schraffur="", schraffur_abstand=180.0, hoehe=WAND_HOEHE_STANDARD, etage=0,
+                 dach_kappen=True, **kw):
         kw.pop("oeffnungen", None)
+        kw.pop("_dach", None)
+        kw.pop("_abzug3", None)
+        kw.pop("_stk", None)
         kw.pop("_zbasis", None)
         kw.pop("_oeff3", None)
         kw.pop("_netz3d", None)
@@ -1587,7 +1591,11 @@ class Wand(Polylinie):
         self.schraffur_abstand = max(5.0, float(schraffur_abstand))
         self.hoehe = max(1.0, float(hoehe))        # wall height (mm): the wall is a solid in 3D
         self.etage = _etage_klemmen(etage)            # storey (0 = ground floor, 1 = above ceiling 0, ...)
+        self.dach_kappen = bool(dach_kappen)         # a roof of the same storey cuts the wall (3D)
         self._zbasis = 0.0                         # runtime only: floor level of the storey (mm)
+        self._dach = []               # runtime only: [(signature, roof regions)] of the roofs of the storey
+        self._abzug3 = []             # runtime only: 3D pieces of neighbour walls that the roof cuts
+        self._stk = None              # runtime only: cache of stuecke3d()
         self._oeff3 = []              # runtime only: [(segment, t0, t1, z0, z1)] openings in 3D
         self._luecken = []            # runtime only: [(segment, t0, t1)] door gaps
         self._fenster = []            # runtime only: window openings (hatch stays free there)
@@ -1605,11 +1613,43 @@ class Wand(Polylinie):
         d.pop("_oeff3", None)
         d.pop("_netz3d", None)
         d.pop("_zbasis", None)
+        d.pop("_dach", None)
+        d.pop("_abzug3", None)
+        d.pop("_stk", None)
         return d
 
     # ---- geometry -------------------------------------------------------
     def stuecke3d(self):
-        """The wall as boxes for the 3D view: [(quad, z_from, z_to)]. Every wall piece between
+        """The wall as solids for the 3D view: [(polygon, z_from, z_to)]. z_to is a number (flat
+        top) or a plane (a, b, c) when a roof of the storey cuts the wall (z = a*x + b*y + c).
+        Cached; without roof every piece is a box."""
+        roh = self._stuecke_roh()
+        if not (self.dach_kappen and self._dach) or min(
+                (r[2] for r in self._dach), default=1e18) >= self.hoehe:
+            return roh
+        sig = (tuple(roh_s for roh_s in ((tuple(map(tuple, q)), a, b) for q, a, b in roh)),
+               tuple(r[0] for r in self._dach))
+        c = self._stk
+        if c is not None and c[0] == sig:
+            return c[1]
+        from katiecad.model.dachkappen import kappen
+        out = []
+        for q, a, b in roh:
+            ergebnis = None
+            for _sig, reg, _tr in self._dach:
+                ergebnis = kappen(q, a, b, reg)
+                if ergebnis is not None:
+                    break
+            out += ergebnis if ergebnis is not None else [(q, a, b)]
+        self._stk = (sig, out)
+        return out
+
+    def dach_aktiv(self):
+        """True when the roof of the storey cuts this wall (3D view)."""
+        return any(isinstance(b, (tuple, list)) for _q, _a, b in self.stuecke3d())
+
+    def _stuecke_roh(self):
+        """The wall as boxes: [(quad, z_from, z_to)]. Every wall piece between
         the openings goes up to `hoehe`; over a door / under and over a window short pieces
         remain (openings from wand_verknuepfen: self._oeff3)."""
         segs = self._segmente()
@@ -2344,10 +2384,16 @@ def wand_verknuepfen(elemente):
             b = etage_basis(elemente, getattr(el, "etage", 0))
             el._zbasis = 0.0 if b is None else b
     decken_aussparungen(elemente)
+    daecher = [e for e in elemente if isinstance(e, Dach)]
     for w in waende:
         w._luecken = []
         w._fenster = []
         w._oeff3 = []
+        w._dach = []                       # roofs of the storey cut the wall in the 3D view
+        if w.dach_kappen:
+            for dch in daecher:
+                if getattr(dch, "etage", 0) == w.etage and len(dch.punkte) >= 3:
+                    w._dach.append((dch.regionen_signatur(), dch.regionen(), dch.traufe))
     for o in oeff:
         o._geo = None
         treffer = []
@@ -2428,7 +2474,7 @@ def waende_bereinigen(waende):
         boxen.append((min(x for x, _ in pts), min(y for _, y in pts),
                       max(x for x, _ in pts), max(y for _, y in pts)) if pts else None)
     for i, w in enumerate(waende):
-        w._abzug, w._abzug_schr, w._abzug_h = [], [], []
+        w._abzug, w._abzug_schr, w._abzug_h, w._abzug3 = [], [], [], []
         for j, v in enumerate(waende):
             if i == j or boxen[i] is None or boxen[j] is None or w.etage != v.etage:
                 continue
@@ -2436,7 +2482,11 @@ def waende_bereinigen(waende):
             if b[2] < a[0] or b[0] > a[2] or b[3] < a[1] or b[1] > a[3]:
                 continue
             w._abzug += koerper[j]
-            w._abzug_h += [(v._zbasis, v._zbasis + v.hoehe)] * len(koerper[j])   # z range per body quad (3D)
+            if v._dach and v.dach_aktiv():          # the roof cuts v: its real 3D pieces count
+                w._abzug_h += [None] * len(koerper[j])
+                w._abzug3 += [(q, a, b) for q, a, b in v.stuecke3d()]
+            else:
+                w._abzug_h += [(v._zbasis, v._zbasis + v.hoehe)] * len(koerper[j])   # z range per body quad (3D)
             if j < i and v.schraffur in ("schraeg", "kreuz") and v.schraffur_abstand == w.schraffur_abstand:
                 w._abzug_schr += koerper[j]
 
@@ -7271,6 +7321,19 @@ def _gestrichelt(poly, strich=120.0, luecke=90.0):
     return out
 
 
+def _gestrichelt_linie(a, b, strich=120.0, luecke=90.0):
+    """Segment a-b as dashed segments [([p, q], False)]."""
+    ln = math.hypot(b[0] - a[0], b[1] - a[1])
+    out = []
+    pos = 0.0
+    while pos < ln - 1e-9:
+        e = min(pos + strich, ln)
+        out.append(([(a[0] + (b[0] - a[0]) * pos / ln, a[1] + (b[1] - a[1]) * pos / ln),
+                     (a[0] + (b[0] - a[0]) * e / ln, a[1] + (b[1] - a[1]) * e / ln)], False))
+        pos = e + luecke
+    return out
+
+
 def _rechtecke_vereinigen(rects):
     """Outline(s) of the union of axis-parallel rectangles (u0, v0, u1, v1): counter-clockwise
     polygons with the collinear points removed."""
@@ -7344,6 +7407,7 @@ _inst(Treppe, skalieren=_sk_treppe, spiegeln=_sp_treppe)
 DACH_LAYER = "Dächer"
 DACH_LAYER_FARBE = ("#c97b5a", 0.25)
 DACH_VORGABE = {"neigung": 35.0, "spitz": True, "firsthoehe": 2000.0, "traufe": WAND_HOEHE_STANDARD + 200.0}
+DACH_HILFSLINIEN = ((1000.0, 200.0, 100.0), (2000.0, 40.0, 80.0))     # height, dash, gap (plan view)
 
 
 class Dach(Polylinie):
@@ -7354,8 +7418,8 @@ class Dach(Polylinie):
     of the storey. Solid in the 3D view only; the plan shows outline, ridges, hips and valleys."""
 
     def __init__(self, punkte, geschlossen=True, neigung=35.0, spitz=True, firsthoehe=2000.0,
-                 traufe=WAND_HOEHE_STANDARD + 200.0, giebel=None, etage=0, **kw):
-        for k in ("_netz3d", "_zbasis", "_dachgeo"):
+                 traufe=WAND_HOEHE_STANDARD + 200.0, giebel=None, etage=0, hilfslinien=True, **kw):
+        for k in ("_netz3d", "_zbasis", "_dachgeo", "_regionen"):
             kw.pop(k, None)
         super().__init__(punkte, True, **kw)
         self.typ = "dach"
@@ -7366,11 +7430,12 @@ class Dach(Polylinie):
         self.giebel = sorted({int(g) for g in (giebel or []) if isinstance(g, (int, float)) and g == g
                               and 1 <= g <= max(1, len(self.punkte))})
         self.etage = _etage_klemmen(etage)
+        self.hilfslinien = bool(hilfslinien)       # plan: dashed lines where the slope is 1 m / 2 m high
         self._zbasis = 0.0
 
     def to_dict(self):
         d = super().to_dict()
-        for k in ("_zbasis", "_netz3d", "_dachgeo"):
+        for k in ("_zbasis", "_netz3d", "_dachgeo", "_regionen"):
             d.pop(k, None)
         return d
 
@@ -7395,6 +7460,26 @@ class Dach(Polylinie):
         self._dachgeo = (sig, g)
         return g
 
+    def regionen_signatur(self):
+        return (tuple(tuple(p) for p in self.punkte), self.neigung, self.spitz, self.firsthoehe,
+                self.traufe, tuple(self.giebel))
+
+    def regionen(self):
+        """Roof planes as regions for cutting walls (see dachkappen.py), cached."""
+        g = self.geometrie()
+        sig = (tuple(tuple(p) for p in self.punkte), self.neigung, self.spitz, self.firsthoehe,
+               self.traufe, tuple(self.giebel))
+        c = getattr(self, "_regionen", None)
+        if c is not None and c[0] == sig:
+            return c[1]
+        try:
+            from katiecad.model import dachkappen, geom3d
+            reg = dachkappen.regionen(self.punkte, g, self.traufe, geom3d.triangulieren)
+        except Exception:
+            reg = []
+        self._regionen = (sig, reg)
+        return reg
+
     def firsthoehe_berechnet(self):
         g = self.geometrie()
         zs = [z for _e, p in g["flaechen"] for _x, _y, z in p]
@@ -7411,6 +7496,7 @@ class Dach(Polylinie):
             out.append(([(a[0], a[1]), (b[0], b[1])], False))
         for pl in g["plateau"] or []:
             out.append(([(x, y) for x, y, _z in pl], True))
+        out += self._hilfslinien()
         for k in self.giebel:                                  # gable end: second line inside
             i, j = k - 1, k % n
             (ax, ay), (bx, by) = self.punkte[i], self.punkte[j]
@@ -7422,6 +7508,21 @@ class Dach(Polylinie):
                 nx, ny = -nx, -ny
             d = min(80.0, ln * 0.1)
             out.append(([(ax + nx * d, ay + ny * d), (bx + nx * d, by + ny * d)], False))
+        return out
+
+    def _hilfslinien(self):
+        """Dashed lines where the roof surface is 1 m / 2 m above the floor of the storey (usable
+        height of an attic room); only where the roof reaches that height above the eaves."""
+        if not self.hilfslinien or self.traufe >= DACH_HILFSLINIEN[-1][0]:
+            return []
+        from katiecad.model import dachkappen
+        reg = self.regionen()
+        out = []
+        for h, strich, luecke in DACH_HILFSLINIEN:
+            if h <= self.traufe + 1.0:
+                continue
+            for a, b in dachkappen.hoehenlinie(reg, h):
+                out.extend(_gestrichelt_linie(a, b, strich, luecke))
         return out
 
     def _auf_giebelkante(self, a, b):
