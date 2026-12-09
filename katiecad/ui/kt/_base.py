@@ -114,32 +114,95 @@ def skalierung():
 
 
 _bildschirm = [None]
+_schirm = [None]
+_vschirm = [None]
+
+
+def _schirm_lesen():
+    """Logical screen sizes: primary screen (w, h) and the whole virtual desktop
+    (x, y, w, h). Windows via GetSystemMetrics (a dedicated user32 instance, so the argtypes
+    that other modules set on the shared windll.user32 are not disturbed, see KIVY_SCHICHT.md);
+    elsewhere the Kivy window size (best available). Cached - the screen does not change while
+    the program runs.
+    """
+    if _schirm[0] is not None:
+        return _schirm[0], _vschirm[0]
+    import sys
+    erg = None
+    verg = None
+    if sys.platform.startswith("win"):
+        try:
+            import ctypes
+            u32 = ctypes.WinDLL("user32")
+            w = int(u32.GetSystemMetrics(0))      # SM_CXSCREEN
+            h = int(u32.GetSystemMetrics(1))      # SM_CYSCREEN
+            vx = int(u32.GetSystemMetrics(76))    # SM_XVIRTUALSCREEN
+            vy = int(u32.GetSystemMetrics(77))    # SM_YVIRTUALSCREEN
+            vw = int(u32.GetSystemMetrics(78))    # SM_CXVIRTUALSCREEN
+            vh = int(u32.GetSystemMetrics(79))    # SM_CYVIRTUALSCREEN
+            if w > 0 and h > 0:
+                erg = (w, h)
+            if vw > 0 and vh > 0:
+                verg = (vx, vy, vw, vh)
+        except Exception:
+            erg = verg = None
+    if erg is None:
+        try:
+            from kivy.core.window import Window
+            erg = (int(Window.width), int(Window.height))
+        except Exception:
+            erg = (0, 0)
+    if verg is None:
+        verg = (0, 0, erg[0], erg[1])
+    _schirm[0], _vschirm[0] = erg, verg
+    return erg, verg
+
+
+def bildschirm_groesse():
+    """Logical width and height of the primary screen, like Tk's winfo_screenwidth/height."""
+    return _schirm_lesen()[0]
+
+
+def virtueller_bildschirm():
+    """Logical (x, y, width, height) of the whole virtual desktop (all monitors)."""
+    return _schirm_lesen()[1]
 
 
 def auf_bildschirm(w, h):
-    """macOS: limits a wished window size to the screen (menu bar, Dock and window frame are left out). A
-    window larger than the screen is shrunk by the system, but Kivy does not notice, so the
-    top of the program would be cut off. Elsewhere / if the size is unknown: unchanged."""
+    """Limits a wished window size to the screen so the program is never cut off. A window
+    larger than the screen is shrunk by the system, but Kivy does not notice, so the top of
+    the program would be cut off. macOS: menu bar, Dock and window frame are left out. Windows:
+    a small margin for the task bar. Elsewhere / if the size is unknown: unchanged.
+    `w`, `h` are in device pixels.
+    """
     import sys
-    if not sys.platform == "darwin":
-        return w, h
-    if _bildschirm[0] is None:
-        _bildschirm[0] = (0, 0)
+    if sys.platform == "darwin":
+        if _bildschirm[0] is None:
+            _bildschirm[0] = (0, 0)
+            try:
+                import subprocess
+                erg = subprocess.run(
+                    ["osascript", "-e",
+                     'tell application "Finder" to get bounds of window of desktop'],
+                    capture_output=True, text=True, timeout=5).stdout
+                z = [int(t) for t in erg.replace(",", " ").split()]
+                if len(z) == 4:
+                    _bildschirm[0] = (z[2] - z[0], z[3] - z[1])
+            except Exception:
+                pass
+        sw, sh = _bildschirm[0]
+        if sw <= 0 or sh <= 0:
+            return w, h
+        return min(w, sw - 40), min(h, sh - 200)
+    if sys.platform.startswith("win"):
         try:
-            import subprocess
-            erg = subprocess.run(
-                ["osascript", "-e",
-                 'tell application "Finder" to get bounds of window of desktop'],
-                capture_output=True, text=True, timeout=5).stdout
-            z = [int(t) for t in erg.replace(",", " ").split()]
-            if len(z) == 4:
-                _bildschirm[0] = (z[2] - z[0], z[3] - z[1])
+            sw, sh = bildschirm_groesse()
+            if sw > 0 and sh > 0:
+                # leave room for the task bar (below) and the window frame
+                return min(w, max(1, sw - 16)), min(h, max(1, sh - 60))
         except Exception:
             pass
-    sw, sh = _bildschirm[0]
-    if sw <= 0 or sh <= 0:
-        return w, h
-    return min(w, sw - 40), min(h, sh - 200)
+    return w, h
 
 
 def alles_neu():

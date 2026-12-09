@@ -21,9 +21,46 @@ def gewuenscht():
     return "tk" if os.environ.get("KATIECAD_UI", "").strip().lower() in ("tk", "tkinter") else "kivy"
 
 
+def _windows_dpi_aware():
+    """Windows: declare the process DPI-aware before any window is created. Without this,
+    Windows renders the window at 96 dpi and then bitmap-stretches it on every screen whose
+    scale is not 100 % (4K at 150 % etc.), so text and lines look blurry. Per-Monitor V2 also
+    keeps the window sharp when two monitors have different scales; then GetMonitorInfoW /
+    SetWindowPos (titelleiste.py) report physical pixels, which the layer already expects.
+    The Tk fallback (KATIECAD_UI=tk) is covered as well, because this runs before either
+    interface is imported.
+    """
+    if not sys.platform.startswith("win"):
+        return
+    try:
+        import ctypes
+        u32 = ctypes.WinDLL("user32")          # own instance, see KIVY_SCHICHT.md
+        fn = u32.SetProcessDpiAwarenessContext
+        fn.restype = ctypes.c_bool
+        fn.argtypes = [ctypes.c_void_p]
+        if fn(ctypes.c_void_p(-4)):            # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+            return
+    except Exception:
+        pass
+    try:
+        import ctypes
+        sh = ctypes.WinDLL("shcore")
+        sh.SetProcessDpiAwareness.restype = ctypes.c_long   # HRESULT: S_OK == 0
+        if sh.SetProcessDpiAwareness(2) == 0:              # PROCESS_PER_MONITOR_DPI_AWARE
+            return
+    except Exception:
+        pass
+    try:
+        import ctypes
+        ctypes.WinDLL("user32").SetProcessDPIAware()       # system-aware fallback
+    except Exception:
+        pass
+
+
 def oberflaeche_waehlen():
     """Called by the start scripts before the user interface is imported. Without a usable
     Kivy (not installed, no OpenGL window) KatieCAD falls back to the Tk interface."""
+    _windows_dpi_aware()                 # before any window (Kivy or Tk) is created
     if gewuenscht() == "kivy":
         try:
             installieren()

@@ -573,22 +573,22 @@ class Misc:
         return True
 
     def winfo_screenwidth(self):
-        return int(_base.logisch(Window.width))
+        return int(_base.logisch(_base.bildschirm_groesse()[0]))
 
     def winfo_screenheight(self):
-        return int(_base.logisch(Window.height))
+        return int(_base.logisch(_base.bildschirm_groesse()[1]))
 
     def winfo_vrootx(self):
-        return 0
+        return int(_base.logisch(_base.virtueller_bildschirm()[0]))
 
     def winfo_vrooty(self):
-        return 0
+        return int(_base.logisch(_base.virtueller_bildschirm()[1]))
 
     def winfo_vrootwidth(self):
-        return int(_base.logisch(Window.width))
+        return int(_base.logisch(_base.virtueller_bildschirm()[2]))
 
     def winfo_vrootheight(self):
-        return int(_base.logisch(Window.height))
+        return int(_base.logisch(_base.virtueller_bildschirm()[3]))
 
     def winfo_pointerxy(self):
         return self._kt_root_._kt_maus_tk()
