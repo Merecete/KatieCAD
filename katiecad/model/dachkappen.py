@@ -288,3 +288,13 @@ def hoehenlinie(reg, h):
         if len(pts) == 2 and math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) > 1.0:
             out.append((pts[0], pts[1]))
     return out
+
+
+def auf_flaechen(reg, p, tol=2.0):
+    """True when the point p (x, y, z; same height basis as the regions) lies on one of the roof
+    faces themselves (the triangles of the regions, not the strip outside the outline)."""
+    x, y, z = p
+    for poly, (a, b, c) in reg:
+        if len(poly) == 3 and _im_konvex((x, y), poly, 1.5) and abs(a * x + b * y + c - z) <= tol:
+            return True
+    return False

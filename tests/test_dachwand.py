@@ -118,6 +118,20 @@ zmax = max(DK.oberkante(b, x, y) for q, _a, b in wg1.stuecke3d() for x, y in q)
 nz1 = S.virtuelle_netze(wg1)[0]
 check(abs(max(p[2] for p in nz1.punkte) - (zb + zmax)) < 1, "Netz der Dachgeschosswand liegt auf der Etage")
 
+# shown roof: the top edges of the cut walls (they lie in the roof surface) are left out of the
+# meshes; hidden roof: all edges stay
+d, w_g, w_t, w_i, w_p = szene()
+mit, _o = S.koerper_netze_offen([d, w_i, w_p])
+ohne, _o = S.koerper_netze_offen([w_i, w_p])
+def n_kanten(paare, el):
+    return sum(len(nz.kanten) for e, nz in paare if e is el)
+check(n_kanten(mit, w_i) < n_kanten(ohne, w_i) and n_kanten(mit, w_p) < n_kanten(ohne, w_p),
+      "Dach sichtbar: Wandkanten in der Dachflaeche entfallen")
+check(all(len(a.flaechen) == len(b.flaechen) for (e1, a), (e2, b) in zip(mit[1:], ohne)),
+      "Flaechen bleiben (verdeckte Linien)")
+check(n_kanten(ohne, w_i) == sum(len(nz.kanten) for nz in S.virtuelle_netze(w_i)),
+      "Dach ausgeblendet: alle Wandkanten bleiben")
+
 for sp in ("de", "en", "es", "fr"):
     for k in ("dlg.wand.dach_kappen", "dlg.dach.hilfslinien", "dlg.dach.traufe", "dlg.dach.hinweis"):
         check(I.TEXTE[sp].get(k), f"i18n {k} {sp}")

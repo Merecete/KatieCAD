@@ -711,12 +711,40 @@ def koerper_netze_offen(elemente):
         else:
             paare.extend((top, nz) for nz in el.netze())
 
+    daecher = [(DK.verschoben(d.regionen(), getattr(d, "_zbasis", 0.0))) for d in elemente
+               if isinstance(d, Dach) and len(d.punkte) >= 3]
     for el in elemente:
         if ist_3d(el):
             sammeln(el, el)
+        elif daecher and isinstance(el, Wand):
+            paare.extend((el, _ohne_dachkanten(nz, daecher)) for nz in virtuelle_netze(el))
         else:
             paare.extend((el, nz) for nz in virtuelle_netze(el))
     return paare, offen
+
+
+def _ohne_dachkanten(nz, daecher):
+    """Copy of a wall mesh without the edges that lie in the surface of a shown roof: where the
+    roof cuts a wall, its top edges run in the roof surface - they would show through it. The
+    faces stay (hidden-line), only those edges are left out. Meshes without such edges are
+    returned unchanged."""
+    def auf_dach(p):
+        return any(DK.auf_flaechen(reg, p) for reg in daecher)
+
+    weg = []
+    for k, (i, j) in enumerate(nz.kanten):
+        a, b = nz.punkte[i], nz.punkte[j]
+        m = tuple((a[c] + b[c]) / 2.0 for c in range(3))
+        if auf_dach(a) and auf_dach(b) and auf_dach(m):
+            weg.append(k)
+    if not weg:
+        return nz
+    neu = G.Netz()
+    neu.punkte = list(nz.punkte)
+    neu.flaechen = [list(f) for f in nz.flaechen]
+    skip = set(weg)
+    neu.kanten = [kk for n_, kk in enumerate(nz.kanten) if n_ not in skip]
+    return neu
 
 
 def verdeckt_ergebnis(paare, offen, kamera, cx, cy, cache=None, signatur_extra=(), grob=False):
