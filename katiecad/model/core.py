@@ -687,6 +687,8 @@ BEFEHLE = {
     "3D": "3d:oeffnen", "3DANSICHT": "3d:oeffnen", "3DVIEW": "3d:oeffnen",
     "QUADER": "3d:neu:quader", "BOX": "3d:neu:quader",
     "SCHRANK": "3d:neu:schrank", "CABINET": "3d:neu:schrank",
+    "MONTAGEPLATTE": "3d:neu:montageplatte", "MOUNTINGPLATE": "3d:neu:montageplatte",
+    "SAMMELSCHIENE": "3d:neu:sammelschiene", "BUSBAR": "3d:neu:sammelschiene",
     "PYRAMIDE": "3d:neu:pyramide", "PYRAMID": "3d:neu:pyramide",
     "ZYLINDER": "3d:neu:zylinder", "CYLINDER": "3d:neu:zylinder",
     "KEGEL": "3d:neu:kegel", "CONE": "3d:neu:kegel",

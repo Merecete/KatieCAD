@@ -202,6 +202,15 @@ def _zeichne(name, d, c, f):
         d.rectangle([18 * f, 6 * f, 82 * f, 88 * f], outline=c, width=int(6 * f))
         d.rectangle([28 * f, 16 * f, 72 * f, 70 * f], outline=c, width=int(4 * f))
         L([(66, 40), (66, 54)], 6); L([(10, 94), (90, 94)], 6)
+    elif name == "k_montageplatte":
+        d.rectangle([14 * f, 8 * f, 86 * f, 90 * f], outline=c, width=int(6 * f))
+        for _cx, _cy in ((26, 20), (74, 20), (26, 78), (74, 78)):
+            d.ellipse([(_cx - 5) * f, (_cy - 5) * f, (_cx + 5) * f, (_cy + 5) * f], outline=c, width=int(4 * f))
+        L([(36, 40), (64, 40)], 4); L([(36, 58), (64, 58)], 4)
+    elif name == "k_sammelschiene":
+        for _y in (22, 46, 70):
+            d.rectangle([8 * f, (_y - 7) * f, 92 * f, (_y + 7) * f], outline=c, width=int(5 * f))
+        L([(30, 8), (30, 90)], 5); L([(70, 8), (70, 90)], 5)
     elif name == "k_zylinder":
         d.ellipse([20 * f, 8 * f, 80 * f, 34 * f], outline=c, width=int(6 * f))
         d.arc([20 * f, 62 * f, 80 * f, 90 * f], 0, 180, fill=c, width=int(6 * f))
@@ -320,7 +329,7 @@ NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
          "vpunkt", "verbindung", "querverweis", "maske", "klemme", "kabel",
          "koordinatenfeld", "suchen", "zoom_plus", "zoom_minus",
          "zoom_grenzen", "reset", "ftext", "laenge", "manip",
-         "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_zylinder", "k_kegel", "k_pyramide",
+         "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_montageplatte", "k_sammelschiene", "k_zylinder", "k_kegel", "k_pyramide",
          "k_kugel", "extrudieren", "loch", "block3d", "aufloesen3d", "persp",
          "einpassen3d", "iso3d", "hoehe3d", "raster3d", "verdeckt3d", "flaeche3d", "skizze_kreis",
          "skizze_rechteck", "skizze_linie", "skizze_poly", "ebene0", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot", "verschieben3d")

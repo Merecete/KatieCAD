@@ -60,6 +60,8 @@ BESCHREIBUNG = {
     "3d:neu:kugel": "3D: esfera",
     "3d:neu:pyramide": "3D: pirámide",
     "3d:neu:quader": "3D: caja",
+    "3d:neu:montageplatte": "3D: placa de montaje",
+    "3d:neu:sammelschiene": "3D: barra colectora",
     "3d:neu:schrank": "3D: armario",
     "3d:neu:zylinder": "3D: cilindro",
     "3d:oeffnen": "Abrir la vista 3D",

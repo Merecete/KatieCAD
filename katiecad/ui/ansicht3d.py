@@ -28,6 +28,7 @@ VERDECKT_GROB_S = 1.5          # coarse run slower than this: wireframe while na
 from katiecad.model import geom3d as G
 from katiecad.model import szene3d as S
 from katiecad.model import schrank as SCHR
+from katiecad.model import montage as MON
 from katiecad.ui.dialogs import _modal, _LayoutNameDialog
 
 # basic 2D tools of the toolbar -> their 3D counterparts (drawing on the work plane / 3D dimension)
@@ -74,7 +75,168 @@ def koerper_bauen(art, par, x, y, z):
                                   platte, par.get("sockel", 0.0), bool(par.get("tuer")),
                                   bool(par.get("seite_l")), bool(par.get("seite_r")),
                                   bool(par.get("griff_links")))
+    if art == "montageplatte":
+        return MON.montageplatte_bauen(par["breite"], par["hoehe"], x, y, z, par.get("dicke", 3.0))
+    if art == "sammelschiene":
+        return MON.sammelschienen_bauen(par["breite"], par["dicke"], par["laenge"],
+                                        int(par.get("pole", 3)), par.get("abstand", 60.0),
+                                        bool(par.get("senkrecht")), bool(par.get("flach", 1)),
+                                        bool(par.get("traeger", 1)), x, y, z)
     raise ValueError(art)
+
+
+class _BlockDialog(tk.Toplevel):
+    """Base of the small block dialogs (mounting plate, busbars): list + numeric fields +
+    check boxes + position, 'place with click'. result = (par, (x, y, z), mit_klick) in mm."""
+    TITEL = ""
+
+    def __init__(self, parent, faktor, einheit, ort):
+        super().__init__(parent)
+        self.result = None
+        self.f, self.einheit = faktor, einheit
+        self.title(tr(self.TITEL))
+        self.transient(parent)
+        self.configure(bg=FARBEN["bg_mittel"])
+        self.resizable(False, False)
+        self.rahmen = ttk.Frame(self, padding=12)
+        self.rahmen.pack(fill=tk.BOTH, expand=True)
+        self.vars = {}
+        self.zeile = 0
+        self.ort = ort
+
+    def liste(self, text, werte, start, befehl):
+        ttk.Label(self.rahmen, text=text).grid(row=self.zeile, column=0, sticky=tk.W, pady=3)
+        v = tk.StringVar(value=start)
+        cb = ttk.Combobox(self.rahmen, textvariable=v, values=werte, width=26, state="readonly")
+        cb.grid(row=self.zeile, column=1, padx=8, pady=3)
+        cb.bind("<<ComboboxSelected>>", lambda e: befehl())
+        self.zeile += 1
+        return v
+
+    def feld(self, key, text, wert, einheit=True):
+        ttk.Label(self.rahmen, text=text + (f" ({self.einheit})" if einheit else "")
+                  ).grid(row=self.zeile, column=0, sticky=tk.W, pady=3)
+        v = tk.StringVar(value="%g" % wert)
+        self.vars[key] = v
+        ttk.Entry(self.rahmen, textvariable=v, width=12).grid(row=self.zeile, column=1,
+                                                              sticky=tk.W, padx=8, pady=3)
+        self.zeile += 1
+
+    def haken(self, key, text, wert):
+        v = tk.BooleanVar(value=wert)
+        self.vars[key] = v
+        ttk.Checkbutton(self.rahmen, text=text, variable=v
+                        ).grid(row=self.zeile, column=0, columnspan=2, sticky=tk.W, pady=2)
+        self.zeile += 1
+
+    def ort_felder(self):
+        for key, wert in (("x", self.ort[0] / self.f), ("y", self.ort[1] / self.f), ("z", 0.0)):
+            self.feld(key, tr("d3.dlg." + key), wert)
+
+    def abschluss(self):
+        self.klick = tk.BooleanVar(value=True)
+        ttk.Checkbutton(self.rahmen, text=tr("d3.dlg.klick"), variable=self.klick
+                        ).grid(row=self.zeile, column=0, columnspan=2, sticky=tk.W, pady=6)
+        bt = ttk.Frame(self.rahmen)
+        bt.grid(row=self.zeile + 1, column=0, columnspan=2, pady=(6, 0))
+        ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
+        ttk.Button(bt, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=6)
+        self.bind("<Return>", lambda e: self._ok())
+        self.bind("<Escape>", lambda e: self.destroy())
+        _modal(self)
+
+    def _zahl(self, key):
+        return float(self.vars[key].get().strip().replace(",", "."))
+
+    def _setze(self, key, mm):
+        self.vars[key].set("%g" % round(mm / self.f, 3))
+
+    def _ok(self):
+        try:
+            par = self.parameter()
+            pos = (self._zahl("x") * self.f, self._zahl("y") * self.f, self._zahl("z") * self.f)
+        except ValueError:
+            messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
+            return
+        self.result = (par, pos, bool(self.klick.get()))
+        self.destroy()
+
+
+class MontageplatteDialog(_BlockDialog):
+    """Mounting plate without cabinet: standard size or free dimensions."""
+    TITEL = "d3.neu.montageplatte"
+
+    def __init__(self, parent, faktor, einheit, ort):
+        super().__init__(parent, faktor, einheit, ort)
+        frei = tr("d3.schrank.frei")
+        self._namen = [frei] + [MON.platte_name(p) for p in MON.PLATTEN]
+        self.auswahl = self.liste(tr("d3.schrank.auswahl"), self._namen, self._namen[1],
+                                  self._gewaehlt)
+        self.feld("breite", tr("d3.dlg.breite"), 499)
+        self.feld("hoehe", tr("d3.dlg.hoehe"), 1496)
+        self.feld("dicke", tr("d3.platte.dicke"), 3)
+        self.ort_felder()
+        self.abschluss()
+        self._gewaehlt()
+
+    def _gewaehlt(self):
+        i = self._namen.index(self.auswahl.get())
+        if i:
+            self._setze("breite", MON.PLATTEN[i - 1][0])
+            self._setze("hoehe", MON.PLATTEN[i - 1][1])
+
+    def parameter(self):
+        par = {k: self._zahl(k) * self.f for k in ("breite", "hoehe", "dicke")}
+        if min(par.values()) <= 0:
+            raise ValueError
+        return par
+
+
+class SammelschienenDialog(_BlockDialog):
+    """Busbar set (flat copper): profile, length, number of poles, pole pitch, direction."""
+    TITEL = "d3.neu.sammelschiene"
+
+    def __init__(self, parent, faktor, einheit, ort):
+        super().__init__(parent, faktor, einheit, ort)
+        frei = tr("d3.schrank.frei")
+        self._namen = [frei] + [MON.profil_name(p) + " mm" for p in MON.PROFILE]
+        self.auswahl = self.liste(tr("d3.schiene.profil"), self._namen, MON.profil_name(MON.PROFILE[7]) + " mm",
+                                  self._gewaehlt)
+        self.feld("breite", tr("d3.schiene.breite"), 30)
+        self.feld("dicke", tr("d3.schiene.dicke"), 10)
+        self.feld("laenge", tr("d3.schiene.laenge"), 600)
+        self.polwahl = self.liste(tr("d3.schiene.pole"),
+                                  [f"{n}  ({' '.join(MON.POLNAMEN[:n])})" for n in range(1, 6)],
+                                  f"3  ({' '.join(MON.POLNAMEN[:3])})", lambda: None)
+        self.feld("abstand", tr("d3.schiene.abstand"), 60)
+        self.lage = self.liste(tr("d3.schiene.richtung"),
+                               [tr("d3.schiene.waagerecht"), tr("d3.schiene.senkrecht")],
+                               tr("d3.schiene.waagerecht"), lambda: None)
+        self.profillage = self.liste(tr("d3.schiene.lage"),
+                                     [tr("d3.schiene.flach"), tr("d3.schiene.hochkant")],
+                                     tr("d3.schiene.flach"), lambda: None)
+        self.haken("traeger", tr("d3.schiene.traeger"), True)
+        self.ort_felder()
+        self.abschluss()
+        self._gewaehlt()
+
+    def _gewaehlt(self):
+        i = self._namen.index(self.auswahl.get())
+        if i:
+            self._setze("breite", MON.PROFILE[i - 1][0])
+            self._setze("dicke", MON.PROFILE[i - 1][1])
+
+    def parameter(self):
+        par = {k: self._zahl(k) * self.f for k in ("breite", "dicke", "laenge", "abstand")}
+        if min(par.values()) <= 0:
+            raise ValueError
+        par["pole"] = int(self.polwahl.get().split()[0])
+        par["senkrecht"] = 1 if self.lage.get() == tr("d3.schiene.senkrecht") else 0
+        par["flach"] = 1 if self.profillage.get() == tr("d3.schiene.flach") else 0
+        par["traeger"] = 1 if self.vars["traeger"].get() else 0
+        if par["pole"] > 1 and par["abstand"] <= (par["breite"] if par["flach"] else par["dicke"]):
+            raise ValueError
+        return par
 
 
 class SchrankDialog(tk.Toplevel):
@@ -2464,9 +2626,11 @@ class Ansicht3D(tk.Frame):
     # ------------------------------------------------------------------
     def neuer_koerper(self, art):
         k = self.kamera
-        if art == "schrank":
-            dlg = SchrankDialog(self.app.root, self.app._einh_faktor(), self.app.einheit.get(),
-                                (k.ziel[0], k.ziel[1]))
+        if art in ("schrank", "montageplatte", "sammelschiene"):
+            klasse = {"schrank": SchrankDialog, "montageplatte": MontageplatteDialog,
+                      "sammelschiene": SammelschienenDialog}[art]
+            dlg = klasse(self.app.root, self.app._einh_faktor(), self.app.einheit.get(),
+                         (k.ziel[0], k.ziel[1]))
         else:
             dlg = Koerper3DDialog(self.app.root, art, self.app._einh_faktor(),
                                   self.app.einheit.get(), (k.ziel[0], k.ziel[1]))
