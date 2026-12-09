@@ -303,7 +303,7 @@ class _Abbruch(Exception):
 
 class LageDialog(tk.Toplevel):
     """Second step of placing a block: position relative to the clicked insertion point.
-    result = (dx, dy, dz) in mm: + to the right / + to the rear / + DOWN."""
+    result = (dy, dz) in mm: + to the rear / + UP (the block stands on its insertion point)."""
 
     def __init__(self, parent, faktor, einheit, vorgabe=(0.0, 0.0, 0.0)):
         super().__init__(parent)
@@ -318,8 +318,7 @@ class LageDialog(tk.Toplevel):
         ttk.Label(f, text=tr("d3.lage.hinweis"), wraplength=360, justify=tk.LEFT
                   ).grid(row=0, column=0, columnspan=2, sticky=tk.W, pady=(0, 8))
         self.vars = {}
-        for r, (key, text, wert) in enumerate((("seit", tr("d3.lage.seit"), vorgabe[0]),
-                                               ("tief", tr("d3.lage.tief"), vorgabe[1]),
+        for r, (key, text, wert) in enumerate((("tief", tr("d3.lage.tief"), vorgabe[1]),
                                                ("hoehe", tr("d3.lage.hoehe"), vorgabe[2])), 1):
             ttk.Label(f, text=f"{text} ({einheit})").grid(row=r, column=0, sticky=tk.W, pady=3)
             v = tk.StringVar(value="%g" % (wert / faktor))
@@ -339,7 +338,7 @@ class LageDialog(tk.Toplevel):
     def _ok(self):
         try:
             self.result = tuple(float(self.vars[k].get().strip().replace(",", ".")) * self.f
-                                for k in ("seit", "tief", "hoehe"))
+                                for k in ("tief", "hoehe"))
         except ValueError:
             messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
             return
@@ -2829,7 +2828,7 @@ class Ansicht3D(tk.Frame):
                 self.info_var.set("")
                 self.zeichne()
                 return
-            par = dict(par, seit=dlg.result[0], vorn=-dlg.result[1], ab=dlg.result[2])
+            par = dict(par, vorn=-dlg.result[0], ab=-dlg.result[1])      # + height = UP
         self._erzeuge(pl["art"], par, pos)
 
     def abbrechen(self):

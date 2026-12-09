@@ -96,7 +96,7 @@ check(len(k.netze()) == len(k.teile), "Netze je Teil")
 
 # --- i18n parity ----------------------------------------------------------------------
 keys = ["tb.wz.k_montageplatte", "tb.wz.k_sammelschiene", "menu.3d.montageplatte", "menu.3d.sammelschiene",
-        "d3.neu.montageplatte", "d3.neu.sammelschiene", "d3.platte.dicke", "d3.einf.punkt", "d3.lage.titel", "d3.lage.hinweis", "d3.lage.seit", "d3.lage.tief", "d3.lage.hoehe", "d3.msg.platz_lage", "d3.einf.fest"] + [
+        "d3.neu.montageplatte", "d3.neu.sammelschiene", "d3.platte.dicke", "d3.einf.punkt", "d3.lage.titel", "d3.lage.hinweis", "d3.lage.tief", "d3.lage.hoehe", "d3.msg.platz_lage", "d3.einf.fest"] + [
         "d3.schiene." + n for n in ("profil", "breite", "dicke", "laenge", "pole", "abstand", "richtung",
                                     "waagerecht", "senkrecht", "lage", "flach", "hochkant", "traeger",
                                     "anzahl", "anz1", "anz2", "system", "tiefe", "anker_anfang", "anker_ende",
@@ -154,7 +154,7 @@ check(SC.schrank_bauen(600, 1800, 300).anker is None, "Schrank ohne Einfügepunk
 # --- two-step placing: click (insertion point under the mouse), then the position as numbers ----------
 rec = {}
 class _LD:
-    def __init__(self, parent, faktor, einheit, vorgabe=(0, 0, 0)): self.result = (50.0, 20.0, 300.0)
+    def __init__(self, parent, faktor, einheit, vorgabe=(0, 0, 0)): self.result = (20.0, 300.0)
 _alt = A.LageDialog; A.LageDialog = _LD
 f2 = types.SimpleNamespace(_platz={"art": "sammelschiene", "par": dict(par, ab=0), "z": 0, "lage": True},
     _platz_pos=lambda e, pl: ((0.0, 400.0, 2000.0), []), info_var=types.SimpleNamespace(set=lambda x: None),
@@ -163,10 +163,10 @@ f2 = types.SimpleNamespace(_platz={"art": "sammelschiene", "par": dict(par, ab=0
     _erzeuge=lambda art, pr, pos: rec.update(art=art, par=pr, pos=pos), zeichne=lambda: None)
 Ansicht3D._platz_klick(f2, None)
 A.LageDialog = _alt
-check(rec["pos"] == (0.0, 400.0, 2000.0) and rec["par"]["seit"] == 50 and rec["par"]["ab"] == 300 and rec["par"]["vorn"] == -20,
-      "Zwei Schritte: Klickpunkt + Lage (rechts 50, nach hinten 20, nach unten 300)")
+check(rec["pos"] == (0.0, 400.0, 2000.0) and rec["par"]["ab"] == -300 and rec["par"]["vorn"] == -20,
+      "Zwei Schritte: Klickpunkt + Lage (nach hinten 20, Höhe 300 = nach OBEN)")
 blk = A.koerper_bauen(rec["art"], rec["par"], *rec["pos"])
-check(blk.anker == (50.0, 420.0, 1700.0) and blk.bbox3()[4] == 420.0, f"Einfügepunkt = Klickpunkt + Lage {blk.anker}")
+check(blk.anker == (0.0, 420.0, 2300.0) and blk.bbox3()[2] == 2300.0 and blk.bbox3()[4] == 420.0, f"Einfügepunkt = Klickpunkt + Lage {blk.anker}")
 rec.clear(); A.LageDialog = type("X", (), {"__init__": lambda s, *a, **k: setattr(s, "result", None)})
 f2._platz = {"art": "sammelschiene", "par": par, "z": 0, "lage": True}
 Ansicht3D._platz_klick(f2, None); A.LageDialog = _alt
