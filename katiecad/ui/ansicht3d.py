@@ -78,15 +78,14 @@ def koerper_bauen(art, par, x, y, z):
     if art == "montageplatte":
         return MON.montageplatte_bauen(par["breite"], par["hoehe"], x + par.get("seit", 0.0),
                                        y - par.get("vorn", 0.0), z - par.get("ab", 0.0),
-                                       par.get("dicke", 3.0), par.get("ecke", "ul"))
+                                       par.get("dicke", 3.0))
     if art == "sammelschiene":
         return MON.sammelschienen_bauen(
             par["breite"], par["dicke"], par["laenge"], int(par.get("pole", 3)),
             par.get("abstand", 60.0), bool(par.get("senkrecht")), bool(par.get("flach", 1)),
             bool(par.get("traeger", 1)), x + par.get("seit", 0.0), y - par.get("vorn", 0.0),
             z - par.get("ab", 0.0),
-            int(par.get("anzahl", 1)), par.get("traeger_tiefe", MON.TRAEGER_TIEFE),
-            bool(par.get("ende")), bool(par.get("hinten", 1)))
+            int(par.get("anzahl", 1)), par.get("traeger_tiefe", MON.TRAEGER_TIEFE))
     raise ValueError(art)
 
 
@@ -207,8 +206,7 @@ class MontageplatteDialog(_BlockDialog):
         self.feld("hoehe", tr("d3.dlg.hoehe"), 1496)
         self.feld("dicke", tr("d3.platte.dicke"), 3)
         self.spalte(1)
-        self._ecken = [tr("d3.platte." + k) for k in MON.PLATTEN_ECKEN]
-        self.ecke = self.liste(tr("d3.einf.punkt"), self._ecken, self._ecken[0], lambda: None, 16)
+        self.hinweis(tr("d3.einf.fest"))
         self.ort_felder()
         self.abschluss()
         self._gewaehlt()
@@ -223,7 +221,6 @@ class MontageplatteDialog(_BlockDialog):
         par = {k: self._zahl(k) * self.f for k in ("breite", "hoehe", "dicke")}
         if min(par.values()) <= 0:
             raise ValueError
-        par["ecke"] = MON.PLATTEN_ECKEN[self._ecken.index(self.ecke.get())]
         return par
 
 
@@ -259,11 +256,7 @@ class SammelschienenDialog(_BlockDialog):
         self.spalte(1)
         self.haken("traeger", tr("d3.schiene.traeger"), True)
         self.feld("tiefe", tr("d3.schiene.tiefe"), MON.TRAEGER_TIEFE)
-        self._anker = [tr("d3.schiene.anker_anfang"), tr("d3.schiene.anker_ende")]
-        self.anker = self.liste(tr("d3.einf.punkt"), self._anker, self._anker[0], lambda: None, 24)
-        self._hint = [tr("d3.schiene.tiefe_hinten"), tr("d3.schiene.tiefe_vorn")]
-        self.hinten = self.liste(tr("d3.schiene.anker_tiefe"), self._hint, self._hint[0],
-                                 lambda: None, 24)
+        self.hinweis(tr("d3.einf.fest"))
         self.ort_felder()
         self.abschluss()
         self._gewaehlt()
@@ -291,8 +284,6 @@ class SammelschienenDialog(_BlockDialog):
         par["senkrecht"] = 1 if self.lage.get() == tr("d3.schiene.senkrecht") else 0
         par["flach"] = 1 if self.profillage.get() == tr("d3.schiene.flach") else 0
         par["traeger"] = 1 if self.vars["traeger"].get() else 0
-        par["ende"] = 1 if self.anker.get() == self._anker[1] else 0
-        par["hinten"] = 1 if self.hinten.get() == self._hint[0] else 0
         ext_p = MON.profil_ausdehnung(par["breite"], par["dicke"], par["anzahl"], par["flach"])[0]
         if par["pole"] > 1 and par["abstand"] <= ext_p:
             messagebox.showerror(tr("d3.titel"), tr("d3.schiene.abstand_zu_klein"), parent=self)

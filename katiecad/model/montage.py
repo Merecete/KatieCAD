@@ -2,7 +2,7 @@
 
 All sizes in mm. Front towards -Y, the rear (wall / mounting side) towards +Y, like in
 schrank.schrank_bauen. The point (x, y, z) given to the builders is the INSERTION POINT of the
-block (a defined corner, not the centre), see the parameters `ecke` / `ende` / `hinten`.
+block: BOTTOM, at the very BACK (mounting side), CENTRED across the width of the block.
 No brand names: sizes are the usual flat copper profiles (width x thickness) and the usual
 pole pitches of busbar systems (60, 100 and 185 mm) used for fuse switch disconnectors."""
 import math
@@ -12,7 +12,6 @@ from katiecad.model.schrank import SCHRAENKE, PLATTE_DICKE
 
 # mounting plate sizes (width, height) = the plates that belong to the standard cabinets
 PLATTEN = tuple(sorted({(s[3], s[4]) for s in SCHRAENKE}))
-PLATTEN_ECKEN = ("ul", "ol", "ur", "or")            # insertion corner: lower/upper, left/right
 
 # flat copper profiles (width, thickness); every profile can also be laid double (2 x)
 PROFILE = ((12, 5), (15, 5), (20, 5), (20, 10), (25, 5), (25, 10), (30, 5), (30, 10),
@@ -37,13 +36,11 @@ def profil_name(p, anzahl=1):
     return f"{p[0]} x {p[1]}"
 
 
-def montageplatte_bauen(breite, hoehe, x=0.0, y=0.0, z=0.0, dicke=PLATTE_DICKE, ecke="ul"):
+def montageplatte_bauen(breite, hoehe, x=0.0, y=0.0, z=0.0, dicke=PLATTE_DICKE):
     """Mounting plate standing upright (width along X, height along Z), thickness along Y.
-    (x, z) is the insertion corner `ecke` ('ul' lower left, 'ol' upper left, 'ur', 'or'),
-    y the front face of the plate."""
-    x0 = x - breite if ecke in ("ur", "or") else x
-    z0 = z - hoehe if ecke in ("ol", "or") else z
-    k = quader(x0, y, x0 + breite, y + dicke, z0, hoehe)
+    INSERTION POINT (x, y, z): bottom edge, centred in the width, rear face of the plate
+    (the plate extends towards the front, -Y)."""
+    k = quader(x - breite / 2.0, y - dicke, x + breite / 2.0, y, z, hoehe)
     k.bez = "Montageplatte"
     return Gruppe3D([k], name=f"Montageplatte {breite:g}x{hoehe:g}", anker=(x, y, z))
 
@@ -64,7 +61,7 @@ def profil_ausdehnung(breite, dicke, anzahl, flach):
 
 def sammelschienen_bauen(breite, dicke, laenge, pole=3, abstand=60.0, senkrecht=False,
                          flach=True, traeger=True, x=0.0, y=0.0, z=0.0, anzahl=1,
-                         traeger_tiefe=TRAEGER_TIEFE, ende=False, hinten=True):
+                         traeger_tiefe=TRAEGER_TIEFE):
     """Busbar set of `pole` (1..5) flat copper bars of profile breite x dicke; `anzahl` bars
     per pole are laid on top of each other in the thickness direction (2 -> 2 x 200 x 10 is a
     200 x 20 section).
@@ -74,28 +71,29 @@ def sammelschienen_bauen(breite, dicke, laenge, pole=3, abstand=60.0, senkrecht=
     False: the profile stands on edge (width along Y).
     abstand = distance centre to centre of two poles; traeger = insulating supports between
     the bars and the mounting surface, `traeger_tiefe` high (= distance bars - housing).
-    INSERTION POINT (x, y, z): start of the bars (`ende` False: left / top end, True: right /
-    bottom end), the upper edge of L1 (vertical: the left edge of L1) and in depth the mounting
-    side (`hinten` True: rear side of the supports, the block extends towards the front) or the
-    front face of the bars (`hinten` False, supports extend towards the rear)."""
+    INSERTION POINT (x, y, z): BOTTOM edge of the set, at the very BACK (rear face of the
+    supports = mounting side, the set extends towards the front, -Y), CENTRED across the width
+    of the set (horizontal: middle of the bar length; vertical: middle of the pole set)."""
     pole = max(1, min(len(POLNAMEN), int(pole)))
     anzahl = max(1, int(anzahl))
     ext_p, ext_y = profil_ausdehnung(breite, dicke, anzahl, flach)
     if pole > 1 and abstand <= ext_p:
         raise ValueError("abstand")
     tt = max(0.0, float(traeger_tiefe))
-    ymin = (y - tt - ext_y) if hinten else y                   # front face of the bars
-    if senkrecht:                                              # run along Z
-        a_von = z if ende else z - laenge
-    else:                                                      # run along X
-        a_von = x - laenge if ende else x
+    spanne = (pole - 1) * abstand + ext_p
+    ymin = y - tt - ext_y                                      # front face of the bars
+    if senkrecht:                                              # run along Z, poles along X
+        x0 = x - spanne / 2.0
+    else:                                                      # run along X, poles stacked along Z
+        x0 = x - laenge / 2.0
+        z_oben = z + spanne
 
     def kasten(p0, p1, l0, l1, y0, y1):
-        """Box: p0..p1 across the pitch direction (from the insertion edge), l0..l1 along the
-        bars (from the start of the bars), y0..y1 in depth."""
-        if senkrecht:                                          # across = +X, along = Z
-            return quader(x + p0, y0, x + p1, y1, a_von + l0, l1 - l0)
-        return quader(a_von + l0, y0, a_von + l1, y1, z - p1, p1 - p0)   # across = downwards
+        """Box: p0..p1 across the pitch direction, l0..l1 along the bars (from the start of the
+        bars), y0..y1 in depth."""
+        if senkrecht:                                          # across = +X, along = Z (from the bottom)
+            return quader(x0 + p0, y0, x0 + p1, y1, z + l0, l1 - l0)
+        return quader(x0 + l0, y0, x0 + l1, y1, z_oben - p1, p1 - p0)   # across = downwards from the top
 
     teile = []
     for i in range(pole):
@@ -108,7 +106,6 @@ def sammelschienen_bauen(breite, dicke, laenge, pole=3, abstand=60.0, senkrecht=
             k.bez = f"Sammelschiene {POLNAMEN[i]}" + (f" ({j + 1})" if j else "")
             teile.append(k)
     if traeger and tt > 0:
-        spanne = (pole - 1) * abstand + ext_p
         for pos in traeger_positionen(laenge):
             k = kasten(0.0, spanne, pos - TRAEGER_LAENGE / 2.0, pos + TRAEGER_LAENGE / 2.0,
                        ymin + ext_y, ymin + ext_y + tt)
