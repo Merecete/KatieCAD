@@ -358,12 +358,26 @@ check(len(_ge["Tür"][0]) == 4, "Schrank mit Tür: Türrahmen sichtbar")
 from katiecad.model import szene3d as _S3
 _go = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, False, False, False, False)
 _pa, _of = _S3.koerper_netze_offen([_go])
-check(len(_of) == 1 and abs(_of[next(iter(_of))][1] + 1) < 1e-6, "Schrank ohne Tür: offene Seite = Front (-Y)")
+_dirs = _of[next(iter(_of))]
+check(len(_of) == 1 and any(abs(d[1] + 1) < 1e-6 for d in _dirs) and len(_dirs) == 3, "Schrank ohne Tür und ohne Seitenwände: offen vorn (-Y) und an beiden Seiten")
 _ko = {t.bez: [] for t in _go.teile}
 _er = _S3.verdeckt_ergebnis(_pa, _of, G.Kamera(yaw=-30.0, pitch=20.0, skala=0.3), 450, 300)
 check(len(_er[id(_go)][0]) > 12 and len(_er[id(_go)][1]) > 0, "Schrank ohne Tür: Ergebnis vorhanden")
 _gt = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, False, False, False)
-check(_S3.koerper_netze_offen([_gt])[1] == {}, "Schrank mit Tür bleibt geschlossen")
+_ot = _S3.koerper_netze_offen([_gt])[1]
+_dt = _ot[next(iter(_ot))]
+check(len(_ot) == 1 and len(_dt) == 2 and all(abs(d[1]) < 1e-6 and abs(abs(d[0]) - 1) < 1e-6 for d in _dt),
+      "Schrank mit Tür, ohne Seitenwände: vorn zu, beide Seiten offen (durchsichtig)")
+_gts = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
+check(_S3.koerper_netze_offen([_gts])[1] == {}, "Schrank mit Tür und Seitenwänden bleibt geschlossen")
+_gt1 = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, False, False)
+_o1 = _S3.koerper_netze_offen([_gt1])[1]
+_d1 = _o1[next(iter(_o1))]
+check(len(_d1) == 1 and abs(_d1[0][0] - 1) < 1e-6, "nur linke Seitenwand: rechte Seite (+X) offen")
+_gt1.drehen(0, 0, 90)
+_o1 = _S3.koerper_netze_offen([_gt1])[1]
+_d1 = _o1[next(iter(_o1))]
+check(len(_d1) == 1 and abs(_d1[0][1]) > 0.99, "gedrehter Schrank: offene Seite dreht mit")
 # gedrehter Schrank: Öffnung dreht mit
 _gd = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 0, False, False, False, False)
 _pl = _S3._offen_richtung(_gd.teile)

@@ -644,12 +644,12 @@ def _front_aus_profil(korpus):
     return None if ln < 1e-6 else (dx / ln, dy / ln, 0.0)
 
 
-def _offen_richtung(teile):
-    """Cabinet without door: direction of its open front (None = closed / no cabinet).
-    Recognised by the part names of schrank.schrank_bauen: carcass + mounting plate, no door."""
+def _front_richtung(teile):
+    """Direction of the front of a cabinet block (None = no cabinet / unknown), whether or not
+    it has a door. Recognised by the part names of schrank.schrank_bauen."""
     namen = {getattr(t, "bez", None): t for t in teile if not isinstance(t, Gruppe3D)}
     korpus, platte = namen.get("Schaltschrank"), namen.get("Montageplatte")
-    if korpus is None or "Tür" in namen:
+    if korpus is None:
         return None
     if platte is None:                      # no mounting plate: the front edge tells the side
         return _front_aus_profil(korpus)
@@ -659,6 +659,46 @@ def _offen_richtung(teile):
     d = tuple(((bk[i] + bk[i + 3]) - (bp[i] + bp[i + 3])) / 2.0 for i in range(3))
     ln = math.sqrt(sum(c * c for c in d))
     return None if ln < 1e-6 else tuple(c / ln for c in d)
+
+
+def _offen_richtung(teile):
+    """Cabinet without door: direction of its open front (None = closed / no cabinet)."""
+    namen = {getattr(t, "bez", None) for t in teile if not isinstance(t, Gruppe3D)}
+    if "Schaltschrank" not in namen or "Tür" in namen:
+        return None
+    return _front_richtung(teile)
+
+
+def _offen_seiten(teile):
+    """Directions of the open SIDES of a cabinet block: a side without side panel is open
+    (see-through in the hidden-line view). [] = no cabinet or both side panels present."""
+    namen = {getattr(t, "bez", None): t for t in teile if not isinstance(t, Gruppe3D)}
+    korpus = namen.get("Schaltschrank")
+    if korpus is None:
+        return []
+    links, rechts = namen.get("Seitenwand links"), namen.get("Seitenwand rechts")
+    if links is not None and rechts is not None:
+        return []
+    bk = korpus.bbox3()
+    if not bk:
+        return []
+    mk = ((bk[0] + bk[3]) / 2.0, (bk[1] + bk[4]) / 2.0)
+
+    def richtung(t):                        # from the carcass centre to the side panel
+        b = t.bbox3()
+        if not b:
+            return None
+        dx, dy = (b[0] + b[3]) / 2.0 - mk[0], (b[1] + b[4]) / 2.0 - mk[1]
+        ln = math.hypot(dx, dy)
+        return None if ln < 1e-6 else (dx / ln, dy / ln, 0.0)
+
+    if links is not None or rechts is not None:         # one panel there: the other side is open
+        d = richtung(links if links is not None else rechts)
+        return [] if d is None else [(-d[0], -d[1], 0.0)]
+    f = _front_richtung(teile)                           # none: both sides, perpendicular to the front
+    if f is None:
+        return []
+    return [(f[1], -f[0], 0.0), (-f[1], f[0], 0.0)]
 
 
 TUER_TEILE = ("Tür", "Türgriff", "Schloss")
@@ -694,20 +734,22 @@ def ohne_tueren(elemente, aus=True):
 
 
 def koerper_netze_offen(elemente):
-    """Like koerper_netze, plus {id(mesh): direction} of the open sides (cabinets without door)."""
+    """Like koerper_netze, plus {id(mesh): (directions...)} of the open sides of cabinets: the front
+    without door, a side without side panel."""
     paare, offen = [], {}
 
     def sammeln(top, el):
         if isinstance(el, Gruppe3D):
             r = _offen_richtung(el.teile)
+            offene = ([r] if r is not None else []) + _offen_seiten(el.teile)
             for t in el.teile:
                 if isinstance(t, Gruppe3D):
                     sammeln(top, t)
                     continue
                 netze = t.netze()
                 paare.extend((top, nz) for nz in netze)
-                if r is not None and getattr(t, "bez", None) == "Schaltschrank" and netze:
-                    offen[id(netze[0])] = r
+                if offene and getattr(t, "bez", None) == "Schaltschrank" and netze:
+                    offen[id(netze[0])] = tuple(offene)
         else:
             paare.extend((top, nz) for nz in el.netze())
 

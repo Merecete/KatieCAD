@@ -205,10 +205,12 @@ class Netz:
 
     def dreiecke(self, ohne_richtung=None, min_dot=0.9):
         """All faces as triangles (a, b, c) in world coordinates.
-        ohne_richtung: unit vector - faces whose outward normal points that way are left
-        out (an open side of a hollow body, e.g. the open front of a cabinet)."""
+        ohne_richtung: unit vector or list of unit vectors - faces whose outward normal points
+        that way are left out (open sides of a hollow body, e.g. the open front / sides of a cabinet)."""
         out = []
         mitte = None
+        if ohne_richtung is not None and ohne_richtung and not isinstance(ohne_richtung[0], (tuple, list)):
+            ohne_richtung = (ohne_richtung,)               # a single direction -> list of directions
         if ohne_richtung is not None and self.punkte:
             n_ = len(self.punkte)
             mitte = (sum(p[0] for p in self.punkte) / n_, sum(p[1] for p in self.punkte) / n_,
@@ -223,7 +225,7 @@ class Netz:
                          sum(p[2] for p in pts) / len(pts))
                     if nm[0] * (c[0] - mitte[0]) + nm[1] * (c[1] - mitte[1]) + nm[2] * (c[2] - mitte[2]) < 0:
                         nm = (-nm[0], -nm[1], -nm[2])
-                    if (nm[0] * ohne_richtung[0] + nm[1] * ohne_richtung[1] + nm[2] * ohne_richtung[2]) / ln >= min_dot:
+                    if any((nm[0] * r[0] + nm[1] * r[1] + nm[2] * r[2]) / ln >= min_dot for r in ohne_richtung):
                         continue
             for (i, j, k) in triangulieren(pts):
                 out.append((pts[i], pts[j], pts[k]))
