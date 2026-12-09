@@ -76,13 +76,15 @@ def koerper_bauen(art, par, x, y, z):
                                   bool(par.get("seite_l")), bool(par.get("seite_r")),
                                   bool(par.get("griff_links")))
     if art == "montageplatte":
-        return MON.montageplatte_bauen(par["breite"], par["hoehe"], x, y, z - par.get("ab", 0.0),
+        return MON.montageplatte_bauen(par["breite"], par["hoehe"], x + par.get("seit", 0.0),
+                                       y - par.get("vorn", 0.0), z - par.get("ab", 0.0),
                                        par.get("dicke", 3.0), par.get("ecke", "ul"))
     if art == "sammelschiene":
         return MON.sammelschienen_bauen(
             par["breite"], par["dicke"], par["laenge"], int(par.get("pole", 3)),
             par.get("abstand", 60.0), bool(par.get("senkrecht")), bool(par.get("flach", 1)),
-            bool(par.get("traeger", 1)), x, y - par.get("vorn", 0.0), z - par.get("ab", 0.0),
+            bool(par.get("traeger", 1)), x + par.get("seit", 0.0), y - par.get("vorn", 0.0),
+            z - par.get("ab", 0.0),
             int(par.get("anzahl", 1)), par.get("traeger_tiefe", MON.TRAEGER_TIEFE),
             bool(par.get("ende")), bool(par.get("hinten", 1)))
     raise ValueError(art)
@@ -147,9 +149,8 @@ class _BlockDialog(tk.Toplevel):
         self.zeile += 1
 
     def ort_felder(self):
-        """Height (move down) and, only without click, the absolute position."""
-        self.feld("ab", tr("d3.einf.ab"), 0)
-        self.hinweis(tr("d3.einf.hinweis"))
+        """Absolute position (only without click; with click the insertion point is clicked and
+        the position relative to it is asked afterwards, see LageDialog)."""
         self.pos_felder = [self.feld(key, tr("d3.dlg." + key), wert) for key, wert in (
             ("x", self.ort[0] / self.f), ("y", self.ort[1] / self.f), ("z", 0.0))]
 
@@ -184,7 +185,6 @@ class _BlockDialog(tk.Toplevel):
     def _ok(self):
         try:
             par = self.parameter()
-            par["ab"] = self._zahl("ab") * self.f
             pos = (self._zahl("x") * self.f, self._zahl("y") * self.f, self._zahl("z") * self.f)
         except ValueError:
             messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
@@ -264,7 +264,6 @@ class SammelschienenDialog(_BlockDialog):
         self._hint = [tr("d3.schiene.tiefe_hinten"), tr("d3.schiene.tiefe_vorn")]
         self.hinten = self.liste(tr("d3.schiene.anker_tiefe"), self._hint, self._hint[0],
                                  lambda: None, 24)
-        self.feld("vorn", tr("d3.schiene.vorn"), 0)
         self.ort_felder()
         self.abschluss()
         self._gewaehlt()
@@ -287,7 +286,6 @@ class SammelschienenDialog(_BlockDialog):
         if min(par["breite"], par["dicke"], par["laenge"], par["abstand"]) <= 0 or par["tiefe"] < 0:
             raise ValueError
         par["traeger_tiefe"] = par.pop("tiefe")
-        par["vorn"] = self._zahl("vorn") * self.f
         par["pole"] = int(self.polwahl.get().split()[0])
         par["anzahl"] = 2 if self.anzahl.get() == self._anz[1] else 1
         par["senkrecht"] = 1 if self.lage.get() == tr("d3.schiene.senkrecht") else 0
@@ -310,6 +308,51 @@ class SammelschienenDialog(_BlockDialog):
 
 class _Abbruch(Exception):
     pass
+
+
+class LageDialog(tk.Toplevel):
+    """Second step of placing a block: position relative to the clicked insertion point.
+    result = (dx, dy, dz) in mm: + to the right / + to the rear / + DOWN."""
+
+    def __init__(self, parent, faktor, einheit, vorgabe=(0.0, 0.0, 0.0)):
+        super().__init__(parent)
+        self.result = None
+        self.f = faktor
+        self.title(tr("d3.lage.titel"))
+        self.transient(parent)
+        self.configure(bg=FARBEN["bg_mittel"])
+        self.resizable(False, False)
+        f = ttk.Frame(self, padding=12)
+        f.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(f, text=tr("d3.lage.hinweis"), wraplength=360, justify=tk.LEFT
+                  ).grid(row=0, column=0, columnspan=2, sticky=tk.W, pady=(0, 8))
+        self.vars = {}
+        for r, (key, text, wert) in enumerate((("seit", tr("d3.lage.seit"), vorgabe[0]),
+                                               ("tief", tr("d3.lage.tief"), vorgabe[1]),
+                                               ("hoehe", tr("d3.lage.hoehe"), vorgabe[2])), 1):
+            ttk.Label(f, text=f"{text} ({einheit})").grid(row=r, column=0, sticky=tk.W, pady=3)
+            v = tk.StringVar(value="%g" % (wert / faktor))
+            self.vars[key] = v
+            e = ttk.Entry(f, textvariable=v, width=12)
+            e.grid(row=r, column=1, sticky=tk.W, padx=8, pady=3)
+            if key == "hoehe":
+                e.focus_set()
+        bt = ttk.Frame(f)
+        bt.grid(row=5, column=0, columnspan=2, pady=(10, 0))
+        ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
+        ttk.Button(bt, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=6)
+        self.bind("<Return>", lambda e: self._ok())
+        self.bind("<Escape>", lambda e: self.destroy())
+        _modal(self)
+
+    def _ok(self):
+        try:
+            self.result = tuple(float(self.vars[k].get().strip().replace(",", ".")) * self.f
+                                for k in ("seit", "tief", "hoehe"))
+        except ValueError:
+            messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
+            return
+        self.destroy()
 
 
 class SchrankDialog(tk.Toplevel):
@@ -2133,6 +2176,9 @@ class Ansicht3D(tk.Frame):
                     koerper = [b for b in self._kopie_bilden(pl, p) if hasattr(b, "netz") or hasattr(b, "netze")]
                 else:
                     koerper = [koerper_bauen(pl["art"], pl["par"], p[0], p[1], p[2])]
+                if pl.get("lage"):                  # insertion point = mouse: mark it clearly
+                    for d in ((60, 0, 0), (0, 60, 0), (0, 0, 60)):
+                        self._linie(G.v_sub(p, d), G.v_add(p, d), FARBEN["orange"], 2, None, "vorschau")
                 for body in koerper:
                     for nz in (body.netze() if hasattr(body, "netze") else [body.netz()]):
                         for (i, j) in nz.kanten:
@@ -2715,8 +2761,9 @@ class Ansicht3D(tk.Frame):
         par, pos, mit_klick = dlg.result
         self._modus_ende()
         if mit_klick:
-            self._platz = {"art": art, "par": par, "z": pos[2], "maus": None}
-            self.info_var.set(tr("d3.msg.platzieren"))
+            self._platz = {"art": art, "par": par, "z": pos[2], "maus": None,
+                           "lage": art in ("montageplatte", "sammelschiene")}
+            self.info_var.set(tr("d3.msg.platz_lage" if self._platz["lage"] else "d3.msg.platzieren"))
         else:
             self._erzeuge(art, par, pos)
 
@@ -2783,7 +2830,16 @@ class Ansicht3D(tk.Frame):
             self.zeichne()
             self.info_var.set(tr("d3.msg.kopiert", n=len(neu)))
             return
-        self._erzeuge(pl["art"], pl["par"], pos)
+        par = pl["par"]
+        if pl.get("lage"):                          # step 2: position relative to the clicked point
+            dlg = LageDialog(self.app.root, self.app._einh_faktor(), self.app.einheit.get())
+            self.app.root.wait_window(dlg)
+            if not dlg.result:
+                self.info_var.set("")
+                self.zeichne()
+                return
+            par = dict(par, seit=dlg.result[0], vorn=-dlg.result[1], ab=dlg.result[2])
+        self._erzeuge(pl["art"], par, pos)
 
     def abbrechen(self):
         if self._modus == "treppe" and self.app.letzter_punkt is not None:

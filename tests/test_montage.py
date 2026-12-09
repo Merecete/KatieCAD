@@ -81,10 +81,10 @@ from katiecad.ui import ansicht3d as A
 k = A.koerper_bauen("montageplatte", {"breite": 500, "hoehe": 800, "dicke": 3, "ab": 300, "ecke": "ol"}, 1, 2, 1000)
 check(isinstance(k, Gruppe3D) and k.bbox3()[5] == 700 and k.bbox3()[2] == -100, "Platte: Absenken um 300, Einfügeecke oben links")
 k = A.koerper_bauen("sammelschiene", {"breite": 30, "dicke": 10, "laenge": 500, "pole": 3, "abstand": 60,
-                                       "senkrecht": 0, "flach": 1, "traeger": 1, "ab": 250, "vorn": 15,
+                                       "senkrecht": 0, "flach": 1, "traeger": 1, "ab": 250, "vorn": 15, "seit": 70,
                                        "anzahl": 1, "traeger_tiefe": 40, "ende": 0, "hinten": 1}, 100, 200, 1700)
 l1 = [t for t in k.teile if t.bez == "Sammelschiene L1"][0].bbox3()
-check(l1[5] == 1450 and l1[0] == 100, "Sammelschiene: Oberkante 250 unter dem Fangpunkt")
+check(l1[5] == 1450 and l1[0] == 170, "Sammelschiene: 250 unter dem Fangpunkt, 70 seitlich")
 check(max(t.bbox3()[4] for t in k.teile) == 185, "Sammelschiene: 15 mm nach vorn versetzt (Rückseite y=185)")
 check(core.BEFEHLE.get("MONTAGEPLATTE") == "3d:neu:montageplatte" and core.BEFEHLE.get("SAMMELSCHIENE") == "3d:neu:sammelschiene", "Befehle")
 
@@ -99,7 +99,7 @@ check(len(k.netze()) == len(k.teile), "Netze je Teil")
 
 # --- i18n parity ----------------------------------------------------------------------
 keys = ["tb.wz.k_montageplatte", "tb.wz.k_sammelschiene", "menu.3d.montageplatte", "menu.3d.sammelschiene",
-        "d3.neu.montageplatte", "d3.neu.sammelschiene", "d3.platte.dicke", "d3.einf.ab", "d3.einf.hinweis", "d3.einf.punkt", "d3.platte.ul", "d3.platte.ol", "d3.platte.ur", "d3.platte.or"] + [
+        "d3.neu.montageplatte", "d3.neu.sammelschiene", "d3.platte.dicke", "d3.einf.punkt", "d3.lage.titel", "d3.lage.hinweis", "d3.lage.seit", "d3.lage.tief", "d3.lage.hoehe", "d3.msg.platz_lage", "d3.platte.ul", "d3.platte.ol", "d3.platte.ur", "d3.platte.or"] + [
         "d3.schiene." + n for n in ("profil", "breite", "dicke", "laenge", "pole", "abstand", "richtung",
                                     "waagerecht", "senkrecht", "lage", "flach", "hochkant", "traeger",
                                     "anzahl", "anz1", "anz2", "system", "tiefe", "anker_anfang", "anker_ende",
@@ -154,4 +154,25 @@ check(b2.anker == blk.anker, "Einfügepunkt nach dem Laden")
 check(SZ.auswahl_zentrum3([b2, blk]) != blk.anker, "Mehrfachauswahl: weiter Mitte")
 check(A.Ansicht3D._ecken_von([b2])[0] == blk.anker, "Fangpunkt-Liste beginnt mit dem Einfügepunkt")
 check(SC.schrank_bauen(600, 1800, 300).anker is None, "Schrank ohne Einfügepunkt unverändert")
+
+# --- two-step placing: click (insertion point under the mouse), then the position as numbers ----------
+rec = {}
+class _LD:
+    def __init__(self, parent, faktor, einheit, vorgabe=(0, 0, 0)): self.result = (50.0, 20.0, 300.0)
+_alt = A.LageDialog; A.LageDialog = _LD
+f2 = types.SimpleNamespace(_platz={"art": "sammelschiene", "par": dict(par, ab=0), "z": 0, "lage": True},
+    _platz_pos=lambda e, pl: ((0.0, 400.0, 2000.0), []), info_var=types.SimpleNamespace(set=lambda x: None),
+    app=types.SimpleNamespace(root=types.SimpleNamespace(wait_window=lambda d: None), _einh_faktor=lambda: 1.0,
+                              einheit=types.SimpleNamespace(get=lambda: "mm")),
+    _erzeuge=lambda art, pr, pos: rec.update(art=art, par=pr, pos=pos), zeichne=lambda: None)
+Ansicht3D._platz_klick(f2, None)
+A.LageDialog = _alt
+check(rec["pos"] == (0.0, 400.0, 2000.0) and rec["par"]["seit"] == 50 and rec["par"]["ab"] == 300 and rec["par"]["vorn"] == -20,
+      "Zwei Schritte: Klickpunkt + Lage (rechts 50, nach hinten 20, nach unten 300)")
+blk = A.koerper_bauen(rec["art"], rec["par"], *rec["pos"])
+check(blk.anker == (50.0, 420.0, 1700.0), f"Einfügepunkt = Klickpunkt + Lage {blk.anker}")
+rec.clear(); A.LageDialog = type("X", (), {"__init__": lambda s, *a, **k: setattr(s, "result", None)})
+f2._platz = {"art": "sammelschiene", "par": par, "z": 0, "lage": True}
+Ansicht3D._platz_klick(f2, None); A.LageDialog = _alt
+check(not rec, "Abbrechen im zweiten Schritt erzeugt nichts")
 print(f"test_montage: {ok} Pruefungen OK")
