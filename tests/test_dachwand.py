@@ -51,9 +51,23 @@ for w in (w_g, w_i, w_p):
             check(top <= w.hoehe + 1e-6 and top >= a - 1e-6, "Oberkante innerhalb der Wandhoehe")
 
 # without the tick / roof on another storey / roof higher than the wall: boxes
-for args in (dict(kappen=False), dict(dach_etage=1)):
-    ww = szene(**args)
-    check(not any(w.dach_aktiv() for w in ww[1:]), f"nicht gekappt {args}")
+ww = szene(kappen=False)
+check(not any(w.dach_aktiv() for w in ww[1:]), "Haken aus: nicht gekappt")
+# the roof cuts every wall under it, whatever storey the wall is tagged with: roof on storey 1
+# (floor 2700, eaves 1000 -> starts at 3700 above zero), walls on storey 0
+dk0 = core.Decke([(0, 0), (6000, 0), (6000, 4000), (0, 4000)], art="decke", dicke=200, hoehe=2500, etage=0)
+d1_, wg_, wt_, wi_, wp_ = szene(dach_etage=1)[0:5]
+core.wand_verknuepfen([dk0, d1_, wg_, wt_, wi_, wp_])
+check(wg_.dach_aktiv() and not wi_.dach_aktiv(), "Dach von Etage 1 schneidet die 4-m-Wand von Etage 0, die 3-m-Wand nicht")
+zs = [DK.oberkante(b, x, y) for q, _a, b in wg_.stuecke3d() for x, y in q]
+check(abs(min(zs) - 3700) < 5, f"Dach beginnt bei Traufe 1000 ueber Boden Etage 1 = 3700 ({min(zs):.0f})")
+# a wall that stands above the roof (its floor higher than the roof) is not touched
+wob = Wand([(1000, 1000), (2000, 1000)], dicke=120, hoehe=800, etage=2)
+dk1 = core.Decke([(0, 0), (6000, 0), (6000, 4000), (0, 4000)], art="decke", dicke=200, hoehe=2500, etage=1)
+dflach = Dach([(0, 0), (6000, 0), (6000, 4000), (0, 4000)], neigung=10, spitz=False, firsthoehe=500,
+              traufe=1000, etage=0)
+core.wand_verknuepfen([dk0, dk1, dflach, wob])
+check(not wob.dach_aktiv(), "Wand ueber dem Dach unberuehrt")
 ww = szene(traufe=4500)
 check(not any(w.dach_aktiv() for w in ww[1:]), "Dach hoeher als die Waende: keine Kappung")
 

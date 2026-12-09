@@ -21,7 +21,7 @@ from katiecad.common.config import lade_konfiguration, speichere_konfiguration
 from katiecad.common.i18n import tr
 from katiecad.model.core import FARBEN, Viewport
 
-BREITE_STANDARD = 170
+BREITE_STANDARD = 200
 BREITE_MIN = 120
 BREITE_MAX = 400
 SEITEN = ("links", "rechts")
@@ -53,12 +53,17 @@ class Etagenleiste(ttk.Frame):
                    command=lambda: self.app.etagenleiste_setzen("")).pack(side=tk.RIGHT)
         ttk.Button(kopf, text="⇄", width=3,
                    command=self.app.etagenleiste_seite_wechseln).pack(side=tk.RIGHT, padx=(0, 4))
+        self.dach_var = tk.BooleanVar(value=False)        # hide the roof surfaces (walls stay cut)
+        ttk.Checkbutton(self, text=tr("txt.etage.dach_aus"), variable=self.dach_var,
+                        command=lambda: self.app.dach_ausblenden_setzen(self.dach_var.get())
+                        ).pack(side=tk.BOTTOM, anchor=tk.W, pady=(6, 0))
         self.liste = ttk.Frame(self)
         self.liste.pack(fill=tk.BOTH, expand=True, pady=(10, 0))
 
     # ---------------------------------------------------- content
-    def aktualisieren(self, etagen, aktuell, hinweis=""):
+    def aktualisieren(self, etagen, aktuell, hinweis="", dach_aus=False):
         """Builds the radio buttons anew when the storeys or the choice changed."""
+        self.dach_var.set(bool(dach_aus))
         stand = (tuple(etagen), aktuell, hinweis)
         if stand == self._stand:
             return
@@ -183,7 +188,7 @@ class EtagenleisteMixin:
             return
         try:
             etagen, n, hinweis = self._etagenleiste_ziel()
-            el.aktualisieren(etagen, n, hinweis)
+            el.aktualisieren(etagen, n, hinweis, self._dach_ausblenden)
         except Exception as ex:
             print(f"[KatieCAD] Etagenleiste: {ex}")
 

@@ -292,8 +292,15 @@ S._el_fang(_r1, _fk)
 check(len(_fk) >= 6 and all(k == "end" for _p, k in _fk), "Dach: Fangpunkte (Traufe und First)")
 check(A3.BAU_PUNKTE.count("dach") == 1 and A3.WERKZEUG_3D["dach"] == "dach", "3D-Werkzeug dach")
 _ap2 = _A.CadApp.__new__(_A.CadApp); _ap2._etage_filter = 0
-check(_ap2._etage_ausgeblendet(_r1) and not _A.CadApp.__new__(_A.CadApp).__dict__.get("x"), "Dach in der Etagenansicht ausgeblendet")
+check(not _ap2._etage_ausgeblendet(_r1), "Dach der gewaehlten Etage bleibt in der Etagenansicht sichtbar")
+_ap2._etage_filter = 1
+check(_ap2._etage_ausgeblendet(_r1), "Dach einer anderen Etage ist in der Etagenansicht ausgeblendet")
+_ap2._etage_filter = 0
+_ap2._dach_ausblenden = True
+check(_ap2._etage_ausgeblendet(_r1), "Dachflaeche ausblenden: Dach weg in der Etagenansicht")
 _ap2._etage_filter = None
+check(_ap2._etage_ausgeblendet(_r1), "Dachflaeche ausblenden: Dach weg auch bei Gesamt")
+_ap2._dach_ausblenden = False
 check(not _ap2._etage_ausgeblendet(_r1), "Dach bei Gesamt sichtbar")
 check(core.BEFEHLE.get("DACH") == "tool:dach" and core.BEFEHLE.get("ROOF") == "tool:dach", "Befehl DACH")
 for sp in ("de", "en", "es", "fr"):

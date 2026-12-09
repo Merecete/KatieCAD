@@ -2389,11 +2389,14 @@ def wand_verknuepfen(elemente):
         w._luecken = []
         w._fenster = []
         w._oeff3 = []
-        w._dach = []                       # roofs of the storey cut the wall in the 3D view
+        w._dach = []                       # every roof cuts the wall where it is under it (3D view)
         if w.dach_kappen:
+            from katiecad.model.dachkappen import verschoben
             for dch in daecher:
-                if getattr(dch, "etage", 0) == w.etage and len(dch.punkte) >= 3:
-                    w._dach.append((dch.regionen_signatur(), dch.regionen(), dch.traufe))
+                if len(dch.punkte) >= 3:
+                    dz = dch._zbasis - w._zbasis       # heights of the roof counted from the wall floor
+                    w._dach.append(((dch.regionen_signatur(), round(dz, 3)),
+                                    verschoben(dch.regionen(), dz), dch.traufe + dz))
     for o in oeff:
         o._geo = None
         treffer = []
@@ -2434,12 +2437,15 @@ def wand_verknuepfen(elemente):
     waende_bereinigen(waende)
 
 
-def etage_ausgeblendet(f, el):
-    """True for building parts of another storey while only storey f is shown (f None = all)."""
+def etage_ausgeblendet(f, el, dach_aus=False):
+    """True for building parts of another storey while only storey f is shown (f None = all).
+    dach_aus: the roof surfaces are switched off (the walls stay cut by the roof)."""
+    if isinstance(el, Dach):
+        if dach_aus:
+            return True
+        return f is not None and getattr(el, "etage", None) is not None and el.etage != f
     if f is None or getattr(el, "etage", None) is None:
         return False
-    if isinstance(el, Dach):                # the roof hides the interior: not shown in a single storey
-        return True
     if isinstance(el, Decke):
         # slabs: the floor of the storey (ceiling slab of the storey below, or its own floor slab)
         # stays, the ceiling above it is hidden so the interior can be seen

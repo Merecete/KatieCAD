@@ -4846,7 +4846,7 @@ class DachDialog(tk.Toplevel):
         ttk.Checkbutton(f, text=tr("dlg.dach.hilfslinien"), variable=self.hilfs_var).grid(
             row=r, column=0, columnspan=2, sticky=tk.W, pady=2)
         r += 1
-        ttk.Label(f, text=tr("dlg.etage")).grid(row=r, column=0, sticky=tk.W, pady=3)
+        ttk.Label(f, text=tr("dlg.dach.etage")).grid(row=r, column=0, sticky=tk.W, pady=3)
         self.etage_var = tk.StringVar(value=str(int(d["etage"])))
         ttk.Entry(f, textvariable=self.etage_var, width=12).grid(row=r, column=1, sticky=tk.W, padx=8)
         r += 1
@@ -4886,7 +4886,7 @@ class EtageAnsichtDialog(tk.Toplevel):
     """View > Storey: choose "All" or one of the existing storeys. result = "gesamt", a storey
     number or None (cancelled)."""
 
-    def __init__(self, parent, etagen, aktuell=None, andockbar=False):
+    def __init__(self, parent, etagen, aktuell=None, andockbar=False, dach_aus=False, dach_cb=None):
         super().__init__(parent)
         self.result = None
         self.angedockt = False             # "Dock": the caller shows the docked storey bar
@@ -4905,6 +4905,11 @@ class EtageAnsichtDialog(tk.Toplevel):
         if not etagen:
             ttk.Label(f, text=tr("dlg.etage_ansicht.leer"), style="Hint.TLabel", wraplength=300,
                       justify=tk.LEFT).grid(row=len(wahl), column=0, sticky=tk.W, pady=(8, 2))
+        if dach_cb is not None:                       # roof surfaces on / off, applied at once
+            self.dach_var = tk.BooleanVar(value=bool(dach_aus))
+            ttk.Checkbutton(f, text=tr("txt.etage.dach_aus"), variable=self.dach_var,
+                            command=lambda: dach_cb(self.dach_var.get())).grid(
+                row=len(wahl) + 2, column=0, sticky=tk.W, pady=(8, 0))
         bf = ttk.Frame(f)
         bf.grid(row=len(wahl) + 1, column=0, pady=(10, 0))
         ttk.Button(bf, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=3)

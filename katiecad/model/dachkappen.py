@@ -205,8 +205,18 @@ def _im_konvex(p, poly, tol=1.0):
     return True
 
 
+def verschoben(reg, dz):
+    """The regions with all heights raised by dz (roof of another storey: its heights counted
+    from the floor of the wall's storey)."""
+    if not dz:
+        return reg
+    return [(poly, (a, b, c + dz)) for poly, (a, b, c) in reg]
+
+
 def kappen(quad, z0, z1, reg):
-    """Cuts the wall piece (plan polygon, z from z0 to z1) at the roof regions `reg`.
+    """Cuts the wall piece (plan polygon, z from z0 to z1) at the roof regions `reg`; z counts
+    from the floor of the wall, so where the roof is lower than 0 the wall does not stand under
+    it (it is above or beside the roof) and stays as it is.
     -> [(polygon ccw, z0, top)] (top: number or plane (a, b, c)) or None when nothing is cut."""
     q = bereinigen(ccw(quad))
     if not q or not reg:
@@ -234,7 +244,11 @@ def kappen(quad, z0, z1, reg):
         if hoch:
             out.append((hoch, z0, z1))
         if tief:
-            mitte = halbebene(tief, a, b, c - z0)        # where the roof is above the wall bottom
+            drunter = halbebene(tief, -a, -b, -c)        # roof below the floor of the wall: not under it
+            if drunter:
+                out.append((drunter, z0, z1))
+            darueber = halbebene(tief, a, b, c)          # roof above the floor of the wall
+            mitte = halbebene(darueber, a, b, c - z0) if darueber else []   # ... and above the piece
             if mitte:
                 out.append((mitte, z0, (a, b, c)))
                 geschnitten = True

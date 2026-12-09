@@ -265,8 +265,10 @@ def _treppe_von_unten(app, el):
 
 
 def _etage_aus(app, el):
-    """True for building parts of another storey while a single storey is shown (view only)."""
-    return etage_ausgeblendet(getattr(app, "_etage_filter", None), el)
+    """True for building parts of another storey while a single storey is shown (view only);
+    roof surfaces also when they are switched off (View > Storey: hide roof surface)."""
+    return etage_ausgeblendet(getattr(app, "_etage_filter", None), el,
+                              getattr(app, "_dach_ausblenden", False))
 
 
 # cheap geometry types whose bounding box is checked when loading (see _dict_zu_element)
@@ -5764,6 +5766,15 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     # ---- view: show one storey only -------------------------------------
     _etage_filter = None                # None = all storeys, else the storey shown
+    _dach_ausblenden = False            # roof surfaces switched off (view only; walls stay cut)
+
+    def dach_ausblenden_setzen(self, wert):
+        """Storey bar / window: hide (True) or show the roof surfaces. The walls stay cut by the
+        roof; nothing is saved."""
+        self._dach_ausblenden = bool(wert)
+        self.auswahl = [e for e in self.auswahl if not self._etage_ausgeblendet(e)]
+        self.redraw()
+        self.status.set(tr("msg.dach.aus" if self._dach_ausblenden else "msg.dach.ein"))
 
     def _etage_ausgeblendet(self, el):
         """True for building parts of another storey while a single storey is shown."""
@@ -5771,7 +5782,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def _etagen_vorhanden(self):
         return sorted({el.etage for el in self._ctx_liste()
-                       if isinstance(el, (Wand, Oeffnung, Decke, Treppe))})
+                       if isinstance(el, (Wand, Oeffnung, Decke, Treppe, Dach))})
 
     def _ui_skala_prozent(self):
         """Saved zoom of the interface in percent (100 = off)."""
@@ -5838,7 +5849,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 self._vp_etage_setzen(vp, None if dlg.result == "gesamt" else dlg.result)
             return
         dlg = EtageAnsichtDialog(self.root, self._etagen_vorhanden(), self._etage_filter,
-                                 andockbar=not self._etagenleiste_offen())
+                                 andockbar=not self._etagenleiste_offen(),
+                                 dach_aus=self._dach_ausblenden, dach_cb=self.dach_ausblenden_setzen)
         if dlg.angedockt:                  # "Dock": the same choice as a bar next to the drawing
             self._etagenleiste_andocken()
             return
@@ -5986,24 +5998,17 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         daten["linientyp"] = "Volllinie (schmal)"
         return daten
 
-    def _dach_traufe_vorschlag(self, etage, vorgabe):
-        """Eaves height: top of the highest ceiling of the storey, else the preset."""
-        hs = [e.hoehe + e.dicke for e in self._ctx_liste()
-              if isinstance(e, Decke) and e.art == "decke" and e.etage == etage]
-        return max(hs) if hs else vorgabe
-
     def _dach_werkzeug_start(self):
-        """Roof tool: ask slope, roof height / peak, eaves, gable ends, then click the outline."""
+        """Roof tool: ask slope, roof height / peak, start height of the roof, gable ends, then
+        click the outline. The start height is exactly the value entered (counted from the floor
+        of the storey) - nothing is suggested from ceilings."""
         d = dict(self._dach_vorgabe())
         d["etage"] = self._etage
-        if not self._dach_traufe_manuell:
-            d["traufe"] = self._dach_traufe_vorschlag(self._etage, d["traufe"])
         dlg = DachDialog(self.root, d)
         if dlg.result is None or not self._etage_pruefen(dlg.result["etage"]):
             self.aktives_werkzeug.set("auswahl")
             self._werkzeug_toolbar()
             return
-        self._dach_traufe_manuell = abs(dlg.result["traufe"] - d["traufe"]) > 1e-6
         self._etage = dlg.result["etage"]
         self._dach_daten = dict(dlg.result)
         self._dach_layer_daten()
@@ -6821,7 +6826,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 l = self.layers.get(me.layer)
                 if l and not l.sichtbar:
                     continue
-                if etage_ausgeblendet(self._etage_filter, me):
+                if etage_ausgeblendet(self._etage_filter, me, self._dach_ausblenden):
                     continue
                 b = me.bbox()
                 ax, ay = tf(b[0], b[1])
@@ -6841,7 +6846,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
         def sichtbar(el):
             l = self.layers.get(el.layer)
-            return not (l and not l.sichtbar) and not etage_ausgeblendet(vp_etage, el)
+            return (not (l and not l.sichtbar)
+                    and not etage_ausgeblendet(vp_etage, el, self._dach_ausblenden))
 
         kam = S3.vp_kamera(vp, skala)
         verdeckt = bool((vp.ansicht3d or {}).get("verdeckt"))

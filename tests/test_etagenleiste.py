@@ -16,7 +16,7 @@ def check(c, m):
 class Bar:
     def __init__(s): s.stand = None
     def winfo_ismapped(s): return True
-    def aktualisieren(s, etagen, n, hinweis=""): s.stand = (list(etagen), n, hinweis)
+    def aktualisieren(s, etagen, n, hinweis="", dach_aus=False): s.stand = (list(etagen), n, hinweis)
 
 class Status:
     def set(s, t): s.t = t
@@ -27,6 +27,7 @@ class App(E.EtagenleisteMixin):
         s._aktiver_viewport = None
         s.auswahl = []
         s._etage_filter = None
+        s._dach_ausblenden = False
         s.status = Status()
         s._etagenleiste = Bar()
         s.log = []
