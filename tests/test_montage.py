@@ -132,4 +132,26 @@ check(fang and all(abs(a - b) < 1e-6 for a, b in zip(pos, ecke)), f"Einfügepunk
 blk = A.koerper_bauen("sammelschiene", par, *pos)
 l1 = [t for t in blk.teile if t.bez == "Sammelschiene L1"][0].bbox3()
 check(l1[0] == 0 and l1[5] == 1700, "Oberkante L1 = Fangpunkt minus 300 (1700)")
+
+# --- insertion point = origin of the manipulator, follows move / rotate / save ----------------------
+from katiecad.model import szene3d as SZ
+blk = M.sammelschienen_bauen(30, 10, 600, pole=3, abstand=60, x=100, y=50, z=1500, traeger_tiefe=40)
+check(blk.anker == (100, 50, 1500), "Block hat den Einfügepunkt")
+check(SZ.auswahl_zentrum3([blk]) == (100, 50, 1500), "Manipulator sitzt im Einfügepunkt, nicht in der Mitte")
+c = blk.bbox3(); check(abs(SZ.auswahl_zentrum3([blk])[0] - (c[0] + c[3]) / 2) > 100, "nicht Mitte der Box")
+blk.verschieben(10, 20, -30)
+check(blk.anker == (110, 70, 1470), "Einfügepunkt folgt dem Verschieben")
+blk.drehen(0, 0, 90)
+_l1 = [t for t in blk.teile if t.bez == "Sammelschiene L1"][0]
+_ex = core.punkte_drehen(110, 70, 0, 0, 90)
+check(abs(blk.anker[0] - _ex[0]) < 1e-9 and abs(blk.anker[1] - _ex[1]) < 1e-9 and blk.anker[2] == 1470, f"Einfügepunkt folgt dem Drehen {blk.anker}")
+_b = blk.bbox3()
+check(all(_b[i] - 1e-6 <= blk.anker[i] <= _b[i + 3] + 1e-6 for i in range(3)) and abs(_b[5] - blk.anker[2]) < 1e-6,
+      "Einfügepunkt liegt an der Oberkante des Blocks, nicht in der Mitte")
+d = blk.to_dict(); check(d["anker"] is not None, "Einfügepunkt wird gespeichert")
+b2 = Gruppe3D(**{k: v for k, v in d.items() if k in ("teile", "name", "anker")})
+check(b2.anker == blk.anker, "Einfügepunkt nach dem Laden")
+check(SZ.auswahl_zentrum3([b2, blk]) != blk.anker, "Mehrfachauswahl: weiter Mitte")
+check(A.Ansicht3D._ecken_von([b2])[0] == blk.anker, "Fangpunkt-Liste beginnt mit dem Einfügepunkt")
+check(SC.schrank_bauen(600, 1800, 300).anker is None, "Schrank ohne Einfügepunkt unverändert")
 print(f"test_montage: {ok} Pruefungen OK")

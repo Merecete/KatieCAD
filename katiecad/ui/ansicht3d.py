@@ -117,7 +117,8 @@ class _BlockDialog(tk.Toplevel):
     def liste(self, text, werte, start, befehl, breit=26):
         ttk.Label(self.rahmen, text=text).grid(row=self.zeile, column=0, sticky=tk.W, pady=3)
         v = tk.StringVar(value=start)
-        cb = ttk.Combobox(self.rahmen, textvariable=v, values=werte, width=breit, state="readonly")
+        cb = ttk.Combobox(self.rahmen, textvariable=v, values=werte, width=breit, state="readonly",
+                          height=min(len(werte), 20))        # long lists: show all common entries
         cb.grid(row=self.zeile, column=1, padx=8, pady=3)
         cb.bind("<<ComboboxSelected>>", lambda e: befehl())
         self.zeile += 1
@@ -1626,6 +1627,8 @@ class Ansicht3D(tk.Frame):
         out = []
         for el in elemente:
             b = None
+            if isinstance(el, Gruppe3D) and el.anker:     # block with an insertion point: that point first
+                out.append(tuple(el.anker))
             if isinstance(el, Gruppe3D):          # block: ignore thin parts (door, handle, plate)
                 bs = [t.bbox3() for t in el.teile if t.bbox3()]
                 dick = [q for q in bs if min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) >= 20.0]

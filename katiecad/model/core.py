@@ -5955,9 +5955,12 @@ class Gruppe3D(Element):
     """'3D block': several 3D bodies handled as one object (overview only,
     NOT a device with an electrical function)."""
 
-    def __init__(self, teile=None, name="3D-Block", **kw):
+    def __init__(self, teile=None, name="3D-Block", anker=None, **kw):
         super().__init__("gruppe3d", **kw)
         self.name = name
+        # insertion point of the block (e.g. busbar: start of the bars); None = bounding box centre.
+        # It is the origin of the 3D manipulator and a snap point of the block.
+        self.anker = None if not anker else tuple(float(c) for c in anker[:3])
         self.teile = []
         for t in (teile or []):
             if isinstance(t, dict):
@@ -6005,22 +6008,32 @@ class Gruppe3D(Element):
         return out
 
     def verschieben(self, dx, dy, dz=0.0):
+        if self.anker:
+            self.anker = (self.anker[0] + dx, self.anker[1] + dy, self.anker[2] + dz)
         for t in self.teile:
             t.verschieben(dx, dy, dz)
 
     def drehen(self, cx, cy, winkel_deg):
+        if self.anker:
+            self.anker = tuple(punkte_drehen(self.anker[0], self.anker[1], cx, cy, winkel_deg)) + (self.anker[2],)
         for t in self.teile:
             t.drehen(cx, cy, winkel_deg)
 
     def drehen3(self, p0, achse, winkel_deg):
+        if self.anker:
+            self.anker = tuple(float(c) for c in punkt_rotieren(self.anker, p0, achse, winkel_deg))
         for t in self.teile:
             t.drehen3(p0, achse, winkel_deg)
 
     def skalieren(self, cx, cy, f):
+        if self.anker:
+            self.anker = tuple(_skal_pt(self.anker[0], self.anker[1], cx, cy, f)) + (self.anker[2] * f,)
         for t in self.teile:
             t.skalieren(cx, cy, f)
 
     def spiegeln(self, ax, ay, bx, by):
+        if self.anker:
+            self.anker = tuple(punkt_spiegeln(self.anker[0], self.anker[1], ax, ay, bx, by)) + (self.anker[2],)
         for t in self.teile:
             t.spiegeln(ax, ay, bx, by)
 

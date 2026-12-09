@@ -45,7 +45,7 @@ def montageplatte_bauen(breite, hoehe, x=0.0, y=0.0, z=0.0, dicke=PLATTE_DICKE, 
     z0 = z - hoehe if ecke in ("ol", "or") else z
     k = quader(x0, y, x0 + breite, y + dicke, z0, hoehe)
     k.bez = "Montageplatte"
-    return Gruppe3D([k], name=f"Montageplatte {breite:g}x{hoehe:g}")
+    return Gruppe3D([k], name=f"Montageplatte {breite:g}x{hoehe:g}", anker=(x, y, z))
 
 
 def traeger_positionen(laenge):
@@ -117,4 +117,4 @@ def sammelschienen_bauen(breite, dicke, laenge, pole=3, abstand=60.0, senkrecht=
     pro = f"{anzahl}x" if anzahl > 1 else ""
     name = (f"Sammelschiene {pro}{breite:g}x{dicke:g} {pole}-polig L={laenge:g}"
             + (" senkrecht" if senkrecht else ""))
-    return Gruppe3D(teile, name=name)
+    return Gruppe3D(teile, name=name, anker=(x, y, z))

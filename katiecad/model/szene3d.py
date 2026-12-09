@@ -900,6 +900,8 @@ def drehen3d(auswahl, p0, achse, winkel_deg):
 
 def auswahl_zentrum3(auswahl):
     """Centre of the bounding box of the selection in 3D (2D shapes at z = 0)."""
+    if len(auswahl) == 1 and isinstance(auswahl[0], Gruppe3D) and auswahl[0].anker:
+        return tuple(auswahl[0].anker)                  # block with an insertion point (busbar ...)
     xs, ys, zs = [], [], []
     for el in auswahl:
         if ist_3d(el):
