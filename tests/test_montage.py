@@ -19,46 +19,73 @@ def bb(g):
 # --- mounting plate -------------------------------------------------------------------
 g = M.montageplatte_bauen(499, 1496, 10, 20, 30)
 check(isinstance(g, Gruppe3D) and len(g.teile) == 1 and g.teile[0].bez == "Montageplatte", "Platte: ein Teil")
-b = g.bbox3()
-check((b[0], b[1], b[2]) == (10, 20, 30) and (b[3], b[4], b[5]) == (509, 23, 1526), "Platte: Maße/Position")
+check(g.bbox3() == (10, 20, 30, 509, 23, 1526), "Platte: Maße/Position (Ecke unten links)")
+check(M.montageplatte_bauen(500, 800, 1000, 0, 2000, ecke="or").bbox3() == (500, 0, 1200, 1000, 3, 2000), "Platte: Einfügeecke oben rechts")
+check(M.montageplatte_bauen(500, 800, 1000, 0, 2000, ecke="ol").bbox3()[:3:2] == (1000, 1200), "Platte: oben links")
 check(M.montageplatte_bauen(300, 400, dicke=5).bbox3()[4] == 5, "Platte: Dicke frei")
 check(len(M.PLATTEN) >= 8 and all(p[0] > 0 and p[1] > 0 for p in M.PLATTEN), "Plattenliste")
 
-# --- busbars --------------------------------------------------------------------------
-g = M.sammelschienen_bauen(30, 10, 600, pole=3, abstand=60, x=100, y=50, z=200)
+# --- busbars: insertion point = start, upper edge of L1, mounting side ----------------
+g = M.sammelschienen_bauen(30, 10, 600, pole=3, abstand=60, x=100, y=50, z=1500, traeger_tiefe=40)
 t = bb(g)
 check({"Sammelschiene L1", "Sammelschiene L2", "Sammelschiene L3", "Schienenträger"} <= set(t), "Schiene: Teile")
-check(t["Sammelschiene L1"] == (100, 50, 200, 700, 60, 230), "Schiene L1 waagerecht flach")
-check(t["Sammelschiene L2"][2] == 260 and t["Sammelschiene L3"][2] == 320, "Pole 60 mm Abstand (Z)")
+check(t["Sammelschiene L1"] == (100, 0, 1470, 700, 10, 1500), "L1: Anfang links, Oberkante am Einfügepunkt, vor den Trägern")
+check(t["Sammelschiene L2"][5] == 1440 and t["Sammelschiene L3"][5] == 1380, "L1 oben, Pole nach unten, 60 mm Abstand")
 tr_ = [x for x in g.teile if x.bez == "Schienenträger"]
-check(len(tr_) == 2 and all(x.bbox3()[1] == 60 and x.bbox3()[4] == 85 for x in tr_), "Träger hinter den Schienen")
-check(all(x.bbox3()[2] == 200 and x.bbox3()[5] == 320 + 30 for x in tr_), "Träger überspannen alle Pole")
+check(len(tr_) == 2 and all(x.bbox3()[1] == 10 and x.bbox3()[4] == 50 for x in tr_), "Träger: 40 mm zwischen Schiene und Befestigungsseite (y=50)")
+check(all(x.bbox3()[2] == 1350 and x.bbox3()[5] == 1500 for x in tr_), "Träger überspannen alle Pole")
+check(g.bbox3()[4] == 50, "Einfügepunkt liegt auf der Befestigungsseite")
+v = M.sammelschienen_bauen(30, 10, 600, pole=1, x=0, y=0, z=0, hinten=False, traeger=True, traeger_tiefe=25)
+check(v.bbox3()[1] == 0 and v.bbox3()[4] == 35, "Einfügepunkt vorn: Schienen ab y, Träger dahinter")
+e = M.sammelschienen_bauen(30, 10, 600, pole=1, x=1000, y=0, z=0, ende=True, traeger=False)
+check(e.bbox3()[0] == 400 and e.bbox3()[3] == 1000, "Ende: Einfügepunkt rechts, Satz nach links")
 check(len(M.sammelschienen_bauen(30, 10, 2000, traeger=True).teile) == 3 + len(M.traeger_positionen(2000)), "Trägerzahl")
 check(len(M.traeger_positionen(2000)) == 5 and len(M.traeger_positionen(100)) == 2, "Trägerraster")
-check(len([x for x in M.sammelschienen_bauen(30, 10, 600, traeger=False).teile]) == 3, "ohne Träger")
+check(len(M.sammelschienen_bauen(30, 10, 600, traeger=False).teile) == 3, "ohne Träger")
+check(len(M.sammelschienen_bauen(30, 10, 600, traeger=True, traeger_tiefe=0).teile) == 3, "Träger mit Tiefe 0 entfallen")
 
-s = bb(M.sammelschienen_bauen(30, 10, 600, pole=4, abstand=60, senkrecht=True, traeger=False))
-check(s["Sammelschiene L1"] == (0, 0, 0, 30, 10, 600), "senkrecht flach: Länge in Z")
-check(s["Sammelschiene N"][0] == 180 and "Sammelschiene N" in s, "senkrecht: Pole in X, vierter Pol N")
-h = bb(M.sammelschienen_bauen(30, 10, 600, pole=2, abstand=60, flach=False, traeger=False))
-check(h["Sammelschiene L1"] == (0, 0, 0, 600, 30, 10), "hochkant: Breite in Y, Dicke in Z")
-check(h["Sammelschiene L2"][2] == 60, "hochkant: Polabstand")
+s = bb(M.sammelschienen_bauen(30, 10, 600, pole=4, abstand=60, senkrecht=True, traeger=False, traeger_tiefe=0, x=0, y=0, z=1000))
+check(s["Sammelschiene L1"] == (0, -10, 400, 30, 0, 1000), "senkrecht: Anfang oben, Länge nach unten")
+check(s["Sammelschiene N"][0] == 180, "senkrecht: Pole in X nach rechts, vierter Pol N")
+se = bb(M.sammelschienen_bauen(30, 10, 600, pole=1, senkrecht=True, traeger=False, traeger_tiefe=0, ende=True, z=1000))
+check(se["Sammelschiene L1"][2] == 1000 and se["Sammelschiene L1"][5] == 1600, "senkrecht Ende: Satz nach oben")
+h = bb(M.sammelschienen_bauen(30, 10, 600, pole=2, abstand=60, flach=False, traeger=False, traeger_tiefe=0, z=0))
+check(h["Sammelschiene L1"] == (0, -30, -10, 600, 0, 0), "hochkant: Breite in Y, Dicke in Z")
+check(h["Sammelschiene L2"][5] == -60, "hochkant: Polabstand")
 check(len(M.sammelschienen_bauen(20, 5, 300, pole=1, traeger=False).teile) == 1, "einpolig")
-check(len([x for x in M.sammelschienen_bauen(20, 5, 300, pole=9, traeger=False).teile]) == 5, "höchstens 5 Pole")
+check(len(M.sammelschienen_bauen(20, 5, 300, pole=9, traeger=False).teile) == 5, "höchstens 5 Pole")
+
+# --- large profiles, double bars, NH pole pitches -------------------------------------
+for pr in ((50, 10), (80, 10), (100, 10), (150, 10), (200, 10)):
+    check(pr in M.PROFILE, f"Profil {pr} in der Liste")
+check(M.POL_ABSTAENDE == (60, 100, 185), "Polabstände 60/100/185")
+d = M.sammelschienen_bauen(200, 10, 1000, pole=3, abstand=185, flach=False, anzahl=2, traeger=True,
+                           traeger_tiefe=40, x=0, y=0, z=1500)
+dt = bb(d)
+check({"Sammelschiene L1", "Sammelschiene L1 (2)", "Sammelschiene L3 (2)"} <= set(dt), "doppelt: Teile je Pol")
+check(dt["Sammelschiene L1"][2:6:3] == (1490, 1500) and dt["Sammelschiene L1 (2)"][2:6:3] == (1480, 1490), "doppelt hochkant: 2 x 10 = 20 mm übereinander")
+check(dt["Sammelschiene L1"][1] == -240 and dt["Sammelschiene L1"][4] == -40, "hochkant 200 mm tief, 40 mm vor der Befestigungsseite")
+check(dt["Sammelschiene L2"][5] == 1500 - 185, "Polabstand 185 mm")
+df = bb(M.sammelschienen_bauen(100, 10, 500, pole=1, anzahl=2, flach=True, traeger=False, traeger_tiefe=0))
+check(abs((df["Sammelschiene L1 (2)"][4] - df["Sammelschiene L1"][1]) - 20) < 1e-9, "doppelt flach: 2 x 10 in der Tiefe = 20")
 try:
-    M.sammelschienen_bauen(30, 10, 600, pole=3, abstand=20)
-    check(False, "Abstand kleiner als Profil muss abgelehnt werden")
+    M.sammelschienen_bauen(200, 10, 1000, pole=3, abstand=185, flach=True)
+    check(False, "200 breit flach bei 185 Abstand muss abgelehnt werden")
 except ValueError:
     check(True, "Abstand zu klein")
-check(len(M.PROFILE) >= 10 and all(p[0] > p[1] for p in M.PROFILE), "Profilliste")
+check(len(M.PROFILE) >= 15 and all(p[0] > p[1] for p in M.PROFILE), "Profilliste")
+check(M.profil_name((200, 10), 2).startswith("2 x 200 x 10"), "Listenname doppelt")
 
 # --- UI glue --------------------------------------------------------------------------
 from katiecad.ui import ansicht3d as A
-k = A.koerper_bauen("montageplatte", {"breite": 500, "hoehe": 800, "dicke": 3}, 1, 2, 3)
-check(isinstance(k, Gruppe3D) and k.bbox3()[0] == 1, "koerper_bauen montageplatte")
-k = A.koerper_bauen("sammelschiene", {"breite": 30, "dicke": 10, "laenge": 500, "pole": 3,
-                                       "abstand": 60, "senkrecht": 0, "flach": 1, "traeger": 1}, 0, 0, 0)
-check(isinstance(k, Gruppe3D) and len(k.teile) == 3 + len(M.traeger_positionen(500)), "koerper_bauen sammelschiene")
+k = A.koerper_bauen("montageplatte", {"breite": 500, "hoehe": 800, "dicke": 3, "ab": 300, "ecke": "ol"}, 1, 2, 1000)
+check(isinstance(k, Gruppe3D) and k.bbox3()[5] == 700 and k.bbox3()[2] == -100, "Platte: Absenken um 300, Einfügeecke oben links")
+k = A.koerper_bauen("sammelschiene", {"breite": 30, "dicke": 10, "laenge": 500, "pole": 3, "abstand": 60,
+                                       "senkrecht": 0, "flach": 1, "traeger": 1, "ab": 250, "vorn": 15,
+                                       "anzahl": 1, "traeger_tiefe": 40, "ende": 0, "hinten": 1}, 100, 200, 1700)
+l1 = [t for t in k.teile if t.bez == "Sammelschiene L1"][0].bbox3()
+check(l1[5] == 1450 and l1[0] == 100, "Sammelschiene: Oberkante 250 unter dem Fangpunkt")
+check(max(t.bbox3()[4] for t in k.teile) == 185, "Sammelschiene: 15 mm nach vorn versetzt (Rückseite y=185)")
 check(core.BEFEHLE.get("MONTAGEPLATTE") == "3d:neu:montageplatte" and core.BEFEHLE.get("SAMMELSCHIENE") == "3d:neu:sammelschiene", "Befehle")
 
 # save / load as a block
@@ -72,12 +99,37 @@ check(len(k.netze()) == len(k.teile), "Netze je Teil")
 
 # --- i18n parity ----------------------------------------------------------------------
 keys = ["tb.wz.k_montageplatte", "tb.wz.k_sammelschiene", "menu.3d.montageplatte", "menu.3d.sammelschiene",
-        "d3.neu.montageplatte", "d3.neu.sammelschiene", "d3.platte.dicke"] + [
+        "d3.neu.montageplatte", "d3.neu.sammelschiene", "d3.platte.dicke", "d3.einf.ab", "d3.einf.hinweis", "d3.einf.punkt", "d3.platte.ul", "d3.platte.ol", "d3.platte.ur", "d3.platte.or"] + [
         "d3.schiene." + n for n in ("profil", "breite", "dicke", "laenge", "pole", "abstand", "richtung",
-                                    "waagerecht", "senkrecht", "lage", "flach", "hochkant", "traeger")]
+                                    "waagerecht", "senkrecht", "lage", "flach", "hochkant", "traeger",
+                                    "anzahl", "anz1", "anz2", "system", "tiefe", "anker_anfang", "anker_ende",
+                                    "anker_tiefe", "tiefe_hinten", "tiefe_vorn", "vorn", "abstand_zu_klein")]
 for lang in ("de", "en", "es", "fr"):
     for key in keys:
         check(I.TEXTE[lang].get(key), f"i18n {lang} {key}")
 from katiecad.ui import icons
 check("k_montageplatte" in icons.NAMEN and "k_sammelschiene" in icons.NAMEN, "Icons registriert")
+
+# --- placement: the insertion point snaps onto a cabinet corner, then 'Absenken' applies ----------
+import types
+from katiecad.model import geom3d as G3, schrank as SC
+from katiecad.ui.ansicht3d import Ansicht3D
+schrank = SC.schrank_bauen(800, 2000, 400, 0, 0, 0, None, 0)
+cam = G3.Kamera(ziel=(400, 200, 1000), skala=0.5)
+fake = types.SimpleNamespace(
+    kamera=cam, app=types.SimpleNamespace(osnap=types.SimpleNamespace(get=lambda: True)),
+    _mitte=lambda: (400, 300), _sichtbare=lambda: [schrank], _raster_fang=lambda: 0,
+    _bodenpunkt=lambda e, z=0.0: (e.px, e.py, z), _ecken_von=Ansicht3D._ecken_von,
+    _kopie_bilden=None)
+ecke = (0.0, 0.0, 2000.0)                                      # upper front left corner of the cabinet
+qx, qy = cam.proj(ecke, 400, 300)[:2]
+class Ev: pass
+ev = Ev(); ev.x, ev.y = qx + 3, qy + 2; ev.px, ev.py = 12.0, 9.0
+par = {"breite": 30, "dicke": 10, "laenge": 500, "pole": 3, "abstand": 60, "senkrecht": 0, "flach": 1,
+       "traeger": 1, "ab": 300, "vorn": 0, "anzahl": 1, "traeger_tiefe": 40, "ende": 0, "hinten": 1}
+pos, fang = Ansicht3D._platz_pos(fake, ev, {"art": "sammelschiene", "par": par, "z": 2000.0})
+check(fang and all(abs(a - b) < 1e-6 for a, b in zip(pos, ecke)), f"Einfügepunkt rastet genau auf der Schrankecke ein {pos}")
+blk = A.koerper_bauen("sammelschiene", par, *pos)
+l1 = [t for t in blk.teile if t.bez == "Sammelschiene L1"][0].bbox3()
+check(l1[0] == 0 and l1[5] == 1700, "Oberkante L1 = Fangpunkt minus 300 (1700)")
 print(f"test_montage: {ok} Pruefungen OK")
