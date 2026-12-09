@@ -7,9 +7,9 @@ Same choice as View > Storey... ("All" and every storey of the drawing), but it 
 works with one click. In the model it shows one storey / all storeys; in a layout it sets the
 storey of the active viewport. The list follows the drawing (new storeys appear by themselves).
 
-Switched on and off with View > Storey bar (off / left / right). Dragging the header moves the
-bar to the other side (as does the ⇄ button); its inner edge changes the width. Side and width
-are kept in the configuration ("etagenleiste_seite", "etagenleiste_breite"). Both bars (block
+Opened with the button "Dock" in the window View > Storey... (the ✕ closes it). Dragging the
+header moves the bar to the other side (as does the ⇄ button); its inner edge changes the width.
+Side and width are kept in the configuration ("etagenleiste_seite", "etagenleiste_breite"). Both bars (block
 browser and storey) can be docked on the same side. The methods of CadApp are in
 EtagenleisteMixin.
 """
@@ -119,12 +119,7 @@ class EtagenleisteMixin:
 
     _etagenleiste = None
 
-    def _etagenleiste_var(self):
-        """Variable of the radio entries View > Storey bar ("", "links", "rechts")."""
-        v = getattr(self, "_etagenleiste_seite_var", None)
-        if v is None:
-            v = self._etagenleiste_seite_var = tk.StringVar(value="")
-        return v
+    _etagenleiste_seite = ""            # "", "links" or "rechts"
 
     def etagenleiste_setzen(self, seite):
         """Docks the storey bar left / right of the drawing area, "" closes it."""
@@ -140,13 +135,21 @@ class EtagenleisteMixin:
             tabs = getattr(self, "_tab_leiste", None)
             el.andocken(seite, tabs if tabs is not None else self._zeichenflaeche())
             self._etagenleiste_aktualisieren()
-        self._etagenleiste_var().set(seite)
+        self._etagenleiste_seite = seite
         self._etagenleiste_merken()
 
     def etagenleiste_seite_wechseln(self):
         el = self._etagenleiste
         if el is not None:
             self.etagenleiste_setzen("links" if el.seite == "rechts" else "rechts")
+
+    def _etagenleiste_offen(self):
+        return self._etagenleiste is not None and self._etagenleiste.winfo_ismapped()
+
+    def _etagenleiste_andocken(self):
+        """Button "Dock" in the storey window: the bar on the side it had last (default right)."""
+        seite = self._blockleiste_konfig().get("etagenleiste_seite") or "rechts"
+        self.etagenleiste_setzen(seite)
 
     def _etagenleiste_wiederherstellen(self):
         """At start: the bar as it was when the program was closed."""
@@ -204,7 +207,7 @@ class EtagenleisteMixin:
     def _etagenleiste_merken(self):
         try:
             cfg = lade_konfiguration()
-            cfg["etagenleiste_seite"] = self._etagenleiste_var().get()
+            cfg["etagenleiste_seite"] = self._etagenleiste_seite
             if self._etagenleiste is not None:
                 cfg["etagenleiste_breite"] = int(self._etagenleiste.breite)
             speichere_konfiguration(cfg)

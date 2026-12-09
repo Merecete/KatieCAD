@@ -4877,9 +4877,10 @@ class EtageAnsichtDialog(tk.Toplevel):
     """View > Storey: choose "All" or one of the existing storeys. result = "gesamt", a storey
     number or None (cancelled)."""
 
-    def __init__(self, parent, etagen, aktuell=None):
+    def __init__(self, parent, etagen, aktuell=None, andockbar=False):
         super().__init__(parent)
         self.result = None
+        self.angedockt = False             # "Dock": the caller shows the docked storey bar
         self.title(tr("menu.ansicht.etage"))
         self.transient(parent)
         _modal(self)
@@ -4895,8 +4896,15 @@ class EtageAnsichtDialog(tk.Toplevel):
         if not etagen:
             ttk.Label(f, text=tr("dlg.etage_ansicht.leer"), style="Hint.TLabel", wraplength=300,
                       justify=tk.LEFT).grid(row=len(wahl), column=0, sticky=tk.W, pady=(8, 2))
-        ttk.Button(f, text=tr("dlg.abbrechen"), command=self.destroy).grid(
-            row=len(wahl) + 1, column=0, pady=(10, 0))
+        bf = ttk.Frame(f)
+        bf.grid(row=len(wahl) + 1, column=0, pady=(10, 0))
+        ttk.Button(bf, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=3)
+        if andockbar:
+            def andocken_jetzt():
+                self.angedockt = True
+                self.destroy()
+            ttk.Button(bf, text=tr("dlg.bb.andocken"), command=andocken_jetzt).pack(
+                side=tk.LEFT, padx=3)
         self.bind("<Escape>", lambda ev: self.destroy())
         self.wait_window(self)
 

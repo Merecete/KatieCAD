@@ -1526,13 +1526,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             m_bl.add_radiobutton(label=tr(text), value=seite, variable=self._blockleiste_var(),
                                  command=lambda s=seite: self.blockleiste_setzen(s))
         m_ansicht.add_cascade(label=tr("menu.ansicht.blockleiste"), menu=m_bl)
-        m_el = tk.Menu(m_ansicht, tearoff=0)
-        for seite, text in (("", "menu.ansicht.blockleiste.aus"),
-                            ("links", "menu.ansicht.blockleiste.links"),
-                            ("rechts", "menu.ansicht.blockleiste.rechts")):
-            m_el.add_radiobutton(label=tr(text), value=seite, variable=self._etagenleiste_var(),
-                                 command=lambda s=seite: self.etagenleiste_setzen(s))
-        m_ansicht.add_cascade(label=tr("menu.ansicht.etagenleiste"), menu=m_el)
         m_ansicht.add_separator()
         m_ansicht.add_command(label=tr("menu.ansicht.reset"),
                               command=self._reset_view)
@@ -5835,11 +5828,19 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             if vp is None:
                 self.status.set(tr("msg.vp.etage_waehlen"))
                 return
-            dlg = EtageAnsichtDialog(self.root, self._etagen_im_modell(), vp.etage)
+            dlg = EtageAnsichtDialog(self.root, self._etagen_im_modell(), vp.etage,
+                                     andockbar=not self._etagenleiste_offen())
+            if dlg.angedockt:
+                self._etagenleiste_andocken()
+                return
             if dlg.result is not None:
                 self._vp_etage_setzen(vp, None if dlg.result == "gesamt" else dlg.result)
             return
-        dlg = EtageAnsichtDialog(self.root, self._etagen_vorhanden(), self._etage_filter)
+        dlg = EtageAnsichtDialog(self.root, self._etagen_vorhanden(), self._etage_filter,
+                                 andockbar=not self._etagenleiste_offen())
+        if dlg.angedockt:                  # "Dock": the same choice as a bar next to the drawing
+            self._etagenleiste_andocken()
+            return
         if dlg.result is not None:
             self.etage_ansicht_setzen(None if dlg.result == "gesamt" else dlg.result)
 

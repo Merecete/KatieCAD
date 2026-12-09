@@ -62,5 +62,15 @@ check(a._etagenleiste_ziel() == ([0, 1, 2, 7], 7, ""), "Layout: Etage des Viewpo
 # helpers / limits
 check(E.SEITEN == ("links", "rechts") and E.BREITE_MIN < E.BREITE_STANDARD < E.BREITE_MAX, "Konstanten")
 for sp in ("de", "en", "es", "fr"):
-    check(I.TEXTE[sp].get("menu.ansicht.etagenleiste"), f"i18n etagenleiste {sp}")
+    check(I.TEXTE[sp].get("dlg.bb.andocken") and I.TEXTE[sp].get("menu.ansicht.etage_gesamt"), f"i18n {sp}")
+# "Dock" button of the storey window: bar on the saved side, default right
+a.layout = False
+a._blockleiste_konfig = lambda: {}
+seiten = []
+a.etagenleiste_setzen = lambda s: seiten.append(s)
+a._etagenleiste_andocken()
+check(seiten == ["rechts"], "Andocken: Standard rechts")
+a._blockleiste_konfig = lambda: {"etagenleiste_seite": "links"}
+a._etagenleiste_andocken()
+check(seiten[-1] == "links", "Andocken: gemerkte Seite")
 print("test_etagenleiste OK", ok)
