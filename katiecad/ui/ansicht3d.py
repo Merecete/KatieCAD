@@ -74,7 +74,7 @@ def koerper_bauen(art, par, x, y, z):
         return SCHR.schrank_bauen(par["breite"], par["hoehe"], par["tiefe"], x, y, z,
                                   platte, par.get("sockel", 0.0), bool(par.get("tuer")),
                                   bool(par.get("seite_l")), bool(par.get("seite_r")),
-                                  bool(par.get("griff_links")))
+                                  bool(par.get("griff_links")), bool(par.get("rueckwand", 1)))
     if art == "montageplatte":
         return MON.montageplatte_bauen(par["breite"], par["hoehe"], x + par.get("seit", 0.0),
                                        y - par.get("vorn", 0.0), z - par.get("ab", 0.0),
@@ -382,10 +382,11 @@ class SchrankDialog(tk.Toplevel):
             ttk.Entry(f, textvariable=v, width=12).grid(row=r, column=1, sticky=tk.W, padx=8, pady=3)
             r += 1
         self.platte = tk.BooleanVar(value=True)
+        self.rueckwand = tk.BooleanVar(value=True)
         self.tuer = tk.BooleanVar(value=False)
         self.seite_l = tk.BooleanVar(value=False)
         self.seite_r = tk.BooleanVar(value=False)
-        for var, key in ((self.platte, "platte"), (self.tuer, "tuer"),
+        for var, key in ((self.platte, "platte"), (self.rueckwand, "rueckwand"), (self.tuer, "tuer"),
                          (self.seite_l, "seite_l"), (self.seite_r, "seite_r")):
             ttk.Checkbutton(f, text=tr("d3.schrank." + key), variable=var
                             ).grid(row=r, column=0, columnspan=2, sticky=tk.W, pady=2)
@@ -435,6 +436,7 @@ class SchrankDialog(tk.Toplevel):
             if min(par.values()) <= 0:
                 raise ValueError
             par["platte"] = 1 if self.platte.get() else 0
+            par["rueckwand"] = 1 if self.rueckwand.get() else 0
             par["tuer"] = 1 if self.tuer.get() else 0
             par["griff_links"] = 1 if self.griff.get() == tr("d3.schrank.links") else 0
             par["seite_l"] = 1 if self.seite_l.get() else 0
@@ -785,11 +787,6 @@ class Ansicht3D(tk.Frame):
         a._befehl_knopf(bar, "verschieben3d", farbe, lambda: self.punkt_verschieben(False))
         a._befehl_knopf(bar, "drehen3d", farbe, self.drehen_dialog)
         a._befehl_knopf(bar, "abrunden3d", farbe, self.abrunden_dialog)
-        ttk.Label(bar, text=tr("d3.wert"), style="Title.TLabel").pack(side=tk.LEFT, padx=(10, 4))
-        e = ttk.Entry(bar, textvariable=self.wert_var, width=10)
-        e.pack(side=tk.LEFT)
-        e.bind("<Return>", lambda ev: self.wert_anwenden())
-        ttk.Label(bar, text=tr("d3.wert.hinweis"), style="Hint.TLabel").pack(side=tk.LEFT, padx=8)
 
     def _binden(self):
         c = self.canvas
@@ -1276,6 +1273,8 @@ class Ansicht3D(tk.Frame):
             self.info_var.set(tr("d3.msg.verschieben_leer"))
             return
         self._verschiebe_kopie = bool(kopie)
+        self._kopie_n = 0
+        self._kopie_letzte = []                    # copies of the multiple copy (kept until ESC)
         self.modus_setzen("verschieben")
         self.info_var.set(tr("d3.modus.kopieren" if kopie else "d3.modus.verschieben"))
 
@@ -1380,14 +1379,16 @@ class Ansicht3D(tk.Frame):
         r = S.flaeche_pick(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y)
         return (r[1], r[2]) if r else None
 
-    def _fang_ebene(self, e, ebene):
-        """Snap in the plane `ebene` -> ((x, y), kind, 3D point) or None."""
+    def _fang_ebene(self, e, ebene, ausser=None):
+        """Snap in the plane `ebene` -> ((x, y), kind, 3D point) or None. `ausser`: elements
+        that are not snapped to (the ones being dragged)."""
         mx, my = self._mitte()
+        elemente = [x for x in self._sichtbare() if not ausser or x not in ausser]
 
         def in_ebene(p):
             return abs(G.ebene_lokal(ebene, p)[2]) < 1e-3
 
-        fp = (S.fang_suche(self._sichtbare(), self.kamera, mx, my, e.x, e.y, 12.0, in_ebene, ebene)
+        fp = (S.fang_suche(elemente, self.kamera, mx, my, e.x, e.y, 12.0, in_ebene, ebene)
               if self.app.osnap.get() else None)             # F3 / "OFANG" also applies in 3D
         if fp is not None:
             l = G.ebene_lokal(ebene, fp[0])
@@ -1663,9 +1664,12 @@ class Ansicht3D(tk.Frame):
             if isinstance(el, Gruppe3D) and el.anker:     # block with an insertion point: that point first
                 out.append(tuple(el.anker))
             if isinstance(el, Gruppe3D):          # block: ignore thin parts (door, handle, plate)
-                bs = [t.bbox3() for t in el.teile if t.bbox3()]
-                dick = [q for q in bs if min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) >= 20.0]
-                bs = dick or bs
+                if any(getattr(t, "bez", None) == "Gestell" for t in el.teile):   # cabinet: the outer shell
+                    bs = [t.bbox3() for t in el.teile if getattr(t, "bez", None) in SCHR.HUELLE and t.bbox3()]
+                else:
+                    bs = [t.bbox3() for t in el.teile if t.bbox3()]
+                    dick = [q for q in bs if min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) >= 20.0]
+                    bs = dick or bs
                 if bs:
                     b = (min(q[0] for q in bs), min(q[1] for q in bs), min(q[2] for q in bs),
                          max(q[3] for q in bs), max(q[4] for q in bs), max(q[5] for q in bs))
@@ -1912,16 +1916,22 @@ class Ansicht3D(tk.Frame):
         """Applies the move / copy by the vector d = (dx, dy, dz)."""
         ziele = [x for x in self.app.auswahl if hasattr(x, "verschieben")]
         self.app._snapshot()
-        if getattr(self, "_verschiebe_kopie", False):
+        mehrfach = getattr(self, "_verschiebe_kopie", False)
+        if mehrfach:                               # multiple copy: the originals stay selected
             neu = [deepcopy(x) for x in ziele]
             self.app.elemente.extend(neu)
             ziele = neu
-            self.app.auswahl = list(neu)
+            self._kopie_letzte = list(neu)
         for el in ziele:
             if S.ist_raum(el):
                 el.verschieben(d[0], d[1], d[2])
             else:
                 el.verschieben(d[0], d[1])
+        if mehrfach:                               # base point stays: next click = next copy
+            self._kopie_n = getattr(self, "_kopie_n", 0) + 1
+            self.app.redraw()
+            self.info_var.set(tr("d3.msg.kopie_mehrfach", n=self._kopie_n))
+            return
         self._skiz = None
         self._modus_ende()
         self.app.redraw()
@@ -2355,7 +2365,16 @@ class Ansicht3D(tk.Frame):
             else:
                 self.app.auswahl.append(el)
         else:
-            self.app.auswahl = [el]
+            einzeln = None
+            if el in self.app.auswahl and len(self.app.auswahl) > 1:
+                einzeln = el                        # a click without dragging narrows it down to this one
+            else:
+                self.app.auswahl = [el]
+            ebene = self._ebene()
+            r = self._fang_ebene(e, ebene, self.app.auswahl)
+            if r is not None:                       # drag the object itself on the work plane
+                self._drag = {"art": "objekt", "x": e.x, "y": e.y, "bewegt": False, "einzeln": einzeln,
+                              "ebene": ebene, "start": r[2], "angewandt": (0.0, 0.0, 0.0)}
         self._achse = None
         self.app.redraw()
         self.zeichne()
@@ -2397,6 +2416,24 @@ class Ansicht3D(tk.Frame):
                 return
             d["bewegt"] = True
             self._rahmen_zeichnen(d, e)
+        elif d["art"] == "objekt":
+            if abs(e.x - d["x"]) + abs(e.y - d["y"]) < 4 and not d["bewegt"]:
+                return
+            r = self._fang_ebene(e, d["ebene"], self.app.auswahl)
+            if r is None:
+                return
+            delta = G.v_sub(r[2], d["start"])
+            if max(abs(c) for c in delta) > 1e6:                  # plane almost edge-on to the view
+                return
+            if not d["bewegt"]:
+                d["bewegt"] = True
+                self.app._snapshot()
+            alt = d["angewandt"]
+            S.verschieben_vektor(self.app.auswahl, delta[0] - alt[0], delta[1] - alt[1], delta[2] - alt[2])
+            d["angewandt"] = tuple(delta)
+            self.zeichne()
+            if r[1] != "raster":
+                self._fang_marke([(r[2], r[1])])
         elif d["art"] == "manip":
             if abs(e.x - d["x"]) + abs(e.y - d["y"]) < 3 and not d["bewegt"]:
                 return
@@ -2460,6 +2497,16 @@ class Ansicht3D(tk.Frame):
                     self._pfeil_ausfuehren(d["pfeil"])
                 elif d["name"]:
                     self.ansicht(d["name"])
+        elif d["art"] == "objekt":
+            if d["bewegt"]:
+                f = self.app._einh_faktor()
+                dx, dy, dz = (v / f for v in d["angewandt"])
+                self.info_var.set(tr("d3.msg.gezogen", dx=f"{dx:.2f}", dy=f"{dy:.2f}", dz=f"{dz:.2f}",
+                                     einheit=self.app.einheit.get()))
+            elif d.get("einzeln") is not None:
+                self.app.auswahl = [d["einzeln"]]
+            self.app.redraw()
+            self.zeichne()
         elif d["art"] == "manip":
             if d["bewegt"]:
                 if d.get("modus") == "extrudieren":
@@ -2841,6 +2888,14 @@ class Ansicht3D(tk.Frame):
         elif self._modus in BAU_PUNKTE and self.app.aktuelle_polylinie:
             self.app.aktuelle_polylinie = []
             self.app.letzter_punkt = None
+            self.zeichne()
+        elif self._modus == "verschieben" and getattr(self, "_verschiebe_kopie", False) \
+                and getattr(self, "_kopie_n", 0) > 0:
+            self.app.auswahl = list(self._kopie_letzte)        # end of the multiple copy
+            self._kopie_n = 0
+            self._skiz = None
+            self._modus_ende()
+            self.app.redraw()
             self.zeichne()
         elif self._skiz is not None:
             self._skiz = None

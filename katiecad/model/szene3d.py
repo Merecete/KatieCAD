@@ -1026,6 +1026,20 @@ def verschieben_achse(auswahl, achse, mm):
                 el.verschieben(a[0] * mm, a[1] * mm)
 
 
+def verschieben_vektor(auswahl, dx, dy, dz):
+    """Move the selection by a 3D vector (drag on a work plane). Flat elements only in X / Y."""
+    for el in auswahl:
+        if isinstance(el, Oeffnung):
+            if hasattr(el, "verschieben"):
+                el.verschieben(dx, dy)
+            continue
+        if hasattr(el, "verschieben"):
+            if ist_raum(el):
+                el.verschieben(dx, dy, dz)
+            else:
+                el.verschieben(dx, dy)
+
+
 def gruppe_bilden(elemente, auswahl, name="3D-Block"):
     """Puts the selected 3D bodies into one Gruppe3D (replaces them in `elemente`).
     Returns the group or None."""
@@ -1764,6 +1778,7 @@ def strecken(elemente, i, seite, delta, tol=None, gross=0.5):
     if tol is None:                  # parts slightly set back (door, side panels) still count
         tol = max(5.0, 0.01 * gesamt)
     n_dehn = n_bew = n_fest = 0
+    alt, spaeter = [], []                # old boxes of the parts that moved / stretched, large parts left over
     for t in teile:
         b = t.bbox3() if hasattr(t, "bbox3") else None
         if not b:
@@ -1772,7 +1787,10 @@ def strecken(elemente, i, seite, delta, tol=None, gross=0.5):
         lo, hi = b[i], b[i + 3]
         beruehrt = hi >= C - tol if seite > 0 else lo <= C + tol
         if not beruehrt:
+            if isinstance(t, Koerper3D) and (hi - lo) >= gross * gesamt:
+                spaeter.append((t, b))
             continue
+        alt.append(b)
         gross_genug = (hi - lo) >= gross * gesamt
         if gross_genug and isinstance(t, Koerper3D):
             nlo, nhi = (lo, hi + delta) if seite > 0 else (lo + delta, hi)
@@ -1788,4 +1806,16 @@ def strecken(elemente, i, seite, delta, tol=None, gross=0.5):
             n_bew += 1
         else:
             n_fest += 1
+    # large parts that end exactly at a part that moved (frame rails between the posts) follow it
+    for t, b in spaeter:
+        lo, hi = b[i], b[i + 3]
+        kante = hi if seite > 0 else lo
+        for a_ in alt:
+            nahe = abs(a_[i] - kante) < 1e-6 if seite > 0 else abs(a_[i + 3] - kante) < 1e-6
+            quer = all(a_[k] <= b[k + 3] + 1e-6 and b[k] <= a_[k + 3] + 1e-6 for k in range(3) if k != i)
+            if nahe and quer:
+                nlo, nhi = (lo, hi + delta) if seite > 0 else (lo + delta, hi)
+                if _koerper_dehnen(t, i, lo, hi, nlo, nhi):
+                    n_dehn += 1
+                break
     return n_dehn, n_bew, n_fest

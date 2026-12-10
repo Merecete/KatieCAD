@@ -1,7 +1,7 @@
 """Standard control cabinets as 3D blocks (generic 'Schaltschrank', no brand names).
 
-All sizes in mm. A cabinet is built from simple boxes: body, optional mounting plate and an
-optional plinth (a plain box under the cabinet). The list contains common sizes; any other
+All sizes in mm. A cabinet is built from simple boxes: frame (posts and rails), roof, floor, optional rear wall,
+side panels, door, mounting plate and an optional plinth (a plain box under the cabinet). The list contains common sizes; any other
 size can be entered freely."""
 from katiecad.model.core import Gruppe3D, quader
 from katiecad.model.geom3d import kreis_profil
@@ -22,11 +22,18 @@ SCHRAENKE = (
 )
 SOCKEL_HOEHEN = (0, 100, 150, 200)
 PLATTE_DICKE = 3.0
-PLATTE_ABSTAND = 15.0           # mounting plate: distance to the rear wall
+RAHMEN_BREITE = 45.0            # frame profile (posts, rails): 45 x 45 mm
+RAHMEN_ANTEIL = 0.15            # compact cabinets: at most 15 % of the smallest size
+DACH_DICKE = 2.0                # roof / floor sheet thickness
+RUECK_DICKE = 2.0               # rear wall thickness
 TUER_DICKE = 2.0                # door sheet thickness
 WAND_DICKE = 1.5                # side panel thickness
 GRIFF_DICKE = 8.0               # handle plate protrudes from the door front
 SPALT = 3.0                     # door / side panels sit slightly inset (gap, visible in wireframe)
+
+
+# parts that form the outer shell of a cabinet (snap points; the door, handle and plate are not part of it)
+HUELLE = ("Gestell", "Boden", "Dach", "Rückwand", "Seitenwand links", "Seitenwand rechts", "Sockel")
 
 
 def vorgabe_name(s):
@@ -69,21 +76,67 @@ def platte_bohren(k, x0, y_vorn, z0, pb, ph):
     return k
 
 
+def rahmen_profil(breite, hoehe, tiefe, platte=None):
+    """Width of the square frame profile: 45 mm (all common cabinets), smaller for compact
+    sizes so that frame and mounting plate still fit together."""
+    p = min(RAHMEN_BREITE, RAHMEN_ANTEIL * min(breite, hoehe, tiefe))
+    if platte:
+        pb, ph = platte
+        p = min(p, (breite - pb) / 2.0, (hoehe - 2 * DACH_DICKE - ph) / 2.0)
+    return max(p, 5.0)
+
+
+def rahmen_bauen(fx0, fy0, fz0, fx1, fy1, fz1, p):
+    """The frame (4 posts + 4 rails on top + 4 rails at the bottom, all p x p) in the box
+    fx0..fx1 / fy0..fy1 / fz0..fz1. Posts run through, the rails sit between them."""
+    teile = []
+    h = fz1 - fz0
+    for x1 in (fx0, fx1 - p):
+        for y1 in (fy0, fy1 - p):
+            teile.append(_bez(quader(x1, y1, x1 + p, y1 + p, fz0, h), "Gestell"))
+    for zz in (fz0, fz1 - p):
+        if fx1 - fx0 > 2 * p:                                   # front / rear rails (along X)
+            for y1 in (fy0, fy1 - p):
+                teile.append(_bez(quader(fx0 + p, y1, fx1 - p, y1 + p, zz, p), "Gestell"))
+        if fy1 - fy0 > 2 * p:                                   # left / right rails (along Y)
+            for x1 in (fx0, fx1 - p):
+                teile.append(_bez(quader(x1, fy0 + p, x1 + p, fy1 - p, zz, p), "Gestell"))
+    return teile
+
+
 def schrank_bauen(breite, hoehe, tiefe, x=0.0, y=0.0, z=0.0, platte=None, sockel=0.0,
-                  tuer=False, seite_l=False, seite_r=False, griff_links=False):
+                  tuer=False, seite_l=False, seite_r=False, griff_links=False, rueckwand=True):
     """Cabinet as a 3D block. Front towards -Y, rear wall at y + depth.
     platte = (width, height) of the mounting plate or None; sockel = plinth height (0 = none).
-    (x, y, z) is the base corner of the whole block (floor level)."""
+    (x, y, z) is the base corner of the whole block (floor level); width / height / depth are
+    the OUTER dimensions.
+
+    Structure: the frame (45 mm profiles) in the middle; roof, floor, rear wall, side panels and
+    door are mounted directly outside of it, the mounting plate is fixed to the rear members of
+    the frame. The frame is made smaller by the panels that are present, so the outer
+    dimensions stay as entered."""
     teile = []
     z0 = z + sockel
     if sockel and sockel > 0:
         teile.append(_bez(quader(x, y, x + breite, y + tiefe, z, sockel), "Sockel"))
-    teile.append(_bez(quader(x, y, x + breite, y + tiefe, z0, hoehe), "Schaltschrank"))
-    if platte:
+    # frame box = outer box minus the panel layers that are there
+    fx0 = x + (WAND_DICKE if seite_l else 0.0)
+    fx1 = x + breite - (WAND_DICKE if seite_r else 0.0)
+    fy0 = y + (TUER_DICKE if tuer else 0.0)
+    fy1 = y + tiefe - (RUECK_DICKE if rueckwand else 0.0)
+    fz0, fz1 = z0 + DACH_DICKE, z0 + hoehe - DACH_DICKE
+    p = rahmen_profil(breite, hoehe, tiefe, platte)
+    teile.extend(rahmen_bauen(fx0, fy0, fz0, fx1, fy1, fz1, p))
+    teile.append(_bez(quader(x, y, x + breite, y + tiefe, z0, DACH_DICKE), "Boden"))
+    teile.append(_bez(quader(x, y, x + breite, y + tiefe, z0 + hoehe - DACH_DICKE, DACH_DICKE), "Dach"))
+    if rueckwand:                  # rear wall directly behind the frame
+        teile.append(_bez(quader(x, y + tiefe - RUECK_DICKE, x + breite, y + tiefe,
+                                 fz0, fz1 - fz0), "Rückwand"))
+    if platte:                     # fixed to the rear members of the frame, centred in the frame
         pb, ph = platte
-        px = x + (breite - pb) / 2.0
-        pz = z0 + (hoehe - ph) / 2.0
-        py2 = y + tiefe - PLATTE_ABSTAND
+        px = fx0 + ((fx1 - fx0) - pb) / 2.0
+        pz = fz0 + ((fz1 - fz0) - ph) / 2.0
+        py2 = fy1 - p
         pl = _bez(quader(px, py2 - PLATTE_DICKE, px + pb, py2, pz, ph), "Montageplatte")
         teile.append(platte_bohren(pl, px, py2 - PLATTE_DICKE, pz, pb, ph))
     if tuer:                       # door: thin panel on the front face (inside the cabinet depth)

@@ -121,7 +121,7 @@ fake = types.SimpleNamespace(
 ecke = (0.0, 0.0, 2000.0)                                      # upper front left corner of the cabinet
 qx, qy = cam.proj(ecke, 400, 300)[:2]
 class Ev: pass
-ev = Ev(); ev.x, ev.y = qx + 3, qy + 2; ev.px, ev.py = 12.0, 9.0
+ev = Ev(); ev.x, ev.y = qx + 3, qy + 2; ev.px, ev.py = 2.0, 1.0
 par = {"breite": 30, "dicke": 10, "laenge": 500, "pole": 3, "abstand": 60, "senkrecht": 0, "flach": 1,
        "traeger": 1, "ab": 300, "vorn": 0, "anzahl": 1, "traeger_tiefe": 40}
 pos, fang = Ansicht3D._platz_pos(fake, ev, {"art": "sammelschiene", "par": par, "z": 2000.0})
@@ -218,7 +218,8 @@ check(r and r[0].bez == "Tür", "mit Tür: die Tür liegt davor")
 r, sc = _pick(False, True, True)
 check(r and r[0].bez == "Montageplatte", "ohne Tür mit Seitenwänden: Platte von vorn anwählbar")
 check(len(S3._pick_netze(sc)) == len(sc.koerper()), "Pick-Netze je Körper")
-nz0 = [t for t in sc.teile if t.bez == "Schaltschrank"][0].netz()
+from katiecad.model.core import quader as _quader
+nz0 = _quader(0, 0, 800, 400, 0, 2000).netz()
 check(len(S3._netz_offen(nz0, [(0.0, -1.0, 0.0)]).flaechen) == len(nz0.flaechen) - 1, "offene Seite: genau eine Fläche des Korpus fällt weg")
 check(S3._netz_offen(nz0, []) is nz0, "ohne offene Seiten bleibt das Netz unverändert")
 
@@ -245,4 +246,125 @@ check(fk.zustand["plane"] is None and fk.zustand["auto"] is True, "Esc: gewählt
 fk.app.auswahl = [1]; fk.app.redraw = lambda: None; fk.zustand["plane"] = {"ebene": eb, "pts": []}
 A.Ansicht3D.abbrechen(fk)
 check(fk.app.auswahl == [] and fk.zustand["plane"] is not None, "Esc: erst Auswahl, dann Fläche")
+
+# --- drag the object itself on the work plane -----------------------------------------------------------------
+sc2 = SC.schrank_bauen(800, 2000, 400, 0, 0, 0, (699, 1896), 0, False, False, False, False)
+z0_ = sc2.zentrum3()
+S3.verschieben_vektor([sc2], 10.0, 20.0, 30.0)
+z1_ = sc2.zentrum3()
+check(all(abs((z1_[i] - z0_[i]) - w) < 1e-6 for i, w in enumerate((10, 20, 30))), "verschieben_vektor bewegt Block um den Vektor")
+log = []
+fk = types.SimpleNamespace(
+    app=types.SimpleNamespace(auswahl=[sc2], elemente=[sc2], _snapshot=lambda: log.append("snap"), redraw=lambda: None,
+                              _einh_faktor=lambda: 1.0, einheit=types.SimpleNamespace(get=lambda: "mm")),
+    info_var=types.SimpleNamespace(set=lambda t: log.append(t)), zeichne=lambda: None,
+    _fang_marke=lambda pts: None, _achse=None)
+ziel = [(100.0, 50.0, 0.0)]
+fk._fang_ebene = lambda e, eb, ausser=None: ((0, 0), "raster", ziel[0])
+fk._drag = {"art": "objekt", "x": 0, "y": 0, "bewegt": False, "einzeln": None, "ebene": eb, "start": (0.0, 0.0, 0.0),
+            "angewandt": (0.0, 0.0, 0.0)}
+za = sc2.zentrum3()
+A.Ansicht3D.on_zug(fk, types.SimpleNamespace(x=2, y=1, state=0))
+check(fk._drag["bewegt"] is False and sc2.zentrum3() == za, "unter 4 px Bewegung: nichts verschoben")
+A.Ansicht3D.on_zug(fk, types.SimpleNamespace(x=60, y=40, state=0))
+zb = sc2.zentrum3()
+check(abs(zb[0] - za[0] - 100) < 1e-6 and abs(zb[1] - za[1] - 50) < 1e-6 and abs(zb[2] - za[2]) < 1e-6, "Ziehen: Block folgt dem Mauspunkt in der Ebene")
+ziel[0] = (150.0, 50.0, 0.0)
+A.Ansicht3D.on_zug(fk, types.SimpleNamespace(x=90, y=40, state=0))
+zc = sc2.zentrum3()
+check(abs(zc[0] - za[0] - 150) < 1e-6 and log.count("snap") == 1, "weiter ziehen: inkrementell, nur ein Undo-Schritt")
+A.Ansicht3D.on_los(fk, types.SimpleNamespace(x=90, y=40, state=0))
+check(fk._drag is None and "150.00" in log[-1], "Loslassen meldet die Verschiebung")
+# click without dragging inside a multi-selection narrows it down
+fk.app.auswahl = [sc2, "x"]
+fk._drag = {"art": "objekt", "x": 0, "y": 0, "bewegt": False, "einzeln": sc2, "ebene": eb, "start": (0, 0, 0), "angewandt": (0, 0, 0)}
+A.Ansicht3D.on_los(fk, types.SimpleNamespace(x=0, y=0, state=0))
+check(fk.app.auswahl == [sc2], "Klick ohne Ziehen in Mehrfachauswahl: nur dieses Objekt")
+import inspect
+check("wert_var, width" not in inspect.getsource(A.Ansicht3D._baue_leiste), "Wertfeld aus der Leiste entfernt")
+
+# --- cabinet frame: 45 mm profiles, panels directly behind it, plate fixed to the frame, rear wall optional -----
+from katiecad.model.core import quader as _qd
+from katiecad.model import geom3d as _G
+def _bbs(g, name):
+    return [t.bbox3() for t in g.teile if t.bez == name]
+def _ueberlappt(a, b):
+    return all(min(a[k + 3], b[k + 3]) - max(a[k], b[k]) > 1e-6 for k in range(3))
+for rw in (True, False):
+    fg = SC.schrank_bauen(600, 1600, 400, 0, 0, 0, (499, 1496), 0, True, True, True, False, rw)
+    gest = _bbs(fg, "Gestell")
+    check(len(gest) == 12, "Gestell: 4 Pfosten + 8 Querstreben")
+    check(all(abs(min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) - 45.0) < 1e-9 for b in gest), "Gestell: Profile 45 mm")
+    check(len(_bbs(fg, "Rückwand")) == (1 if rw else 0), f"Rückwand optional ({rw})")
+    alle = [t.bbox3() for t in fg.teile if t.bez in SC.HUELLE]
+    check(abs(min(b[0] for b in alle)) < 1e-9 and abs(max(b[3] for b in alle) - 600) < 1e-9 and abs(max(b[4] for b in alle) - 400) < 1e-9
+          and abs(max(b[5] for b in alle) - 1600) < 1e-9 and abs(min(b[2] for b in alle)) < 1e-9, "Außenmaße bleiben wie eingegeben")
+    check(max(b[5] for b in gest) <= _bbs(fg, "Dach")[0][2] + 1e-9 and min(b[2] for b in gest) >= _bbs(fg, "Boden")[0][5] - 1e-9,
+          "Dach und Boden liegen außen am Gestell, nicht auf einer Ebene")
+    if rw:
+        check(max(b[4] for b in gest) <= _bbs(fg, "Rückwand")[0][1] + 1e-9, "Rückwand liegt direkt hinter dem Gestell")
+    else:
+        check(abs(max(b[4] for b in gest) - 400) < 1e-9, "ohne Rückwand reicht das Gestell bis hinten")
+    teile_ = [t for t in fg.teile if t.bez != "Türgriff" and t.bez != "Schloss"]
+    bad = [(a.bez, b.bez) for i, a in enumerate(teile_) for b in teile_[i + 1:] if _ueberlappt(a.bbox3(), b.bbox3())]
+    check(not bad, f"keine Teile überschneiden sich {bad[:3]}")
+    mp = _bbs(fg, "Montageplatte")[0]
+    hinten = [b for b in gest if b[4] >= max(c[4] for c in gest) - 1e-9]
+    check(all(abs(mp[4] - min(b[1] for b in hinten)) < 1e-9 for b in hinten[:1]), "Montageplatte liegt an den hinteren Gestellteilen")
+    check(abs((mp[0] + mp[3]) / 2 - 300) < 1e-9 and abs((mp[2] + mp[5]) / 2 - 800) < 1e-9, "Montageplatte mittig im Gestell")
+check(all(SC.rahmen_profil(s[1], s[0], s[2], (s[3], s[4])) <= 45.0 for s in SC.SCHRAENKE)
+      and all((s[1] - s[3]) / 2 >= SC.rahmen_profil(s[1], s[0], s[2], (s[3], s[4])) - 1e-9 for s in SC.SCHRAENKE), "Profil passt sich jedem Schranktyp an")
+check(SC.rahmen_profil(600, 1600, 400, (499, 1496)) == 45.0 and SC.rahmen_profil(300, 300, 210, (250, 275)) < 45.0, "Rahmen 45 mm, kompakt kleiner")
+for s_ in SC.SCHRAENKE:
+    g_ = SC.schrank_bauen(s_[1], s_[0], s_[2], 0, 0, 0, (s_[3], s_[4]), 0)
+    mpb = _bbs(g_, "Montageplatte")[0]
+    check(mpb[1] > 0 and mpb[4] < s_[2], f"Platte liegt im Schrank {s_}")
+# open cabinet: hidden-line view sees the plate through the open front / sides without special treatment
+og = SC.schrank_bauen(600, 1800, 300, 0, 0, 0, (499, 1696), 0)
+check(S3.koerper_netze_offen([og])[1] == {}, "neuer Schrank braucht keine Sonderbehandlung (Gestell ist offen)")
+kv = _G.Kamera(yaw=0.0, pitch=0.0, skala=0.3)
+vis = _G.sichtbare_linien_je([(t.bez + str(i), t.netze()) for i, t in enumerate(og.teile)], kv, 300, 300)
+pn = [k for k in vis if k.startswith("Montageplatte")][0]
+check(len(vis[pn][0]) > 0, "ohne Tür: Montageplatte von vorn sichtbar")
+tg = SC.schrank_bauen(600, 1800, 300, 0, 0, 0, (499, 1696), 0, True)
+vis = _G.sichtbare_linien_je([(t.bez + str(i), t.netze()) for i, t in enumerate(tg.teile)], kv, 300, 300)
+pn = [k for k in vis if k.startswith("Montageplatte")][0]
+check(len(vis[pn][0]) == 0, "mit Tür: Montageplatte verdeckt")
+# snap points of a cabinet: its outer corners
+ec = Ansicht3D._ecken_von([SC.schrank_bauen(800, 2000, 400, 10, 20, 0, (699, 1896), 0, True)])
+check((10.0, 20.0, 0.0) in ec and (810.0, 420.0, 2000.0) in ec, "Fangpunkte des Schranks = Außenecken")
+# stretch: the frame stays closed (rails follow the posts)
+sg = SC.schrank_bauen(600, 1800, 300, 0, 0, 0, None, 0)
+S3.strecken([sg], 0, +1, 100)
+gx = _bbs(sg, "Gestell")
+check(any(abs(b[3] - 655.0) < 1e-6 for b in gx if b[3] - b[0] > 100) and not [1 for a in gx for b in gx if _ueberlappt(a, b) and a is not b],
+      "Strecken: Querstreben wandern mit den Pfosten")
+# legacy cabinet (solid carcass, saved in old files): face pick still reaches the plate
+from katiecad.model.core import Gruppe3D as _Grp
+_lk = _qd(0, 0, 800, 400, 0, 2000); _lk.bez = "Schaltschrank"
+_lp = _qd(50, 380, 750, 383, 50, 1896); _lp.bez = "Montageplatte"
+_lg = _Grp([_lk, _lp], name="alt")
+_kc = _G.Kamera(yaw=-30, pitch=15, ziel=(400, 200, 1000), skala=0.25)
+_zc = _lp.zentrum3(); _mx, _my = _kc.proj((_zc[0], _zc[1] - 5, _zc[2]), 300, 300)[:2]
+_rp = S3.flaeche_pick([_lg], _kc, 300, 300, _mx, _my)
+check(_rp and _rp[0].bez == "Montageplatte", "alter Schrank (massiver Korpus): Platte anwählbar")
+# multiple copy with base point
+log = []
+mk = types.SimpleNamespace(
+    app=types.SimpleNamespace(auswahl=[], elemente=[], _snapshot=lambda: log.append("snap"), redraw=lambda: None,
+                              _einh_faktor=lambda: 1.0, einheit=types.SimpleNamespace(get=lambda: "mm")),
+    info_var=types.SimpleNamespace(set=lambda t: log.append(t)), zeichne=lambda: None, _skiz={"form": "verschieben", "pts": [(0, 0, 0)]},
+    _verschiebe_kopie=True, _kopie_n=0, _kopie_letzte=[], _modus="verschieben")
+q0 = _qd(0, 0, 10, 10, 0, 10); mk.app.auswahl = [q0]; mk.app.elemente = [q0]
+mk._modus_ende = lambda: setattr(mk, "_modus", None)
+A.Ansicht3D._punkt_verschieben_fertig(mk, (100.0, 0.0, 0.0))
+A.Ansicht3D._punkt_verschieben_fertig(mk, (200.0, 0.0, 0.0))
+check(len(mk.app.elemente) == 3 and mk._modus == "verschieben" and mk._skiz is not None, "Mehrfach-Kopie: bleibt aktiv, Basispunkt bleibt")
+check(sorted(round(e.bbox3()[0]) for e in mk.app.elemente) == [0, 100, 200] and mk.app.auswahl == [q0], "Mehrfach-Kopie: Kopien bei +100 und +200, Original bleibt gewählt")
+A.Ansicht3D.abbrechen(mk)
+check(mk._modus is None and mk.app.auswahl == mk._kopie_letzte and len(mk.app.auswahl) == 1, "ESC beendet die Mehrfach-Kopie")
+for lang in ("de", "en", "es", "fr"):
+    for key in ("d3.schrank.rueckwand", "d3.msg.kopie_mehrfach"):
+        check(I.TEXTE[lang].get(key), f"i18n {lang} {key}")
+check("mehrfach" in I.TEXTE["de"]["d3.ctx.kopieren_bp"].lower(), "Menü: Kopieren mit Basispunkt (mehrfach)")
 print(f"test_montage: {ok} Pruefungen OK")

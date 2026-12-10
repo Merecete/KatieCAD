@@ -255,21 +255,46 @@ for k in ("d3.modus.text", "d3.modus.messen", "d3.msg.mess_ok", "d3.msg.nur_2d")
 for k in ("dlg.prop.breite", "dlg.prop.hoehe", "dlg.prop.anker", "dlg.prop.anker_ecke", "dlg.prop.anker_mitte"):
     check(k in I.TEXTE["de"] and k in I.TEXTE["en"], k)
 from katiecad.model import schrank as SCH
+
+
+def _alt_schrank(breite, hoehe, tiefe, x=0.0, y=0.0, z=0.0, platte=None, sockel=0.0, tuer=False,
+                 seite_l=False, seite_r=False, griff_links=False):
+    """Cabinet block of the OLD kind (one solid carcass body named "Schaltschrank", as saved in
+    older files): the hidden-line view still treats its open front / sides."""
+    def bz(k, n):
+        k.bez = n
+        return k
+    q = core.quader
+    z0 = z + sockel
+    t = []
+    if sockel:
+        t.append(bz(q(x, y, x + breite, y + tiefe, z, sockel), "Sockel"))
+    t.append(bz(q(x, y, x + breite, y + tiefe, z0, hoehe), "Schaltschrank"))
+    if platte:
+        pb, ph = platte
+        px, pz, py2 = x + (breite - pb) / 2.0, z0 + (hoehe - ph) / 2.0, y + tiefe - 15.0
+        t.append(bz(q(px, py2 - 3.0, px + pb, py2, pz, ph), "Montageplatte"))
+    if tuer:
+        t.append(bz(q(x + 3, y, x + breite - 3, y + 2, z0 + 3, hoehe - 6), "Tür"))
+    for ak, x1, n in ((seite_l, x, "Seitenwand links"), (seite_r, x + breite - 1.5, "Seitenwand rechts")):
+        if ak:
+            t.append(bz(q(x1, y + 3, x1 + 1.5, y + tiefe - 3, z0 + 3, hoehe - 6), n))
+    return Gruppe3D(t, name="Schaltschrank alt")
 _g = SCH.schrank_bauen(600, 1800, 300, 10, 20, 0, (499, 1696), 100)
 _bb = {t.bez: t.bbox3() for t in _g.teile}
-check(set(_bb) == {"Sockel", "Schaltschrank", "Montageplatte"}, "Schrank: Teile")
-check(_bb["Schaltschrank"][2] == 100 and _bb["Schaltschrank"][5] == 1900, "Schrank steht auf dem Sockel")
+check(set(_bb) == {"Sockel", "Gestell", "Boden", "Dach", "Rückwand", "Montageplatte"}, "Schrank: Teile")
+check(_bb["Boden"][2] == 100 and _bb["Dach"][5] == 1900, "Schrank steht auf dem Sockel")
 check(abs((_bb["Montageplatte"][3] - _bb["Montageplatte"][0]) - 499) < 1e-9, "Montageplatte Breite")
-check(len(SCH.schrank_bauen(600, 1800, 300).teile) == 1, "Schrank ohne Platte/Sockel")
+check(len(SCH.schrank_bauen(600, 1800, 300).teile) == 15 and len(SCH.schrank_bauen(600, 1800, 300, rueckwand=False).teile) == 14, "Schrank ohne Platte/Sockel: Gestell (12) + Boden + Dach (+ Rückwand)")
 check(len(SCH.SCHRAENKE) == 11 and all(s[3] < s[1] and s[4] < s[0] for s in SCH.SCHRAENKE), "Schrankliste plausibel")
-check(W.koerper_bauen("schrank", {"breite": 600, "hoehe": 1800, "tiefe": 300, "pb": 499, "ph": 1696, "platte": 1, "sockel": 0}, 0, 0, 0).teile.__len__() == 2, "koerper_bauen schrank")
+check(W.koerper_bauen("schrank", {"breite": 600, "hoehe": 1800, "tiefe": 300, "pb": 499, "ph": 1696, "platte": 1, "sockel": 0}, 0, 0, 0).teile.__len__() == 16, "koerper_bauen schrank")
 check(core.BEFEHLE.get("SCHRANK") == "3d:neu:schrank", "Befehl SCHRANK")
 for k in ("menu.3d.schrank", "d3.neu.schrank", "d3.schrank.auswahl", "d3.schrank.frei", "d3.schrank.pb", "d3.schrank.ph",
           "d3.schrank.platte", "d3.schrank.sockel", "d3.schrank.ohne", "tb.wz.k_schrank"):
     check(k in I.TEXTE["de"] and k in I.TEXTE["en"], k)
 _g2 = SCH.schrank_bauen(600, 1800, 300, 0, 0, 0, None, 0, True, True, True)
 _b2 = {t.bez: t.bbox3() for t in _g2.teile}
-check({"Tür", "Seitenwand links", "Seitenwand rechts"} <= set(_b2) and len(_g2.teile) == 6, "Schrank: Tür + Seitenwände")
+check({"Tür", "Seitenwand links", "Seitenwand rechts"} <= set(_b2) and len(_g2.teile) == 20, "Schrank: Tür + Seitenwände")
 check(_b2["Tür"][4] == SCH.TUER_DICKE and _b2["Seitenwand rechts"][3] == 600, "Tür/Seitenwand Lage")
 for k in ("d3.schrank.tuer", "d3.schrank.seite_l", "d3.schrank.seite_r"):
     check(k in I.TEXTE["de"] and k in I.TEXTE["en"], k)
@@ -295,11 +320,11 @@ S.strecken([_qs], 1, +1, 50); check(_qs.bbox3()[4] == 350, "Strecken: Tiefe +50"
 _sg = SCH.schrank_bauen(600, 1800, 300, 0, 0, 0, None, 0, True, True, True)
 _r = S.strecken([_sg], 2, +1, -200)
 _bz = {t.bez: t.bbox3() for t in _sg.teile}
-check(_r[0] == 4 and _bz["Schaltschrank"][5] == 1600 and _bz["Tür"][5] == 1597 and _bz["Seitenwand links"][5] == 1597, f"Strecken Schrank: Korpus/Tür/Seiten kuerzer {_r}")
+check(_r[0] == 8 and _bz["Dach"][5] == 1600 and _bz["Tür"][5] == 1597 and _bz["Seitenwand links"][5] == 1597, f"Strecken Schrank: Korpus/Tür/Seiten kuerzer {_r}")
 check(abs(_bz["Türgriff"][2] - 930) < 1e-6 and abs(_bz["Türgriff"][5] - 1050) < 1e-6, "Strecken Schrank: Griff bleibt")
 _sg = SCH.schrank_bauen(600, 1800, 300, 0, 0, 0, None, 0, True, True, True)
 S.strecken([_sg], 0, +1, 100); _bz = {t.bez: t.bbox3() for t in _sg.teile}
-check(_bz["Schaltschrank"][3] == 700 and abs(_bz["Seitenwand rechts"][0] - 698.5) < 1e-6 and _bz["Seitenwand rechts"][3] == 700, "Strecken Schrank: Breite +100, rechte Wand wandert mit")
+check(_bz["Dach"][3] == 700 and abs(_bz["Seitenwand rechts"][0] - 698.5) < 1e-6 and _bz["Seitenwand rechts"][3] == 700, "Strecken Schrank: Breite +100, rechte Wand wandert mit")
 check(S.strecken([core.quader(0, 0, 10, 10, 0, 10)], 2, 1, 0.0) == (0, 0, 0), "Strecken: 0 = nichts")
 _qs = core.quader(0, 0, 10, 10, 0, 10)
 S.strecken([_qs], 2, +1, -50); check(_qs.bbox3()[5] == 10, "Strecken: nicht unter Null (Koerper bleibt)")
@@ -350,27 +375,27 @@ _vorn = core.quader(0, 0, 100, 100, 0, 100)
 _ohne = G.sichtbare_linien_je([("h", [_hint.netz()])], _k, 400, 300)["h"]
 _mit = G.sichtbare_linien_je([("h", [_hint.netz()]), ("v", [_vorn.netz()])], _k, 400, 300)["h"]
 check(len(_mit[1]) >= len(_ohne[1]) and len(_mit[0]) < len(_ohne[0]) + 1, "vorderer Körper verdeckt Kanten dahinter")
-_gs = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
+_gs = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
 _ge = G.sichtbare_linien_je([(t.bez, t.netze()) for t in _gs.teile], _k, 450, 300)
 check(len(_ge["Montageplatte"][0]) == 0 and len(_ge["Montageplatte"][1]) > 0, "Schrank mit Tür: Montageplatte ist verdeckt")
 check(len(_ge["Tür"][0]) == 4, "Schrank mit Tür: Türrahmen sichtbar")
 # --- Schrank ohne Tür: vorne offen, Montageplatte sichtbar --------------------------
 from katiecad.model import szene3d as _S3
-_go = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, False, False, False, False)
+_go = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 100, False, False, False, False)
 _pa, _of = _S3.koerper_netze_offen([_go])
 _dirs = _of[next(iter(_of))]
 check(len(_of) == 1 and any(abs(d[1] + 1) < 1e-6 for d in _dirs) and len(_dirs) == 3, "Schrank ohne Tür und ohne Seitenwände: offen vorn (-Y) und an beiden Seiten")
 _ko = {t.bez: [] for t in _go.teile}
 _er = _S3.verdeckt_ergebnis(_pa, _of, G.Kamera(yaw=-30.0, pitch=20.0, skala=0.3), 450, 300)
 check(len(_er[id(_go)][0]) > 12 and len(_er[id(_go)][1]) > 0, "Schrank ohne Tür: Ergebnis vorhanden")
-_gt = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, False, False, False)
+_gt = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, False, False, False)
 _ot = _S3.koerper_netze_offen([_gt])[1]
 _dt = _ot[next(iter(_ot))]
 check(len(_ot) == 1 and len(_dt) == 2 and all(abs(d[1]) < 1e-6 and abs(abs(d[0]) - 1) < 1e-6 for d in _dt),
       "Schrank mit Tür, ohne Seitenwände: vorn zu, beide Seiten offen (durchsichtig)")
-_gts = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
+_gts = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
 check(_S3.koerper_netze_offen([_gts])[1] == {}, "Schrank mit Tür und Seitenwänden bleibt geschlossen")
-_gt1 = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, False, False)
+_gt1 = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, False, False)
 _o1 = _S3.koerper_netze_offen([_gt1])[1]
 _d1 = _o1[next(iter(_o1))]
 check(len(_d1) == 1 and abs(_d1[0][0] - 1) < 1e-6, "nur linke Seitenwand: rechte Seite (+X) offen")
@@ -379,7 +404,7 @@ _o1 = _S3.koerper_netze_offen([_gt1])[1]
 _d1 = _o1[next(iter(_o1))]
 check(len(_d1) == 1 and abs(_d1[0][1]) > 0.99, "gedrehter Schrank: offene Seite dreht mit")
 # gedrehter Schrank: Öffnung dreht mit
-_gd = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 0, False, False, False, False)
+_gd = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 0, False, False, False, False)
 _pl = _S3._offen_richtung(_gd.teile)
 check(_pl is not None and abs(_pl[1] + 1) < 1e-6, "Richtung der Öffnung ohne Sockel")
 _dir = (0.0, -1.0, 0.0)
@@ -468,7 +493,7 @@ check(_ld.art == "netz" and _ld.bbox3() == _nn.bbox3(), "Speichern/Laden des ver
 check(len(_nn.aufgeloest()) > 0, "2D-Draufsicht des verschmolzenen Körpers")
 _k0 = core.Koerper3D(art="netz", netzdaten=_dd["netzdaten"]); _k0.skalieren(0, 0, 2.0)
 check(abs(_k0.bbox3()[3] - 2 * _ld.bbox3()[3]) < 1e-6, "Skalieren des verschmolzenen Körpers")
-_sg2 = _SCH2.schrank_bauen(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
+_sg2 = _alt_schrank(600, 1800, 300, 0, 0, 0, (500, 1600), 100, True, True, True, False)
 _els = [_sg2]; _res = _S3.verschmelzen(_els, [_sg2])
 check(_res is not None and _res.art == "netz" and _els == [_res], "Schrank zu einem Körper")
 _vs = G.sichtbare_linien_je([("x", [_res.netz()])], G.Kamera(yaw=-30.0, pitch=20.0, skala=0.3), 450, 300)
@@ -514,13 +539,13 @@ check(_bt.text(1.0, False) == "ca. 148.50 mm", "Maßtext: <> = Messwert")
 check(core.BEFEHLE.get("MASSTEXT") == "masstext", "Befehl MASSTEXT") if hasattr(core, "BEFEHLE") else None
 from katiecad.model import schrank as _SC
 for _rot in (0, 90, 180, 270):
-    _g = _SC.schrank_bauen(800, 2000, 600, 0, 0, 0, platte=None)
+    _g = _alt_schrank(800, 2000, 600, 0, 0, 0, platte=None)
     _g.drehen(0, 0, _rot)
     _r = _S3._offen_richtung(_g.teile)
     _soll = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}[_rot]
     check(_r is not None and abs(_r[0] - _soll[0]) < 1e-6 and abs(_r[1] - _soll[1]) < 1e-6,
           f"Schrank ohne Platte/Tuer offen nach vorn (gedreht {_rot})")
-check(_S3._offen_richtung(_SC.schrank_bauen(800, 2000, 600, 0, 0, 0, platte=None, tuer=True).teile) is None,
+check(_S3._offen_richtung(_alt_schrank(800, 2000, 600, 0, 0, 0, platte=None, tuer=True).teile) is None,
       "Schrank mit Tuer bleibt geschlossen")
 _e = {"yaw": 2.5, "pitch": 3.56}
 check(a._vp_winkel_einrasten(_e) and _e == {"yaw": 0.0, "pitch": 0.0}, "Viewport-Winkel rastet auf Vorne ein")
@@ -561,7 +586,7 @@ check(len(_gs.teile) > len(_g2.teile) and not any(t.bez in ("Tür", "Türgriff",
 check(any(t.bez == "Tür" for t in _gs.teile), "Original behaelt die Tuer")
 check(_S3.ohne_tueren([_gs], True)[0] is _g2, "reduzierte Kopie bleibt stabil (Cache)")
 check(_S3.ohne_tueren([_gs], False)[0] is _gs, "Tueren an: Original")
-check(_S3._offen_richtung(_g2.teile) is not None, "Schrank ohne Tuer wird als offen erkannt")
+check(any(t.bez == "Montageplatte" for t in _g2.teile), "Schrank ohne Tür: Montageplatte bleibt")
 _kamv = G.Kamera(yaw=0.0, pitch=0.0); _kamv.skala = 0.2
 _l1, _ = _S3.szene_segmente([_gs], _kamv, 300, 300, None, verdeckt=True)
 _l2, _ = _S3.szene_segmente(_S3.ohne_tueren([_gs], True), _kamv, 300, 300, None, verdeckt=True)
