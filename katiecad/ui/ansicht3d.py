@@ -349,11 +349,12 @@ class SchrankDialog(tk.Toplevel):
     """Standard control cabinet: pick a size or enter free dimensions. result as in
     Koerper3DDialog = (par, (x, y, z), mit_klick) in mm."""
 
-    def __init__(self, parent, faktor, einheit, ort):
+    def __init__(self, parent, faktor, einheit, ort, werte=None):
+        """werte = (par, pos) of an existing cabinet: edit mode (values preset, no click placement)."""
         super().__init__(parent)
         self.result = None
         self.f = faktor
-        self.title(tr("d3.neu.schrank"))
+        self.title(tr("d3.schrank.bearbeiten" if werte else "d3.neu.schrank"))
         self.transient(parent)
         self.configure(bg=FARBEN["bg_mittel"])
         self.resizable(False, False)
@@ -403,18 +404,41 @@ class SchrankDialog(tk.Toplevel):
                      values=[tr("d3.schrank.ohne")] + [f"{h} mm" for h in SCHR.SOCKEL_HOEHEN[1:]]
                      ).grid(row=r, column=1, sticky=tk.W, padx=8, pady=3)
         r += 1
-        self.klick = tk.BooleanVar(value=True)
-        ttk.Checkbutton(f, text=tr("d3.dlg.klick"), variable=self.klick
-                        ).grid(row=r, column=0, columnspan=2, sticky=tk.W, pady=6)
-        r += 1
+        self.klick = tk.BooleanVar(value=not werte)
+        if not werte:
+            ttk.Checkbutton(f, text=tr("d3.dlg.klick"), variable=self.klick
+                            ).grid(row=r, column=0, columnspan=2, sticky=tk.W, pady=6)
+            r += 1
         bt = ttk.Frame(f)
         bt.grid(row=r, column=0, columnspan=2, pady=(6, 0))
         ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
         ttk.Button(bt, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=6)
         self.bind("<Return>", lambda e: self._ok())
         self.bind("<Escape>", lambda e: self.destroy())
-        self._gewaehlt()
+        if werte:
+            self._vorbelegen(*werte)
+        else:
+            self._gewaehlt()
         _modal(self)
+
+    def _vorbelegen(self, par, pos):
+        """Edit mode: show the values of an existing cabinet."""
+        for key in ("breite", "hoehe", "tiefe", "pb", "ph"):
+            self._setze(key, par[key])
+        for key, v in zip(("x", "y", "z"), pos):
+            self._setze(key, v)
+        self.platte.set(bool(par["platte"]))
+        self.rueckwand.set(bool(par["rueckwand"]))
+        self.tuer.set(bool(par["tuer"]))
+        self.seite_l.set(bool(par["seite_l"]))
+        self.seite_r.set(bool(par["seite_r"]))
+        self.griff.set(tr("d3.schrank.links" if par["griff_links"] else "d3.schrank.rechts"))
+        sk = par.get("sockel", 0.0)
+        self.sockel.set(f"{sk:g} mm" if sk > 0 else tr("d3.schrank.ohne"))
+        gleich = [i for i, s in enumerate(SCHR.SCHRAENKE)
+                  if (abs(s[1] - par["breite"]) < 1e-6 and abs(s[0] - par["hoehe"]) < 1e-6
+                      and abs(s[2] - par["tiefe"]) < 1e-6)]
+        self.auswahl.set(self._namen[gleich[0] + 1] if gleich else self._namen[0])
 
     def _setze(self, key, mm):
         self.vars[key].set("%g" % round(mm / self.f, 3))
@@ -2406,7 +2430,9 @@ class Ansicht3D(tk.Frame):
         if isinstance(el, Text3D):
             self.text_bearbeiten(el)
             return
-        if S.parameter(el):
+        if SCHR.params_ermitteln(el) is not None:
+            self.schrank_bearbeiten(el)
+        elif S.parameter(el):
             self.massdialog()
         else:
             self.app._element_bearbeiten(el)
@@ -3121,7 +3147,37 @@ class Ansicht3D(tk.Frame):
         m.add_command(label=tr("d3.ctx.layer_dialog"), command=self.app.layer_verwalten)
         self.app._menue_zeigen(m, e.x_root, e.y_root)    # Linux/X11: own handling (menu stays open)
 
+    def schrank_bearbeiten(self, g):
+        """Change an existing cabinet (size, plate, rear wall, door, handle side, side panels, plinth,
+        position): same dialog as when inserting, preset with the current values. -> True if changed."""
+        erg = SCHR.params_ermitteln(g)
+        if erg is None:
+            self.info_var.set(tr("d3.msg.schrank_alt"))
+            return False
+        dlg = SchrankDialog(self.app.root, self.app._einh_faktor(), self.app.einheit.get(),
+                            (0.0, 0.0), werte=erg)
+        self.app.root.wait_window(dlg)
+        if not dlg.result:
+            return False
+        par, pos, _k = dlg.result
+        neu = SCHR.schrank_aus_params(par, pos, alt=g)
+        for key in ("layer", "farbe", "linientyp", "eig_farbe", "staerke"):
+            for t in [neu] + list(neu.teile):
+                if hasattr(g, key):
+                    setattr(t, key, getattr(g, key))
+        self.app._snapshot()
+        i = self.app.elemente.index(g)
+        self.app.elemente[i] = neu
+        self.app.auswahl = [neu]
+        self.app.redraw()
+        self.zeichne()
+        self.info_var.set(tr("d3.msg.schrank_geaendert"))
+        return True
+
     def _ctx_eigenschaften(self):
+        if len(self.app.auswahl) == 1 and SCHR.params_ermitteln(self.app.auswahl[0]) is not None:
+            self.schrank_bearbeiten(self.app.auswahl[0])
+            return
         if len(self.app.auswahl) == 1:
             self.app._element_bearbeiten(self.app.auswahl[0])
         else:

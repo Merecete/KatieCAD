@@ -387,4 +387,26 @@ for _tgt in ((_mp[0], _mp[1], _mp[2]), (_mp[3], _mp[1], _mp[5])):  # lower left 
 _q = _cam.proj((_mp[0] + 10, _mp[1], _mp[2] + 100), 600, 400)[:2]       # corner of the duct (in the plane of the plate)
 _r = A.Ansicht3D._fang_ebene(_fk, types.SimpleNamespace(x=_q[0] + 2, y=_q[1] + 2), _pe)
 check(_r[1] == "end" and abs(_r[2][0] - (_mp[0] + 10)) < 1e-6 and abs(_r[2][2] - (_mp[2] + 100)) < 1e-6, "Fang auf Kanalecke in der Plattenebene")
+# --- Schrank nachträglich bearbeiten ---
+import copy as _cp
+from katiecad.model import schrank as _SC
+_sg = _SC.schrank_bauen(600, 1600, 400, 100, 200, 0, (499, 1496), 0, True, True, False, True, True)
+_par, _pos = _SC.params_ermitteln(_sg)
+check(_par["breite"] == 600 and _par["hoehe"] == 1600 and _par["tiefe"] == 400 and _par["platte"] == 1
+      and _par["pb"] == 499 and _par["ph"] == 1496 and _par["tuer"] == 1 and _par["seite_l"] == 1
+      and _par["seite_r"] == 0 and _par["griff_links"] == 1 and _par["rueckwand"] == 1 and _pos == (100.0, 200.0, 0.0),
+      f"Schrank-Parameter ermitteln {_par} {_pos}")
+_sg.verschieben(50, 0, 0)                                        # moved cabinet: the position follows
+check(_SC.params_ermitteln(_sg)[1] == (150.0, 200.0, 0.0), "Position nach Verschieben")
+_n = _SC.schrank_aus_params(dict(_par, tuer=0, platte=0, griff_links=0, seite_l=0, breite=800), (5, 6, 7), alt=_sg)
+_p2, _q2 = _SC.params_ermitteln(_n)
+check(_p2["breite"] == 800 and _p2["tuer"] == 0 and _p2["platte"] == 0 and _p2["seite_l"] == 0 and _q2 == (5.0, 6.0, 7.0),
+      "Schrank ändern: Tür/Platte/Seitenwand weg, breiter, neue Position")
+_n = _SC.schrank_aus_params(dict(_par, rueckwand=0, tuer=0), (0, 0, 0))
+check(not [t for t in _n.teile if t.bez in ("Rückwand", "Tür", "Türgriff")], "Rückwand und Tür abgewählt")
+_n = _SC.schrank_aus_params(dict(_par, hoehe=1800), _pos, alt=_sg)
+_pl = [t for t in _n.teile if t.bez == "Montageplatte"][0]
+check(len(_pl.ausschnitte) == 8, "Montageplatte mit Bohrungen bleibt erhalten")
+check(_SC.params_ermitteln(_alt_schrank_k) is None if "_alt_schrank_k" in globals() else True, "-")
+check(_SC.params_ermitteln(_pl) is None, "Körper ist kein Schrank")
 print(f"test_montage: {ok} Pruefungen OK")

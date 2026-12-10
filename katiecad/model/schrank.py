@@ -3,6 +3,7 @@
 All sizes in mm. A cabinet is built from simple boxes: frame (posts and rails), roof, floor, optional rear wall,
 side panels, door, mounting plate and an optional plinth (a plain box under the cabinet). The list contains common sizes; any other
 size can be entered freely."""
+import copy
 from katiecad.model.core import Gruppe3D, quader
 from katiecad.model.geom3d import kreis_profil
 
@@ -173,3 +174,59 @@ def schrank_bauen(breite, hoehe, tiefe, x=0.0, y=0.0, z=0.0, platte=None, sockel
 def _bez(k, bez):
     k.bez = bez
     return k
+
+
+def params_ermitteln(g):
+    """Parameters of an existing cabinet block, read from its parts (so they stay correct after
+    moving / stretching): -> (par, (x, y, z)) with par as in the cabinet dialog (mm), (x, y, z) =
+    base corner; or None if `g` is no cabinet with a frame (e.g. the old solid cabinet body)."""
+    teile = getattr(g, "teile", None)
+    if not teile:
+        return None
+    nach = {}
+    for t in teile:
+        nach.setdefault(getattr(t, "bez", ""), []).append(t)
+    if "Gestell" not in nach or "Dach" not in nach or "Boden" not in nach:
+        return None
+    boden, dach = nach["Boden"][0].bbox3(), nach["Dach"][0].bbox3()
+    if not boden or not dach:
+        return None
+    breite, tiefe = boden[3] - boden[0], boden[4] - boden[1]
+    sockel = 0.0
+    if "Sockel" in nach and nach["Sockel"][0].bbox3():
+        sb = nach["Sockel"][0].bbox3()
+        sockel = sb[5] - sb[2]
+    hoehe = dach[5] - boden[2]
+    par = {"breite": breite, "hoehe": hoehe, "tiefe": tiefe, "sockel": sockel,
+           "platte": 0, "pb": max(10.0, breite - 100.0), "ph": max(10.0, hoehe - 100.0),
+           "rueckwand": 1 if "Rückwand" in nach else 0, "tuer": 1 if "Tür" in nach else 0,
+           "seite_l": 1 if "Seitenwand links" in nach else 0,
+           "seite_r": 1 if "Seitenwand rechts" in nach else 0, "griff_links": 0}
+    if "Montageplatte" in nach and nach["Montageplatte"][0].bbox3():
+        b = nach["Montageplatte"][0].bbox3()
+        par["platte"], par["pb"], par["ph"] = 1, b[3] - b[0], b[5] - b[2]
+    if "Türgriff" in nach and nach["Türgriff"][0].bbox3():
+        b = nach["Türgriff"][0].bbox3()
+        par["griff_links"] = 1 if (b[0] + b[3]) / 2.0 < boden[0] + breite / 2.0 else 0
+    pos = (boden[0], boden[1], boden[2] - sockel)
+    return par, pos
+
+
+def schrank_aus_params(par, pos, alt=None):
+    """Cabinet block from dialog parameters at `pos`. alt: the block that is being changed; its
+    mounting plate (with all its bores) is kept if the plate size stays the same."""
+    platte = (par["pb"], par["ph"]) if par.get("platte") else None
+    neu = schrank_bauen(par["breite"], par["hoehe"], par["tiefe"], pos[0], pos[1], pos[2], platte,
+                        par.get("sockel", 0.0), bool(par.get("tuer")), bool(par.get("seite_l")),
+                        bool(par.get("seite_r")), bool(par.get("griff_links")),
+                        bool(par.get("rueckwand", 1)))
+    if platte and alt is not None:
+        ap = [t for t in alt.teile if getattr(t, "bez", "") == "Montageplatte"]
+        np_ = [i for i, t in enumerate(neu.teile) if getattr(t, "bez", "") == "Montageplatte"]
+        if ap and np_ and ap[0].bbox3():
+            a, b = ap[0].bbox3(), neu.teile[np_[0]].bbox3()
+            if abs((a[3] - a[0]) - (b[3] - b[0])) < 1e-6 and abs((a[5] - a[2]) - (b[5] - b[2])) < 1e-6:
+                keep = copy.deepcopy(ap[0])
+                keep.verschieben(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+                neu.teile[np_[0]] = keep
+    return neu
