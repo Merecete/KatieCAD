@@ -2044,9 +2044,14 @@ class Ansicht3D(tk.Frame):
         """Each click after the first creates one straight duct piece (chain)."""
         sk = self._skiz
         if sk is None and self.zustand.get("auto", True):
-            fl = self._flaeche_unter(e)
-            if fl:
-                self.zustand["plane"] = {"ebene": fl[0], "pts": fl[1]}
+            r = S.flaeche_pick(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y)
+            if r:
+                if getattr(r[0], "kanal", None) and r[0].ebene:
+                    # clicked on another duct: the new duct lies in the SAME plane as that one (next to it,
+                    # on the plate) and not on its top face 40 mm above the plate
+                    self.zustand["plane"] = {"ebene": tuple(r[0].ebene), "pts": r[2]}
+                else:
+                    self.zustand["plane"] = {"ebene": r[1], "pts": r[2]}
         p = self._lokal_punkt(e)
         if p is None:
             self.info_var.set(tr("d3.msg.keine_ebene"))
