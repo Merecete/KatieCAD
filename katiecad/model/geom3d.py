@@ -597,6 +597,23 @@ def _tri_raster(tris):
     return zellen, ohne
 
 
+def _clip_box(x1, y1, x2, y2, bb):
+    """Parameter range [ta, tb] of the segment (x1,y1)-(x2,y2) inside the box bb = (x0, y0, x1, y1), or (None, None)."""
+    ta, tb = 0.0, 1.0
+    for a, d, lo, hi in ((x1, x2 - x1, bb[0], bb[2]), (y1, y2 - y1, bb[1], bb[3])):
+        if abs(d) < 1e-12:
+            if a < lo or a > hi:
+                return None, None
+            continue
+        t0, t1 = (lo - a) / d, (hi - a) / d
+        if t0 > t1:
+            t0, t1 = t1, t0
+        ta, tb = max(ta, t0), min(tb, t1)
+        if ta > tb:
+            return None, None
+    return ta, tb
+
+
 def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None):
     """Visible / hidden parts of the edges of `netze` against the occluders `tris`.
     -> (sichtbar, verdeckt): polylines [(sx, sy), ...] in pixels."""
@@ -662,6 +679,32 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None)
             # against another) is not drawn
             e_ = min(0.25, 2.0 / laenge)             # 2 pixels inside the end
             ts = [e_] + [(k + 0.5) / n for k in range(n)] + [1.0 - e_]
+            # extra samples where another body can cover the edge on the screen (union of the screen boxes
+            # of the candidate triangles): a narrow body (e.g. a 50 mm duct) between two regular samples
+            # would otherwise be overlooked. Outside these ranges nothing can hide the edge.
+            iv = []
+            for _tri, bb in kand:
+                if bb is None:
+                    continue
+                ta, tb = _clip_box(x1, y1, x2, y2, bb)
+                if ta is not None and tb - ta > 1e-6:
+                    iv.append((ta, tb))
+            if iv:
+                iv.sort()
+                uni = [list(iv[0])]
+                for ta, tb in iv[1:]:
+                    if ta <= uni[-1][1]:
+                        uni[-1][1] = max(uni[-1][1], tb)
+                    else:
+                        uni.append([ta, tb])
+                gesamt = sum(tb - ta for ta, tb in uni) * laenge
+                schritt = max(5.0, gesamt / 160.0)           # at most ~160 extra samples per edge
+                extra = []
+                for ta, tb in uni:
+                    m = int((tb - ta) * laenge / schritt) + 1
+                    extra.extend(ta + (tb - ta) * (j + 0.5) / m for j in range(m))
+                extra = [t for t in extra if e_ < t < 1.0 - e_]
+                ts = sorted(set(ts + extra))
             zust = [frei(t) for t in ts]
             grenzen = [0.0]
             for k in range(1, len(ts)):              # refine the switch between two samples
