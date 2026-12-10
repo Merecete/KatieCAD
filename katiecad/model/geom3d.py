@@ -613,6 +613,8 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None)
                 continue
             (x1, y1), (x2, y2) = seg
             laenge = math.hypot(x2 - x1, y2 - y1)
+            if laenge < 0.5:                         # edge seen end-on: nothing to draw
+                continue
             n = max(1, min(proben, int(laenge / min_px) + 1))
             if not tris:
                 sicht.append([(x1, y1), (x2, y2)])
@@ -655,13 +657,18 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None)
                         return False
                 return True
 
-            zust = [frei((k + 0.5) / n) for k in range(n)]
+            # samples: slightly inside both ends plus the middle of n equal parts; the ends are sampled too,
+            # so a piece shorter than half a sample distance that is hidden (e.g. where one duct butts
+            # against another) is not drawn
+            e_ = min(0.25, 2.0 / laenge)             # 2 pixels inside the end
+            ts = [e_] + [(k + 0.5) / n for k in range(n)] + [1.0 - e_]
+            zust = [frei(t) for t in ts]
             grenzen = [0.0]
-            for k in range(1, n):                    # refine the switch between two samples
-                lo, hi = (k - 0.5) / n, (k + 0.5) / n
+            for k in range(1, len(ts)):              # refine the switch between two samples
+                lo, hi = ts[k - 1], ts[k]
                 zl, zh = zust[k - 1], zust[k]
                 if zl is not None and zh is not None and zl != zh:
-                    for _ in range(6):
+                    for _ in range(8):
                         mi = (lo + hi) / 2
                         zm = frei(mi)
                         if zm is None:
@@ -672,10 +679,10 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None)
                             hi = mi
                     grenzen.append((lo + hi) / 2)
                 else:
-                    grenzen.append(k / n)
+                    grenzen.append((lo + hi) / 2)
             grenzen.append(1.0)
             teile = []
-            for k in range(n):
+            for k in range(len(ts)):
                 if zust[k] is None:
                     continue
                 t0, t1 = grenzen[k], grenzen[k + 1]

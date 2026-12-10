@@ -409,4 +409,17 @@ _pl = [t for t in _n.teile if t.bez == "Montageplatte"][0]
 check(len(_pl.ausschnitte) == 8, "Montageplatte mit Bohrungen bleibt erhalten")
 check(_SC.params_ermitteln(_alt_schrank_k) is None if "_alt_schrank_k" in globals() else True, "-")
 check(_SC.params_ermitteln(_pl) is None, "Körper ist kein Schrank")
+from katiecad.model import szene3d as _SZ
+# --- Kabelkanäle, die aneinanderstoßen: Verdeckt-Berechnung bis ins Kantenende genau ---
+_ka = _K3("prisma", profil=[(0, 100), (0, 1500), (50, 1500), (50, 100)], z0=0.0, hoehe=40.0, ebene=_pe, bez="Kabelkanal")
+_kb = [_K3("prisma", profil=[(50, y), (650, y), (650, y + 50), (50, y + 50)], z0=0.0, hoehe=40.0, ebene=_pe, bez="Kabelkanal")
+       for y in (300, 600, 900)]
+_kc = _G.Kamera(yaw=-30, pitch=25, ziel=(_mp[0] + 300, _mp[1], _mp[2] + 600), skala=0.9)
+_grp = [(i, _SZ.netze_von(t)) for i, t in enumerate([_ka] + _kb)]
+def _laenge(r):
+    import math as _m
+    return sum(_m.hypot(b[0] - a[0], b[1] - a[1]) for i in r for pl in r[i][0] for a, b in zip(pl, pl[1:]))
+_l1 = _laenge(_G.sichtbare_linien_je(_grp, _kc, 600, 450))
+_l2 = _laenge(_G.sichtbare_linien_je(_grp, _kc, 600, 450, proben=120, min_px=1.0))
+check(abs(_l1 - _l2) / _l2 < 0.01, f"Kanäle untereinander: sichtbare Linien stimmen mit feiner Abtastung überein {_l1:.0f} {_l2:.0f}")
 print(f"test_montage: {ok} Pruefungen OK")
