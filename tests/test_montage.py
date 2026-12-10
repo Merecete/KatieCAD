@@ -199,4 +199,26 @@ lb = Gruppe3D(**{k: v for k, v in M.montageplatte_bauen(500, 400).to_dict().item
 check(len(lb.teile[0].ausschnitte) == 8, "Löcher bleiben beim Speichern/Laden")
 mp2 = M.montageplatte_bauen(500, 400, 0, 0, 0); mp2.drehen(0, 0, 90)
 check(len(mp2.teile[0].ausschnitte) == 8 and len(mp2.teile[0].netze()) == 9, "Löcher drehen mit")
+
+# --- face picking: the mounting plate inside an open cabinet can be picked (work plane on its face) ----------
+from katiecad.model import szene3d as S3
+cam = G3.Kamera(yaw=-30, pitch=15, ziel=(400, 200, 1000), skala=0.25)
+def _pick(tuer, sl, sr, yaw=-30):
+    sc = SC.schrank_bauen(800, 2000, 400, 0, 0, 0, (699, 1896), 0, tuer, sl, sr, False)
+    pl_ = [t for t in sc.teile if t.bez == "Montageplatte"][0]
+    zc = pl_.zentrum3()
+    kam = G3.Kamera(yaw=yaw, pitch=15, ziel=(400, 200, 1000), skala=0.25)
+    mx, my = kam.proj((zc[0], zc[1] - 5, zc[2]), 300, 300)[:2]
+    r = S3.flaeche_pick([sc], kam, 300, 300, mx, my)
+    return r, sc
+r, sc = _pick(False, False, False)
+check(r and r[0].bez == "Montageplatte" and abs(G3.ebene_basis(r[1])[2][1] + 1) < 1e-6, "offener Schrank: Montageplatte (Vorderseite) ist anwählbar")
+r, sc = _pick(True, False, False)
+check(r and r[0].bez == "Tür", "mit Tür: die Tür liegt davor")
+r, sc = _pick(False, True, True)
+check(r and r[0].bez == "Montageplatte", "ohne Tür mit Seitenwänden: Platte von vorn anwählbar")
+check(len(S3._pick_netze(sc)) == len(sc.koerper()), "Pick-Netze je Körper")
+nz0 = [t for t in sc.teile if t.bez == "Schaltschrank"][0].netz()
+check(len(S3._netz_offen(nz0, [(0.0, -1.0, 0.0)]).flaechen) == len(nz0.flaechen) - 1, "offene Seite: genau eine Fläche des Korpus fällt weg")
+check(S3._netz_offen(nz0, []) is nz0, "ohne offene Seiten bleibt das Netz unverändert")
 print(f"test_montage: {ok} Pruefungen OK")

@@ -1152,6 +1152,43 @@ def loch_setzen(koerper, x, y, r, tiefe=None):
 # --------------------------------------------------------------------------
 # Faces, work planes, sketches
 # --------------------------------------------------------------------------
+def _netz_offen(nz, richtungen):
+    """Copy of mesh `nz` without the faces whose outward normal points in one of the directions
+    (the open sides of a hollow body: they must not be hit or picked)."""
+    if not richtungen or not nz.punkte:
+        return nz
+    n_ = len(nz.punkte)
+    mitte = (sum(p[0] for p in nz.punkte) / n_, sum(p[1] for p in nz.punkte) / n_,
+             sum(p[2] for p in nz.punkte) / n_)
+    neu = G.Netz()
+    neu.punkte = list(nz.punkte)
+    neu.kanten = list(nz.kanten)
+    for fl in nz.flaechen:
+        pts = [nz.punkte[i] for i in fl]
+        nm = G._flaechen_normale(pts) if len(pts) >= 3 else None
+        ln = math.sqrt(sum(c * c for c in nm)) if nm else 0.0
+        if ln > 1e-12:
+            c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts),
+                 sum(p[2] for p in pts) / len(pts))
+            if nm[0] * (c[0] - mitte[0]) + nm[1] * (c[1] - mitte[1]) + nm[2] * (c[2] - mitte[2]) < 0:
+                nm = (-nm[0], -nm[1], -nm[2])
+            if any((nm[0] * r[0] + nm[1] * r[1] + nm[2] * r[2]) / ln >= 0.9 for r in richtungen):
+                continue
+        neu.flaechen.append(list(fl))
+    return neu
+
+
+def _pick_netze(el):
+    """[(body, mesh)] of an element for face picking: the carcass of a cabinet block without its open
+    sides (front without door, side without side panel), so the mounting plate inside can be picked."""
+    if not isinstance(el, Gruppe3D):
+        return [(k, k.netz()) for k in el.koerper()]
+    r = _offen_richtung(el.teile)
+    offene = ([r] if r is not None else []) + _offen_seiten(el.teile)
+    return [(k, _netz_offen(k.netz(), offene) if offene and getattr(k, "bez", None) == "Schaltschrank"
+            else k.netz()) for k in el.koerper()]
+
+
 def flaeche_pick(elemente, kamera, cx, cy, mx, my, tol=10.0):
     """Face of a body under the screen point -> (body, plane, face points) or None.
     Directly on an edge or corner (no face is hit exactly) the visible face whose
@@ -1161,8 +1198,7 @@ def flaeche_pick(elemente, kamera, cx, cy, mx, my, tol=10.0):
     for el in elemente:
         if not ist_3d(el):
             continue
-        for k in el.koerper():
-            nz = k.netz()
+        for k, nz in _pick_netze(el):
             tr_ = G.flaeche_treffer(nz, o, d)
             if tr_ is None or (best is not None and tr_[0] >= best[0]):
                 continue
@@ -1177,8 +1213,7 @@ def flaeche_pick(elemente, kamera, cx, cy, mx, my, tol=10.0):
     for el in elemente:
         if not ist_3d(el):
             continue
-        for k in el.koerper():
-            nz = k.netz()
+        for k, nz in _pick_netze(el):
             zen = k.zentrum3()
             for f in nz.flaechen:
                 pts = [nz.punkte[i] for i in f]
