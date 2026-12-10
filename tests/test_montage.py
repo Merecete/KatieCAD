@@ -171,4 +171,31 @@ rec.clear(); A.LageDialog = type("X", (), {"__init__": lambda s, *a, **k: setatt
 f2._platz = {"art": "sammelschiene", "par": par, "z": 0, "lage": True}
 Ansicht3D._platz_klick(f2, None); A.LageDialog = _alt
 check(not rec, "Abbrechen im zweiten Schritt erzeugt nichts")
+
+# --- fixing holes of the mounting plates: 4 corners x (hole 1: 7/7, 16 mm | hole 2: 12/87, 12.5 mm) --------
+pl = M.montageplatte_bauen(699, 699, 1000, 500, 0).teile[0]          # x 650.5 .. 1349.5, front face y = 497
+check(len(pl.ausschnitte) == 8, "Platte: 8 Löcher (2 je Ecke)")
+check(pl.bbox3() == (650.5, 497, 0, 1349.5, 500, 699), "Platte: Maße unverändert durch die Löcher")
+def _lochmitten(k):
+    r = []
+    for a in k.ausschnitte:
+        xs = [p[0] for p in a["profil"]]; ys = [p[1] for p in a["profil"]]
+        e = a["ebene"]
+        r.append((round(e[0] + (min(xs) + max(xs)) / 2, 3), round(e[2] + (min(ys) + max(ys)) / 2, 3),
+                  round((max(xs) - min(xs)) / 2, 1)))
+    return r
+lm = _lochmitten(pl)
+check(sum(1 for _x, _z, r in lm if abs(r - 8.0) < 0.2) == 4 and sum(1 for _x, _z, r in lm if abs(r - 6.25) < 0.2) == 4, "4 x Ø16 und 4 x Ø12,5")
+check(all(x in (657.5, 1342.5) and z in (7, 692) for x, z, r in lm if abs(r - 8) < 0.2), "Loch 1: 7 mm von beiden Kanten")
+check(all(x in (662.5, 1337.5) and z in (87, 612) for x, z, r in lm if abs(r - 6.25) < 0.2), "Loch 2: 12 mm von der Seite, 87 mm von oben/unten")
+check(all(a["tiefe"] is None for a in pl.ausschnitte), "Löcher gehen durch die Platte")
+check(len(pl.netze()) == 1 + 8, "Löcher werden als Netze gezeichnet")
+sch = SC.schrank_bauen(800, 2000, 400, 0, 0, 0, (699, 1896), 0, True, False, False, False)
+mp = [t for t in sch.teile if t.bez == "Montageplatte"][0]
+check(len(mp.ausschnitte) == 8, "Platte im Schrank hat die Löcher auch")
+check(len(SC.platte_loecher(250, 275)) == 8 and len(SC.platte_loecher(40, 40)) == 4 and len(SC.platte_loecher(20, 20)) == 0, "kleine Platten: Löcher nur wo sie passen")
+lb = Gruppe3D(**{k: v for k, v in M.montageplatte_bauen(500, 400).to_dict().items() if k in ("teile", "name", "anker")})
+check(len(lb.teile[0].ausschnitte) == 8, "Löcher bleiben beim Speichern/Laden")
+mp2 = M.montageplatte_bauen(500, 400, 0, 0, 0); mp2.drehen(0, 0, 90)
+check(len(mp2.teile[0].ausschnitte) == 8 and len(mp2.teile[0].netze()) == 9, "Löcher drehen mit")
 print(f"test_montage: {ok} Pruefungen OK")

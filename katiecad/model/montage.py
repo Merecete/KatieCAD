@@ -8,7 +8,7 @@ pole pitches of busbar systems (60, 100 and 185 mm) used for fuse switch disconn
 import math
 
 from katiecad.model.core import Gruppe3D, quader
-from katiecad.model.schrank import SCHRAENKE, PLATTE_DICKE
+from katiecad.model.schrank import SCHRAENKE, PLATTE_DICKE, platte_bohren
 
 # mounting plate sizes (width, height) = the plates that belong to the standard cabinets
 PLATTEN = tuple(sorted({(s[3], s[4]) for s in SCHRAENKE}))
@@ -42,6 +42,7 @@ def montageplatte_bauen(breite, hoehe, x=0.0, y=0.0, z=0.0, dicke=PLATTE_DICKE):
     (the plate extends towards the front, -Y)."""
     k = quader(x - breite / 2.0, y - dicke, x + breite / 2.0, y, z, hoehe)
     k.bez = "Montageplatte"
+    platte_bohren(k, x - breite / 2.0, y - dicke, z, breite, hoehe)       # fixing holes in all corners
     return Gruppe3D([k], name=f"Montageplatte {breite:g}x{hoehe:g}", anker=(x, y, z))
 
 

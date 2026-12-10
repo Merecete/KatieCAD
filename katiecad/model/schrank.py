@@ -4,6 +4,7 @@ All sizes in mm. A cabinet is built from simple boxes: body, optional mounting p
 optional plinth (a plain box under the cabinet). The list contains common sizes; any other
 size can be entered freely."""
 from katiecad.model.core import Gruppe3D, quader
+from katiecad.model.geom3d import kreis_profil
 
 # (height, width, depth, mounting plate width, mounting plate height)
 SCHRAENKE = (
@@ -38,6 +39,36 @@ def platte_vorschlag(breite, hoehe):
     return max(10.0, breite - 100.0), max(10.0, hoehe - 100.0)
 
 
+# Fixing holes of a mounting plate (all four corners): hole 1 = round hole 7 mm from both edges,
+# hole 2 = round hole 12 mm from the side edge and 87 mm from the top / bottom edge.
+LOCH1_ABSTAND = (7.0, 7.0)
+LOCH1_DURCHMESSER = 16.0
+LOCH2_ABSTAND = (12.0, 87.0)
+LOCH2_DURCHMESSER = 12.5
+
+
+def platte_loecher(pb, ph):
+    """Hole centres and radii of a mounting plate pb x ph in plate coordinates (u to the right,
+    v up from the lower left corner): [(u, v, r)] - both holes in each of the four corners."""
+    out = []
+    for (ax, az), d in ((LOCH1_ABSTAND, LOCH1_DURCHMESSER), (LOCH2_ABSTAND, LOCH2_DURCHMESSER)):
+        if pb < 2 * ax + d or ph < 2 * az + d:           # plate too small for this hole
+            continue
+        for u in (ax, pb - ax):
+            for v in (az, ph - az):
+                out.append((u, v, d / 2.0))
+    return out
+
+
+def platte_bohren(k, x0, y_vorn, z0, pb, ph):
+    """Cuts the fixing holes through the thickness of the upright plate body `k` (front face at
+    y_vorn, lower left corner x0 / z0)."""
+    ebene = (x0, y_vorn, z0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)      # front face, normal towards -Y
+    for (u, v, r) in platte_loecher(pb, ph):
+        k.ausschnitt_hinzufuegen(ebene, kreis_profil(u, v, r, 24), None, True)
+    return k
+
+
 def schrank_bauen(breite, hoehe, tiefe, x=0.0, y=0.0, z=0.0, platte=None, sockel=0.0,
                   tuer=False, seite_l=False, seite_r=False, griff_links=False):
     """Cabinet as a 3D block. Front towards -Y, rear wall at y + depth.
@@ -53,7 +84,8 @@ def schrank_bauen(breite, hoehe, tiefe, x=0.0, y=0.0, z=0.0, platte=None, sockel
         px = x + (breite - pb) / 2.0
         pz = z0 + (hoehe - ph) / 2.0
         py2 = y + tiefe - PLATTE_ABSTAND
-        teile.append(_bez(quader(px, py2 - PLATTE_DICKE, px + pb, py2, pz, ph), "Montageplatte"))
+        pl = _bez(quader(px, py2 - PLATTE_DICKE, px + pb, py2, pz, ph), "Montageplatte")
+        teile.append(platte_bohren(pl, px, py2 - PLATTE_DICKE, pz, pb, ph))
     if tuer:                       # door: thin panel on the front face (inside the cabinet depth)
         teile.append(_bez(quader(x + SPALT, y, x + breite - SPALT, y + TUER_DICKE,
                                  z0 + SPALT, hoehe - 2 * SPALT), "Tür"))
