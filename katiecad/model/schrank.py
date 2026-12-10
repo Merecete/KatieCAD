@@ -40,10 +40,10 @@ def platte_vorschlag(breite, hoehe):
 
 
 # Fixing holes of a mounting plate (all four corners): hole 1 = round hole, centre 17 mm from both edges (lies completely on the plate),
-# hole 2 = round hole 12 mm from the side edge and 87 mm from the top / bottom edge.
+# hole 2 = round hole 87 mm from the side edge and 12 mm from the top / bottom edge.
 LOCH1_ABSTAND = (17.0, 17.0)
 LOCH1_DURCHMESSER = 16.0
-LOCH2_ABSTAND = (12.0, 87.0)
+LOCH2_ABSTAND = (87.0, 12.0)
 LOCH2_DURCHMESSER = 12.5
 
 
