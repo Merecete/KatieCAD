@@ -221,4 +221,17 @@ check(len(S3._pick_netze(sc)) == len(sc.koerper()), "Pick-Netze je Körper")
 nz0 = [t for t in sc.teile if t.bez == "Schaltschrank"][0].netz()
 check(len(S3._netz_offen(nz0, [(0.0, -1.0, 0.0)]).flaechen) == len(nz0.flaechen) - 1, "offene Seite: genau eine Fläche des Korpus fällt weg")
 check(S3._netz_offen(nz0, []) is nz0, "ohne offene Seiten bleibt das Netz unverändert")
+
+# --- intersection snap in the work plane (line crossing the plate edge) ---------------------------------
+sc = SC.schrank_bauen(800, 2000, 400, 0, 0, 0, (699, 1896), 0, False, False, False, False)
+pl_ = [t for t in sc.teile if t.bez == "Montageplatte"][0]
+eb = (0.0, 0.0, 0.0, 1, 0, 0, 0, 0, 1)
+xs = [p_[0] for p_ in pl_.netz().punkte]; ys = [p_[1] for p_ in pl_.netz().punkte]; zs = [p_[2] for p_ in pl_.netz().punkte]
+yv = min(ys); xr = max(xs); zq = min(zs) + 500
+eb = (0.0, yv, 0.0, 1, 0, 0, 0, 0, 1)
+from katiecad.model.core import Skizze3D
+sk = Skizze3D("linie", eb, [xr - 300, zq, xr + 200, zq])
+sn = S3.schnitt_kandidaten([sc, sk], eb)
+check(any(abs(p_[0] - xr) < 1e-6 and abs(p_[2] - zq) < 1e-6 and abs(p_[1] - yv) < 1e-6 for p_, _a in sn), "Schnittpunkt Linie x Plattenkante rechts")
+check(all(a_ == "schnitt" for _p, a_ in sn), "Art schnitt")
 print(f"test_montage: {ok} Pruefungen OK")

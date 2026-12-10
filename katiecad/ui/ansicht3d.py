@@ -1387,7 +1387,7 @@ class Ansicht3D(tk.Frame):
         def in_ebene(p):
             return abs(G.ebene_lokal(ebene, p)[2]) < 1e-3
 
-        fp = (S.fang_suche(self._sichtbare(), self.kamera, mx, my, e.x, e.y, 12.0, in_ebene)
+        fp = (S.fang_suche(self._sichtbare(), self.kamera, mx, my, e.x, e.y, 12.0, in_ebene, ebene)
               if self.app.osnap.get() else None)             # F3 / "OFANG" also applies in 3D
         if fp is not None:
             l = G.ebene_lokal(ebene, fp[0])
@@ -1746,6 +1746,9 @@ class Ansicht3D(tk.Frame):
             f = FARBEN["gelb"]
             if art in ("end", "achse"):
                 c.create_rectangle(x - 5, y - 5, x + 5, y + 5, outline=f, width=2, tags="hover")
+            elif art == "schnitt":
+                c.create_line(x - 6, y - 6, x + 6, y + 6, fill=f, width=2, tags="hover")
+                c.create_line(x - 6, y + 6, x + 6, y - 6, fill=f, width=2, tags="hover")
             elif art == "mitte":
                 c.create_polygon(x, y - 6, x - 6, y + 5, x + 6, y + 5, outline=f, fill="",
                                  width=2, tags="hover")

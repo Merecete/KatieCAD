@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Neu (3D-Ansicht): **Fang „Schnittpunkt“ auf der Arbeitsebene:** Wo sich zwei Linien oder Körperkanten in der Arbeitsebene kreuzen (z. B. eine gezeichnete Linie über die Kante der Montageplatte), rastet der Cursor jetzt mit einem gelben X ein. Bisher gab es nur Endpunkt, Mitte und Zentrum – ein Schnittpunkt ließ sich nur fangen, wenn dort zufällig ein Endpunkt lag.
 - Fix (3D-Ansicht): **Montageplatte im Schaltschrank als Fläche anwählbar:** *Fläche wählen (Arbeitsebene)* traf bisher die Seitenwände des Schrankkorpus statt der Platte. Offene Seiten (vorn ohne Tür, Seite ohne Seitenwand) werden jetzt durchgegriffen, die Platte lässt sich als Arbeitsebene wählen. Mit Tür liegt weiterhin die Tür davor (Türen pro Viewport ausblenden).
 - Neu: **Befestigungslöcher in Montageplatten:** Alle Montageplatten (freie Platte und Platte im Schaltschrank-Block) haben in allen vier Ecken Loch 1 (Ø 16, Mittelpunkt 17 mm von beiden Kanten) und Loch 2 (Ø 12,5, 87 mm von der Seitenkante, 12 mm von oben/unten), nach dem Vorbild einer Teilmontageplatte. Die Löcher gehen durch die Platte.
 - Fix (3D-Ansicht, Schaltschrank): **Verdeckte Ansicht bei Schränken ohne Seitenwand:** Eine Seite ohne Seitenwand ist jetzt offen, man sieht in der verdeckten Ansicht hindurch auf den Innenraum (z. B. Sammelschienen). Mit Tür bleibt die Vorderseite geschlossen, mit beiden Seitenwänden ändert sich nichts. Gilt auch für gedrehte und gespiegelte Schränke.

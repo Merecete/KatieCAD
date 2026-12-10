@@ -1365,12 +1365,59 @@ def fang_kandidaten(elemente):
     return out
 
 
-def fang_suche(elemente, kamera, cx, cy, mx, my, tol=12.0, filt=None):
+def _ebenen_segmente(elemente, ebene, grenze=600):
+    """Straight segments (local plane coordinates) of body edges and sketch lines lying in the plane."""
+    segs = []
+
+    def add(a, b):
+        la, lb = G.ebene_lokal(ebene, a), G.ebene_lokal(ebene, b)
+        if abs(la[2]) < 1e-3 and abs(lb[2]) < 1e-3 and (la[0] - lb[0]) ** 2 + (la[1] - lb[1]) ** 2 > 1e-9:
+            segs.append(((la[0], la[1]), (lb[0], lb[1])))
+    for el in elemente:
+        if len(segs) > grenze:
+            break
+        if ist_3d(el):
+            for nz in netze_von(el):
+                for i, j in nz.kanten:
+                    add(nz.punkte[i], nz.punkte[j])
+        elif isinstance(el, Skizze3D) and el.form not in ("kreis", "bogen", "ellipse", "spline"):
+            z = list(el.zug3())
+            for a_, b_ in zip(z, z[1:]) if len(z) < 200 else []:
+                add(a_, b_)
+            if el.geschlossen() and len(z) > 2 and len(z) < 200:
+                add(z[-1], z[0])
+    return segs
+
+
+def schnitt_kandidaten(elemente, ebene):
+    """Intersection points [(3D point, "schnitt")] of the straight edges / lines lying in `ebene`
+    (crossings and T-junctions inside the segments; shared end points are snapped as end points)."""
+    segs = _ebenen_segmente(elemente, ebene)
+    out, n = [], len(segs)
+    for i in range(n):
+        (x1, y1), (x2, y2) = segs[i]
+        for j in range(i + 1, n):
+            (x3, y3), (x4, y4) = segs[j]
+            d1x, d1y, d2x, d2y = x2 - x1, y2 - y1, x4 - x3, y4 - y3
+            den = d1x * d2y - d1y * d2x
+            if abs(den) < 1e-9 * (math.hypot(d1x, d1y) * math.hypot(d2x, d2y) + 1e-12):
+                continue
+            t = ((x3 - x1) * d2y - (y3 - y1) * d2x) / den
+            u = ((x3 - x1) * d1y - (y3 - y1) * d1x) / den
+            if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
+                out.append((G.ebene_punkt(ebene, x1 + t * d1x, y1 + t * d1y), "schnitt"))
+    return out
+
+
+def fang_suche(elemente, kamera, cx, cy, mx, my, tol=12.0, filt=None, ebene=None):
     """Nearest snap candidate within `tol` pixels -> (point, kind) or None.
     Centres win over end points, end points over midpoints on a tie."""
-    rang = {"achse": 0, "zentrum": 0, "end": 1, "mitte": 2}
+    rang = {"achse": 0, "zentrum": 0, "end": 1, "schnitt": 1, "mitte": 2}
     best, bw = None, None
-    for p, art in fang_kandidaten(elemente):
+    kand = fang_kandidaten(elemente)
+    if ebene is not None:
+        kand = kand + schnitt_kandidaten(elemente, ebene)
+    for p, art in kand:
         if filt is not None and not filt(p):
             continue
         q = kamera.proj(p, cx, cy)
