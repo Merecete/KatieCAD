@@ -367,4 +367,24 @@ for lang in ("de", "en", "es", "fr"):
     for key in ("d3.schrank.rueckwand", "d3.msg.kopie_mehrfach"):
         check(I.TEXTE[lang].get(key), f"i18n {lang} {key}")
 check("mehrfach" in I.TEXTE["de"]["d3.ctx.kopieren_bp"].lower(), "Menü: Kopieren mit Basispunkt (mehrfach)")
+
+# --- snapping while the work plane is not the plane of the snapped object (duct on the plate) --------------------
+from katiecad.model.core import Koerper3D as _K3
+_pg = SC.schrank_bauen(600, 1600, 400, 0, 0, 0, (499, 1496), 0)
+_mp = [t for t in _pg.teile if t.bez == "Montageplatte"][0].bbox3()
+_pe = (_mp[0], _mp[1], _mp[2], 1, 0, 0, 0, 0, 1)                 # front face of the plate (normal -Y)
+_duct = _K3("prisma", profil=[(10, 100), (400, 100), (400, 150), (10, 150)], z0=0.0, hoehe=40.0, ebene=_pe, bez="Kabelkanal")
+_cam = _G.Kamera(yaw=0, pitch=0, ziel=(300, 200, 800), skala=0.5)
+_fk = types.SimpleNamespace(kamera=_cam, app=types.SimpleNamespace(osnap=types.SimpleNamespace(get=lambda: True)),
+                            _mitte=lambda: (600, 400), _sichtbare=lambda: [_pg, _duct], _raster_fang=lambda: 0)
+_top = (_mp[0], _mp[1] - 40.0, _mp[2], 1, 0, 0, 0, 0, 1)         # plane = top face of the duct (40 mm in front)
+for _tgt in ((_mp[0], _mp[1], _mp[2]), (_mp[3], _mp[1], _mp[5])):  # lower left / upper right corner of the PLATE
+    _q = _cam.proj(_tgt, 600, 400)[:2]
+    _ev = types.SimpleNamespace(x=_q[0] + 2, y=_q[1] + 2)
+    _r = A.Ansicht3D._fang_ebene(_fk, _ev, _top)
+    check(_r[1] != "raster" and abs(_r[2][0] - _tgt[0]) < 1e-6 and abs(_r[2][2] - _tgt[2]) < 1e-6 and abs(_r[2][1] - (_mp[1] - 40.0)) < 1e-6,
+          f"Fang auf Plattenecke, obwohl die Arbeitsebene die Kanaloberseite ist {_r[1]}")
+_q = _cam.proj((_mp[0] + 10, _mp[1], _mp[2] + 100), 600, 400)[:2]       # corner of the duct (in the plane of the plate)
+_r = A.Ansicht3D._fang_ebene(_fk, types.SimpleNamespace(x=_q[0] + 2, y=_q[1] + 2), _pe)
+check(_r[1] == "end" and abs(_r[2][0] - (_mp[0] + 10)) < 1e-6 and abs(_r[2][2] - (_mp[2] + 100)) < 1e-6, "Fang auf Kanalecke in der Plattenebene")
 print(f"test_montage: {ok} Pruefungen OK")

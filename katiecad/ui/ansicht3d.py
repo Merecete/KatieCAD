@@ -1393,6 +1393,14 @@ class Ansicht3D(tk.Frame):
         if fp is not None:
             l = G.ebene_lokal(ebene, fp[0])
             return (l[0], l[1]), fp[1], fp[0]
+        if self.app.osnap.get():
+            # nothing lies IN the plane: snap to a point anywhere (e.g. a corner of a duct that is 40 mm
+            # above the plate, or the plate edge while the plane is the duct top); the sketch point is
+            # its projection onto the plane
+            fp = S.fang_suche(elemente, self.kamera, mx, my, e.x, e.y, 12.0, None, ebene)
+            if fp is not None:
+                l = G.ebene_lokal(ebene, fp[0])
+                return (l[0], l[1]), fp[1], G.ebene_punkt(ebene, l[0], l[1])
         p = S.punkt_auf_ebene(self.kamera, mx, my, e.x, e.y, ebene, self._raster_fang())
         if p is None:
             return None
