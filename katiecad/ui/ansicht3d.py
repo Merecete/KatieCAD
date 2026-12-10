@@ -3175,9 +3175,6 @@ class Ansicht3D(tk.Frame):
         return True
 
     def _ctx_eigenschaften(self):
-        if len(self.app.auswahl) == 1 and SCHR.params_ermitteln(self.app.auswahl[0]) is not None:
-            self.schrank_bearbeiten(self.app.auswahl[0])
-            return
         if len(self.app.auswahl) == 1:
             self.app._element_bearbeiten(self.app.auswahl[0])
         else:
