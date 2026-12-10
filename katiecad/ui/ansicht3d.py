@@ -2855,6 +2855,10 @@ class Ansicht3D(tk.Frame):
             self.app.auswahl = []
             self.app.redraw()
             self.zeichne()
+        elif self.zustand.get("plane"):                # nothing else to cancel: leave the picked face
+            self.zustand["plane"] = None
+            self.info_var.set(tr("d3.msg.ebene_boden"))
+            self.zeichne()
 
     # ------------------------------------------------------------------
     # bore, extrude, size, block

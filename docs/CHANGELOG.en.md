@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- New (3D view): **Deselect a picked face with Esc:** when there is nothing else to cancel, Esc resets the work plane to the ground plane (order: tool/sketch, selection, then face). The *Work plane = ground plane* tool already existed but was hard to find.
 - New (3D view): **"Intersection" snap on the work plane:** where two lines or body edges cross in the work plane (e.g. a drawn line across the edge of the mounting plate) the cursor now snaps with a yellow X. Before, only end point, midpoint and centre existed – an intersection could only be snapped if an end point happened to lie there.
 - Fix (3D view): **Mounting plate inside a cabinet can be picked as a face:** *Select face (work plane)* used to hit the side walls of the cabinet body instead of the plate. Open sides (front without door, side without side panel) are now reached through, so the plate can be chosen as the work plane. With a door the door still lies in front (hide doors per viewport).
 - New: **Fixing holes in mounting plates:** all mounting plates (free plate and plate in the cabinet block) have hole 1 (dia 16, centre 17 mm from both edges) and hole 2 (dia 12.5, 87 mm from the side edge, 12 mm from top/bottom) in all four corners, modelled on a partial mounting plate. The holes go through the plate.

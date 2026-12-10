@@ -234,4 +234,15 @@ sk = Skizze3D("linie", eb, [xr - 300, zq, xr + 200, zq])
 sn = S3.schnitt_kandidaten([sc, sk], eb)
 check(any(abs(p_[0] - xr) < 1e-6 and abs(p_[2] - zq) < 1e-6 and abs(p_[1] - yv) < 1e-6 for p_, _a in sn), "Schnittpunkt Linie x Plattenkante rechts")
 check(all(a_ == "schnitt" for _p, a_ in sn), "Art schnitt")
+
+# --- Esc leaves a picked face (work plane) ------------------------------------------------------------------
+import types
+fk = types.SimpleNamespace(_modus=None, _skiz=None, _platz=None, app=types.SimpleNamespace(auswahl=[], aktuelle_polylinie=[], letzter_punkt=None),
+                           zustand={"plane": {"ebene": eb, "pts": []}, "auto": True},
+                           info_var=types.SimpleNamespace(set=lambda t: None), zeichne=lambda: None)
+A.Ansicht3D.abbrechen(fk)
+check(fk.zustand["plane"] is None and fk.zustand["auto"] is True, "Esc: gewählte Fläche wieder abgewählt")
+fk.app.auswahl = [1]; fk.app.redraw = lambda: None; fk.zustand["plane"] = {"ebene": eb, "pts": []}
+A.Ansicht3D.abbrechen(fk)
+check(fk.app.auswahl == [] and fk.zustand["plane"] is not None, "Esc: erst Auswahl, dann Fläche")
 print(f"test_montage: {ok} Pruefungen OK")
