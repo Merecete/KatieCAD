@@ -2146,8 +2146,12 @@ class Ansicht3D(tk.Frame):
     def _hutschiene_klick(self, e):
         """Top-hat rail: click the upper duct, then the lower one (parallel ducts on the same plate)
         -> rail centred in the gap, as long as the ducts."""
-        k = S.pick(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y)
-        if k is None or not (isinstance(k, Koerper3D) and k.kanal and k.ebene):
+        vis = self._sichtbare()
+        r = S.flaeche_pick(vis, self.kamera, *self._mitte(), e.x, e.y)      # face (also the inside of a duct)
+        k = r[0] if r else None
+        if not (isinstance(k, Koerper3D) and k.kanal and k.ebene):
+            k = S.pick(vis, self.kamera, *self._mitte(), e.x, e.y)           # else: nearest edge
+        if not (isinstance(k, Koerper3D) and k.kanal and k.ebene):
             self.info_var.set(tr("msg.hutschiene.kein_kanal"))
             return
         sk = self._skiz
