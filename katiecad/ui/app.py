@@ -282,7 +282,12 @@ def _retina_aktiv():
 
 _EINFACHE_TYPEN = frozenset((
     "linie", "kreis", "bogen", "rechteck", "polylinie", "ellipse", "spline", "text", "wand",
-    "oeffnung", "kabelkanal", "raum", "decke", "treppe", "bemassung", "schraffur", "solid", "linien"))
+    "oeffnung", "kabelkanal", "raum", "decke", "treppe", "bemassung", "schraffur", "solid", "linien",
+    "attdef", "vpunkt", "klemme", "kabel", "leitung", "querverweis", "verbindung", "maske", "koordinatenfeld"))
+
+# 3D elements are checked like the simple ones (NaN / infinity / absurd sizes of a damaged or manipulated
+# file would crash the 3D view or freeze it while it calculates)
+_RAUM_TYPEN_PRUEFEN = frozenset(("koerper3d", "gruppe3d", "skizze3d", "bemassung3d", "text3d"))
 
 class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarDockMixin):
     def __init__(self, root):
@@ -7628,12 +7633,15 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         absurd coordinates in a manipulated file) is skipped, so that it cannot crash the
         drawing later when it is drawn or its bounding box is asked for."""
         e = CadApp._dict_zu_element_roh(self, d)
-        if e is None or d.get("typ") not in _EINFACHE_TYPEN:      # blocks, references: no check
+        if e is None:
+            return None
+        raum = d.get("typ") in _RAUM_TYPEN_PRUEFEN
+        if d.get("typ") not in _EINFACHE_TYPEN and not raum:   # blocks, references: no check
             return e
         try:
             def _endlich(w):
                 if isinstance(w, float):
-                    return math.isfinite(w) and abs(w) < 1e12
+                    return math.isfinite(w) and abs(w) < (1e9 if raum else 1e12)
                 if isinstance(w, (list, tuple)):
                     return all(_endlich(x) for x in w)
                 if isinstance(w, dict):
@@ -7641,7 +7649,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 return True
             if not _endlich(e.to_dict()):
                 raise ValueError("NaN / infinity / absurd number")
-            bb = e.bbox()
+            bb = e.bbox3() if raum and hasattr(e, "bbox3") else e.bbox()
             if bb is not None:
                 for v in bb:
                     if not (-1e9 < float(v) < 1e9):          # also NaN

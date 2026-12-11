@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Fix (Sicherheit/Stabilität): **Beschädigte oder manipulierte Zeichnungsdateien:** 3D-Elemente (Körper, 3D-Blöcke, Skizzen, 3D-Maße/-Texte) sowie Attributdefinitionen, Verbindungspunkte, Klemmen, Kabel, Leitungen, Querverweise, Verbindungen, Masken und Koordinatenfelder werden beim Laden jetzt wie die übrigen Elemente geprüft: NaN, Unendlich und absurd große Werte führen dazu, dass nur das betroffene Element übersprungen wird, statt dass die 3D-Ansicht abstürzt oder minutenlang rechnet. Ein unbrauchbarer Elementtyp bricht das Laden nicht mehr ab.
 - Fix (3D-Ansicht): **Symbol „Ansichtswürfel“** hat jetzt die vordere linke Seite gefüllt statt der Oberseite und ist damit nicht mehr mit „Fläche wählen“ (Oberseite gefüllt) zu verwechseln.
 - Neu: **Werkzeugleiste „Schaltschrank“** (rot wie „Elektro“, wie die anderen Leisten verschiebbar, ein-/ausblendbar und andockbar unter Ansicht > Werkzeugleisten): enthält die Symbole *Schaltschrank*, *Montageplatte*, *Sammelschiene* und *Hutschiene*; sie sind aus der 3D-Leiste dorthin umgezogen. „Hutschiene hinzufügen“ heißt jetzt einheitlich **Hutschiene**.
 - Fix (3D-Ansicht): **Polylinie wie in 2D bedienen:** ESC beendet die Polylinie (das Gezeichnete bleibt erhalten) und verlässt das Werkzeug, Enter ist nicht mehr nötig. Ein getippter Wert in der Eingabeleiste legt wie bei der Einzellinie das nächste Segment fest: `50` = Länge 50 in Mausrichtung (mit ORTHO achsparallel), `50<45` = Länge und Winkel; `x,y` und `@x,y` gehen weiter.

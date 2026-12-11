@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- Fix (security/stability): **Damaged or manipulated drawing files:** 3D elements (bodies, 3D blocks, sketches, 3D dimensions/texts) as well as attribute definitions, connection points, terminals, cables, wires, cross-references, connections, masks and coordinate fields are now checked on loading like the other elements: NaN, infinity and absurdly large values skip only the affected element instead of crashing the 3D view or making it calculate for minutes. An unusable element type no longer aborts loading.
 - Fix (3D view): **"View cube" icon** now has the front-left side filled instead of the top, so it can no longer be mistaken for "Select face" (top filled).
 - New: **"Control cabinet" toolbar** (red like "Electrical", movable, hideable and dockable like the other bars under View > Toolbars): contains the icons *Control cabinet*, *Mounting plate*, *Busbar* and *DIN rail*, moved there from the 3D bar. "Add DIN rail" is now simply called **DIN rail**.
 - Fix (3D view): **Polyline behaves like in 2D:** ESC ends the polyline (what is drawn stays) and leaves the tool, Enter is no longer needed. A value typed in the input bar now fixes the next segment like for a single line: `50` = length 50 in the mouse direction (axis-parallel with ORTHO), `50<45` = length and angle; `x,y` and `@x,y` still work.

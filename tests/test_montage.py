@@ -449,4 +449,24 @@ _zy = _K3("prisma", profil=[(30 * __import__("math").cos(i / 20 * 6.2831853), 30
           z0=0.0, hoehe=100.0, rund=True)
 _cz = [p for p, a in _SZ.fang_kandidaten([_zy]) if a == "zentrum"]
 check(len(_cz) == 2, "Zylinder: weiter nur die beiden Deckel-Mitten")
+# --- beschädigte / manipulierte Dateien: 3D-Elemente mit NaN / Unendlich / absurden Maßen werden beim Laden übersprungen ---
+import io as _io, contextlib as _cl, copy as _cp
+from katiecad.ui import app as _APP
+class _Dummy:
+    pass
+_dm = _Dummy()
+_dm._dict_zu_element = lambda d: _APP.CadApp._dict_zu_element(_dm, d)
+_gut = _hs.to_dict()
+def _lade(d):
+    with _cl.redirect_stdout(_io.StringIO()):
+        return _APP.CadApp._dict_zu_element(_dm, d)
+check(_lade(_cp.deepcopy(_gut)) is not None, "3D-Element gültig wird geladen")
+for _k, _v in (("hoehe", float("nan")), ("hoehe", 1e18), ("z0", float("inf"))):
+    _bad = _cp.deepcopy(_gut); _bad[_k] = _v
+    check(_lade(_bad) is None, f"3D-Element mit {_k}={_v} wird beim Laden übersprungen")
+_bad = _cp.deepcopy(_gut); _bad["ebene"][5] = float("inf")
+check(_lade(_bad) is None, "3D-Element mit unendlicher Ebene wird übersprungen")
+check(_lade({"typ": [], "x": 1}) is None and _lade({"typ": {}}) is None, "unbrauchbarer Typ -> übersprungen, kein Absturz")
+_ad = {"typ": "attdef", "tag": "X", "x": {"a": 1}, "y": 0.0}
+check(_lade(_ad) is None, "beschädigte Attributdefinition wird übersprungen")
 print(f"test_montage: {ok} Pruefungen OK")
