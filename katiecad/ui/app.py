@@ -1163,6 +1163,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.tb1 = ttk.Frame(self.root, padding=4)      # tools
         self.tbB = ttk.Frame(self.root, padding=4)      # building
         self.tbE = ttk.Frame(self.root, padding=4)      # electrical
+        self.tbS = ttk.Frame(self.root, padding=4)      # control cabinet
         self.tbD = ttk.Frame(self.root, padding=4)      # 3D
         self.tb2 = ttk.Frame(self.root, padding=4)
         self.tb2.pack(side=tk.TOP, fill=tk.X)
@@ -1490,7 +1491,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                        bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
                        activebackground=FARBEN["cyan"],
                        activeforeground=FARBEN["bg_dunkel"])
-        for _name in ("werkzeug", "bau", "elektro", "3d"):
+        for _name in ("werkzeug", "bau", "elektro", "schrank", "3d"):
             m_n = tk.Menu(m_tb, tearoff=0, bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
                           activebackground=FARBEN["cyan"],
                           activeforeground=FARBEN["bg_dunkel"])
@@ -1749,7 +1750,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def _build_toolbars(self):
         self._wz_knoepfe = {}
-        for attr in ("tb1", "tbB", "tbE", "tbD", "tb2", "tb3"):
+        for attr in ("tb1", "tbB", "tbE", "tbS", "tbD", "tb2", "tb3"):
             if not hasattr(self, attr):
                 frm = ttk.Frame(self.root, padding=4)
                 frm.pack(side=tk.TOP, fill=tk.X)
@@ -1790,6 +1791,15 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     "klemme", "kabel", "koordinatenfeld", "ftext", "maske"):
             self._werkzeug_knopf(tb, key, ICON_ROT)
 
+        # --- Toolbar control cabinet (own bar, red like Electrical) ---
+        tb = self.tbS
+        self._leisten_griff(tb, "schrank")
+        ttk.Label(tb, text=tr("menu.ansicht.tb_schrank") + ":",
+                  style="Elektro.TLabel").pack(side=tk.LEFT, padx=(0, 4))
+        for key, cmd in (("k_schrank", "neu:schrank"), ("k_montageplatte", "neu:montageplatte"),
+                         ("k_sammelschiene", "neu:sammelschiene"), ("k_hutschiene", "hutschiene")):
+            self._befehl_knopf(tb, key, ICON_ROT, lambda c=cmd: self.ansicht3d_befehl(c))
+
         # --- Toolbar 3D (own bar) ---
         tb = self.tbD
         self._leisten_griff(tb, "3d")
@@ -1797,10 +1807,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                   ).pack(side=tk.LEFT, padx=(0, 4))
         self._umschalt_knopf(tb, "ansicht3d", FARBEN["cyan"], self._3d_var,
                              lambda: self.ansicht3d_setzen(self._3d_var.get()))
-        for key, cmd in (("k_quader", "neu:quader"), ("k_schrank", "neu:schrank"),
-                         ("k_montageplatte", "neu:montageplatte"),
-                         ("k_sammelschiene", "neu:sammelschiene"),
-                         ("k_hutschiene", "hutschiene"),
+        for key, cmd in (("k_quader", "neu:quader"),
                          ("k_zylinder", "neu:zylinder"),
                          ("k_kegel", "neu:kegel"), ("k_pyramide", "neu:pyramide"),
                          ("k_kugel", "neu:kugel"), ("extrudieren", "extrudieren"),
@@ -1810,7 +1817,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._befehl_knopf(tb, key, FARBEN["cyan"],
                                lambda c=cmd: self.ansicht3d_befehl(c))
 
-        for _n in ("werkzeug", "bau", "elektro", "3d"):          # right click: hide / show bars
+        for _n in ("werkzeug", "bau", "elektro", "schrank", "3d"):          # right click: hide / show bars
             self._toolbar_rechtsklick_binden(self._leiste(_n), _n)
 
         # --- Toolbar 2 ---

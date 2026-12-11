@@ -89,7 +89,7 @@ class _A(TD.ToolbarDockMixin):
         s._tb_reihe = ["werkzeug", "elektro", "3d", "bau"]
         s._tb_pos_werte = {n: "oben" for n in TD.LEISTEN}
         s.b = {"werkzeug": _TB(0), "elektro": _TB(100), "3d": _TB(200), "bau": _TB(300)}
-    def _leiste(s, n): return s.b[n]
+    def _leiste(s, n): return s.b.get(n)
     def _toolbar_reihe_speichern(s): pass
 _a = _A()
 check(_a._leiste_ablegen("bau", 210, 10) and _a._tb_reihe == ["werkzeug", "elektro", "bau", "3d"], "Bau vor 3D ablegen")
@@ -106,7 +106,7 @@ check(core.Koerper3D(**d).kanal["art"] == "gerade", "3D Round-Trip")
 check(core.kanal_aus_koerper(core.Koerper3D("prisma", profil=prof, hoehe=5)) is None, "kein Kanal")
 
 # wiring
-check(TD.LEISTEN == ("werkzeug", "bau", "elektro", "3d") and TD.LEISTEN_ATTR["bau"] == "tbB", "Leiste Bau")
+check(TD.LEISTEN == ("werkzeug", "bau", "elektro", "schrank", "3d") and TD.LEISTEN_ATTR["bau"] == "tbB", "Leiste Bau")
 check("kanal" in icons.NAMEN and "kanalverb" in icons.NAMEN, "Icons")
 check(core.BEFEHLE["KANAL"] == "tool:kanal" and core.BEFEHLE["KANALVERBINDEN"] == "tool:kanalverb", "Befehle")
 

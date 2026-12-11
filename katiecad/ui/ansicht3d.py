@@ -2808,6 +2808,30 @@ class Ansicht3D(tk.Frame):
                 p = (float(a[0].replace(",", ".")) * f, float(a[1].replace(",", ".")) * f)
                 self._skiz = {"form": m, "pts": [p], "maus": p}
                 self.info_var.set(tr("d3.msg.skizze_" + m))
+            elif m == "poly" and re.fullmatch(r"-?[\d.,]+(\s*<\s*-?[\d.,]+)?", t):
+                # typed length (and angle) of the next segment, like a single line in 2D / 3D:
+                # the direction is that of the mouse from the last point (or the angle)
+                q = sk["pts"][-1]
+                if "<" in t:
+                    l, w = t.split("<", 1)
+                    L, W = zahl(l), math.radians(float(w.strip().replace(",", ".")))
+                    dx, dy = math.cos(W), math.sin(W)
+                else:
+                    L = zahl(t)
+                    mp = (self._lokal_punkt(self._maus) if self._maus is not None else None) or (q[0] + 1, q[1])
+                    dx, dy = mp[0] - q[0], mp[1] - q[1]
+                    n = math.hypot(dx, dy)
+                    if n < 1e-9:
+                        dx, dy, n = 1.0, 0.0, 1.0
+                    dx, dy = dx / n, dy / n
+                    if self.app.ortho.get():
+                        if abs(dx) >= abs(dy):
+                            dx, dy = (1.0 if dx >= 0 else -1.0), 0.0
+                        else:
+                            dx, dy = 0.0, (1.0 if dy >= 0 else -1.0)
+                if abs(L) < 1e-9:
+                    raise ValueError
+                sk["pts"].append((q[0] + dx * L, q[1] + dy * L))
             elif m in ("poly", "spline", "bogen", "ellipse"):
                 rel = t.startswith("@")
                 a = [v for v in re.split(r"[,;]\s*|\s+", t.lstrip("@")) if v]
@@ -2977,6 +3001,11 @@ class Ansicht3D(tk.Frame):
             self._skiz = None
             self._modus_ende()
             self.app.redraw()
+            self.zeichne()
+        elif self._skiz is not None and self._skiz.get("form") == "poly" and len(self._skiz["pts"]) >= 2:
+            # like in 2D: ESC ends the polyline (what is drawn stays) and leaves the tool
+            self._skizze_fertig("poly", [list(p) for p in self._skiz["pts"]])
+            self._modus_ende()
             self.zeichne()
         elif self._skiz is not None:
             self._skiz = None

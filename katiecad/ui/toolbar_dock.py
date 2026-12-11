@@ -45,10 +45,10 @@ def spalten_zeilen(anzahl, hoehe_px):
     return max(6, min(anzahl, int(hoehe_px // ZELLE_PX)))
 
 
-LEISTEN = ("werkzeug", "bau", "elektro", "3d")            # order inside a docking area
-LEISTEN_ATTR = {"werkzeug": "tb1", "bau": "tbB", "elektro": "tbE", "3d": "tbD"}
+LEISTEN = ("werkzeug", "bau", "elektro", "schrank", "3d")            # order inside a docking area
+LEISTEN_ATTR = {"werkzeug": "tb1", "bau": "tbB", "elektro": "tbE", "schrank": "tbS", "3d": "tbD"}
 CONFIG_KEY = {"werkzeug": "toolbar_pos", "bau": "toolbar_pos_bau", "elektro": "toolbar_pos_elektro",
-              "3d": "toolbar_pos_3d"}
+              "schrank": "toolbar_pos_schrank", "3d": "toolbar_pos_3d"}
 
 
 class ToolbarDockMixin:

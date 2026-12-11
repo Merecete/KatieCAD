@@ -176,8 +176,8 @@ _ln.spiegeln(0, 0, 1, 0)
 check(_ln.daten == [0, 0, 30, -40], "Linie spiegeln")
 _d = core.Skizze3D("linie", G.BODEN_EBENE, [1, 2, 3, 4]).to_dict(); _d.pop("typ", None)
 check(core.Skizze3D(**_d).daten == [1, 2, 3, 4] and core.Skizze3D(**_d).form == "linie", "Linie Round-Trip")
-check(TD.LEISTEN == ("werkzeug", "bau", "elektro", "3d") and set(TD.CONFIG_KEY) == set(TD.LEISTEN),
-      "vier Werkzeugleisten")
+check(TD.LEISTEN == ("werkzeug", "bau", "elektro", "schrank", "3d") and set(TD.CONFIG_KEY) == set(TD.LEISTEN),
+      "fünf Werkzeugleisten")
 for k in ("menu.ansicht.tb_werkzeug", "menu.ansicht.tb_bau", "menu.ansicht.tb_elektro", "menu.ansicht.tb_3d", "d3.vp.waehlen",
           "d3.vp.an", "d3.fang.end", "d3.fang.mitte", "d3.fang.zentrum", "d3.fang.raster",
           "d3.modus.linie", "d3.msg.skizze_linie", "tb.wz.skizze_linie"):
