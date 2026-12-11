@@ -13671,7 +13671,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def _ecke_polygon(self, el, x, y):
         """Rectangle / polyline: click near a corner = only that corner,
-        click on an edge = all corners. The object becomes lines and arcs."""
+        click on an edge = all corners. Arcs are inserted; the untreated corners stay a polyline."""
         if isinstance(el, Rechteck):
             pts = [(el.x1, el.y1), (el.x2, el.y1), (el.x2, el.y2), (el.x1, el.y2)]
             zu = True
@@ -13693,8 +13693,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         kw = dict(layer=el.layer, farbe=el.farbe, linientyp=el.linientyp,
                   eig_farbe=el.eig_farbe, staerke=el.staerke)
         neu = []
-        for sg in seg:
-            if sg[0] == "l":
+        for sg in G2.segmente_gruppieren(seg, zu):
+            if sg[0] == "p":          # untreated corners stay corners of a polyline
+                neu.append(Polylinie(sg[1], geschlossen=sg[2], **kw))
+            elif sg[0] == "l":
                 neu.append(Linie(sg[1][0], sg[1][1], sg[2][0], sg[2][1], **kw))
             else:
                 neu.append(Bogen(sg[1], sg[2], sg[3], sg[4], sg[5], **kw))

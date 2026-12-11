@@ -110,12 +110,14 @@ a = make(); a.view = {"zoom": 10.0, "ox": 0, "oy": 0}
 rr = core.Rechteck(0, 0, 10, 10); a.elemente = [rr]
 a._ecke = {"art": "abrunden", "l1": None}; a._ecke_param = {"r": 2, "d1": 0, "d2": 0}
 a._ecke_polygon(rr, 9.8, 0.1)
-check(len(a.elemente) == 5 and sum(isinstance(e, core.Bogen) for e in a.elemente) == 1, "Rechteck: Klick auf Ecke rundet nur diese")
+check(len(a.elemente) == 2 and sum(isinstance(e, core.Bogen) for e in a.elemente) == 1
+      and sum(isinstance(e, core.Polylinie) for e in a.elemente) == 1, "Rechteck: Klick auf Ecke rundet nur diese, Rest bleibt Polylinie")
 a = make(); a.view = {"zoom": 10.0, "ox": 0, "oy": 0}
 rr = core.Rechteck(0, 0, 10, 10); a.elemente = [rr]
 a._ecke = {"art": "fase", "l1": None}; a._ecke_param = {"r": 0, "d1": 2, "d2": 2}
 a._ecke_polygon(rr, 5, 0)
-check(len(a.elemente) == 8 and not any(isinstance(e, core.Bogen) for e in a.elemente), "Rechteck: Klick auf Kante = Fase an allen Ecken")
+check(len(a.elemente) == 1 and isinstance(a.elemente[0], core.Polylinie) and a.elemente[0].geschlossen
+      and len(a.elemente[0].punkte) == 8, "Rechteck: Klick auf Kante = Fase an allen Ecken (geschlossene Polylinie)")
 
 
 # ---- Versatz
@@ -293,4 +295,17 @@ for k, v in (("MESS", "messen"), ("DI", "messen"), ("ABRUNDEN", "abrunden"), ("F
 
 de = set(katiecad_i18n.TEXTE["de"]); en = set(katiecad_i18n.TEXTE["en"])
 check(de == en, "i18n Paritaet %s" % (de ^ en))
+# --- Abrunden einer Ecke: restliche Ecken bleiben eine Polylinie ---
+_p4 = [(0, 0), (100, 0), (100, 100), (0, 100)]
+_sg, _n = G.ecken_runden(_p4, True, "abrunden", 10, 0, 0, 1)
+_gr = G.segmente_gruppieren(_sg, True)
+check(_n == 1 and [g[0] for g in _gr] == ["p", "b"] and len(_gr[0][1]) == 5, "Rechteck, eine Ecke gerundet: Polylinie + Bogen")
+_sg, _n = G.ecken_runden(_p4, True, "fase", 0, 10, 10, None)
+_gr = G.segmente_gruppieren(_sg, True)
+check(len(_gr) == 1 and _gr[0][0] == "p" and _gr[0][2] and len(_gr[0][1]) == 8, "Fase aller Ecken: geschlossene Polylinie")
+_sg, _n = G.ecken_runden([(0, 0), (50, 0), (50, 50), (100, 50)], False, "abrunden", 5, 0, 0, 1)
+_gr = G.segmente_gruppieren(_sg, False)
+check([g[0] for g in _gr] == ["l", "b", "p"] and len(_gr[2][1]) == 3, "offene Polylinie: Rest bleibt Polylinie")
+_sg, _n = G.ecken_runden(_gr[2][1], False, "abrunden", 5, 0, 0, 1)
+check(_n == 1, "übrige Ecke lässt sich weiter abrunden")
 print(ok, "Checks bestanden")

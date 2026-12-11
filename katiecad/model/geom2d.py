@@ -242,6 +242,36 @@ def ecken_runden(punkte, geschlossen, art, r=0.0, d1=0.0, d2=None, nur=None):
     return seg, len(ecken)
 
 
+def segmente_gruppieren(seg, geschlossen):
+    """Joins the contiguous line pieces of a result of ecken_runden() to polylines, so that the
+    corners that are not treated stay corners of a polyline (and can be rounded later).
+    -> [("p", punkte, geschlossen) | ("l", p, q) | ("b", cx, cy, r, w0, w1)] (a run of two points = "l")."""
+    def nah(a, b):
+        return math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-7
+    laeufe = []                                  # list of [points] or an arc tuple
+    for sg in seg:
+        if sg[0] == "l":
+            if laeufe and isinstance(laeufe[-1], list) and nah(laeufe[-1][-1], sg[1]):
+                laeufe[-1].append(sg[2])
+            else:
+                laeufe.append([sg[1], sg[2]])
+        else:
+            laeufe.append(sg)
+    if (geschlossen and len(laeufe) > 1 and isinstance(laeufe[0], list)
+            and isinstance(laeufe[-1], list) and nah(laeufe[-1][-1], laeufe[0][0])):
+        laeufe[0] = laeufe.pop()[:-1] + laeufe[0]
+    elif (geschlossen and len(laeufe) == 1 and isinstance(laeufe[0], list) and len(laeufe[0]) > 2
+            and nah(laeufe[0][-1], laeufe[0][0])):
+        return [("p", laeufe[0][:-1], True)]
+    out = []
+    for lf in laeufe:
+        if isinstance(lf, list):
+            out.append(("p", lf, False) if len(lf) > 2 else ("l", lf[0], lf[1]))
+        else:
+            out.append(lf)
+    return out
+
+
 def _kreuz(a, b, p):
     return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 
