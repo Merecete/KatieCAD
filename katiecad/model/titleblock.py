@@ -387,22 +387,6 @@ def make_info(project, sheet_index, lang="en", paper_format="", today=None):
     return info_values(nr, total, sheet, proj, lang, paper_format, today, daten, ort)
 
 
-def feld_bericht(layout_elements):
-    """Text listing all fields of the title blocks of a layout and whether
-    they are filled in automatically (for the help menu)."""
-    zeilen = []
-    for el in layout_elements:
-        if not is_title_block(el):
-            continue
-        for ad in sorted(el.attribut_definitionen(), key=lambda a: (-a.y, a.x)):
-            pr = parse_rev_tag(ad.tag)
-            hinweis = ""
-            if pr:
-                hinweis = "  (Änderungsindex Zeile %d: %s)" % (pr[0], pr[1])
-            zeilen.append("%s  %s%s" % ("ja  " if is_auto_tag(ad.tag) else "NEIN", ad.tag, hinweis))
-    return "\n".join(zeilen)
-
-
 def refresh_fields(layout_elements, info, fallback_scale=""):
     """Writes the automatic values into all title blocks of a layout.
     Returns the number of changed values."""
