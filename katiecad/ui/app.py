@@ -11131,14 +11131,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.root.bind("<Unmap>", fokus_weg, add="+")
         self.root.bind_all("<ButtonPress>", klick, add="+")
 
-    def schriftkopf_felder_pruefen(self):
-        """Shows the field names (tags) of the title block in the current
-        layout and whether KatieCAD fills them in automatically."""
-        text = TB.feld_bericht(self.layout_elemente)
-        if not text:
-            text = tr("msg.felder.keiner")
-        messagebox.showinfo(tr("dlg.felder.titel"), text, parent=self.root)
-
     def projekt_eigenschaften(self):
         """Project data + revision table (used for title blocks on all sheets)."""
         if self._nur_seiten_hinweis():
