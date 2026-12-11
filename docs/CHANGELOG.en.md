@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- Fix (3D view): **"View cube" icon** now has the front-left side filled instead of the top, so it can no longer be mistaken for "Select face" (top filled).
 - New: **"Control cabinet" toolbar** (red like "Electrical", movable, hideable and dockable like the other bars under View > Toolbars): contains the icons *Control cabinet*, *Mounting plate*, *Busbar* and *DIN rail*, moved there from the 3D bar. "Add DIN rail" is now simply called **DIN rail**.
 - Fix (3D view): **Polyline behaves like in 2D:** ESC ends the polyline (what is drawn stays) and leaves the tool, Enter is no longer needed. A value typed in the input bar now fixes the next segment like for a single line: `50` = length 50 in the mouse direction (axis-parallel with ORTHO), `50<45` = length and angle; `x,y` and `@x,y` still work.
 - New (3D view): **DIN rail** (icon in the 3D bar, menu 3D, command `DINRAIL`): click the upper and the lower cable duct (parallel ducts on the same plate, two clicks, no snapping needed). The DIN rail (35 x 7.5 mm, prototype dimensions, turned by 180 degrees) is created centred in the gap between the ducts, as long as they are; with less than 35 mm between them a message appears. The **lower midpoint** (centre of the seat, also start and end of that line) is a snap point for 3D devices.

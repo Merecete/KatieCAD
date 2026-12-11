@@ -192,7 +192,8 @@ def _zeichne(name, d, c, f):
         hx = [(50, 8), (88, 29), (88, 71), (50, 92), (12, 71), (12, 29), (50, 8)]
         L(hx, 6)
         if name == "wuerfel":
-            d.polygon([(50 * f, 8 * f), (88 * f, 29 * f), (50 * f, 50 * f), (12 * f, 29 * f)], fill=c)
+            # view cube: the left-front side is filled (the face tool fills the top face)
+            d.polygon([(12 * f, 29 * f), (50 * f, 50 * f), (50 * f, 92 * f), (12 * f, 71 * f)], fill=c)
         L([(50, 50), (50, 92)], 5); L([(50, 50), (12, 29)], 5); L([(50, 50), (88, 29)], 5)
     elif name == "k_quader":
         d.rectangle([12 * f, 38 * f, 62 * f, 88 * f], outline=c, width=int(6 * f))

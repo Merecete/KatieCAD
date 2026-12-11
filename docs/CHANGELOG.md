@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Fix (3D-Ansicht): **Symbol „Ansichtswürfel“** hat jetzt die vordere linke Seite gefüllt statt der Oberseite und ist damit nicht mehr mit „Fläche wählen“ (Oberseite gefüllt) zu verwechseln.
 - Neu: **Werkzeugleiste „Schaltschrank“** (rot wie „Elektro“, wie die anderen Leisten verschiebbar, ein-/ausblendbar und andockbar unter Ansicht > Werkzeugleisten): enthält die Symbole *Schaltschrank*, *Montageplatte*, *Sammelschiene* und *Hutschiene*; sie sind aus der 3D-Leiste dorthin umgezogen. „Hutschiene hinzufügen“ heißt jetzt einheitlich **Hutschiene**.
 - Fix (3D-Ansicht): **Polylinie wie in 2D bedienen:** ESC beendet die Polylinie (das Gezeichnete bleibt erhalten) und verlässt das Werkzeug, Enter ist nicht mehr nötig. Ein getippter Wert in der Eingabeleiste legt wie bei der Einzellinie das nächste Segment fest: `50` = Länge 50 in Mausrichtung (mit ORTHO achsparallel), `50<45` = Länge und Winkel; `x,y` und `@x,y` gehen weiter.
 - Neu (3D-Ansicht): **Hutschiene** (Symbol in der 3D-Leiste, Menü 3D, Befehl `HUTSCHIENE`): Den oberen und den unteren Kabelkanal anklicken (parallele Kanäle auf derselben Platte, zwei Klicks, kein Fang nötig). Die Hutschiene (35 x 7,5 mm, Maße des Prototyps, um 180° gedreht) entsteht mittig in der Lücke zwischen den Kanälen und ist so lang wie diese; liegt weniger als 35 mm dazwischen, erscheint eine Meldung. Der **untere Mittelpunkt** (Mitte der Auflage, auch Anfang und Ende dieser Linie) ist ein Fangpunkt für 3D-Geräte.
