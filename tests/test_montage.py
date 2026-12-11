@@ -422,4 +422,30 @@ def _laenge(r):
 _l1 = _laenge(_G.sichtbare_linien_je(_grp, _kc, 600, 450))
 _l2 = _laenge(_G.sichtbare_linien_je(_grp, _kc, 600, 450, proben=120, min_px=1.0))
 check(abs(_l1 - _l2) / _l2 < 0.01, f"Kanäle untereinander: sichtbare Linien stimmen mit feiner Abtastung überein {_l1:.0f} {_l2:.0f}")
+# --- Hutschiene zwischen zwei Kanälen + Fangpunkte von Körpern mit gerundetem Profil ---
+from katiecad.model import hutschiene as _HU
+_ke = (830.5, 415.0, 52.0, 1, 0, 0, 0, 0, 1)
+_mkk = lambda z: _K3("prisma", profil=[(0, z), (500, z), (500, z + 50), (0, z + 50)], z0=0.0, hoehe=40.0, ebene=_ke,
+                     kanal={"art": "gerade", "breite": 50}, bez="Kabelkanal")
+_k1, _k2 = _mkk(0), _mkk(300)
+_r = _HU.hutschiene_parameter(_k1, (830.5, 415, 52), _k2, (830.5, 415, 352))
+check(isinstance(_r, dict) and abs(_r["laenge"] - 500) < 1e-6, "Hutschiene: Länge = Länge der Kanäle")
+_hs = _K3("prisma", _HU.PROFIL, 0.0, _r["laenge"], bez=_HU.BEZ, glatt=_HU.GLATT, ebene=_r["ebene"])
+_b = _hs.bbox3()
+check(abs(_b[0] - 830.5) < 1e-6 and abs(_b[3] - 1330.5) < 1e-6, "Hutschiene: Länge/Lage in X")
+check(abs((_b[2] + _b[5]) / 2 - 202.0) < 1e-6 and abs(_b[5] - _b[2] - 35) < 1e-6, "Hutschiene: mittig zwischen den Klickpunkten, 35 mm breit")
+check(abs(_b[4] - 415.0) < 1e-6 and abs(_b[4] - _b[1] - 7.5) < 1e-6, "Hutschiene: liegt auf der Montageplatte, 7,5 mm hoch")
+_fk = _SZ.fang_kandidaten([_hs])
+check(any(abs(p[0] - 1080.5) < 1e-6 and abs(p[1] - 415) < 1e-6 and abs(p[2] - 202) < 1e-6 for p, a in _fk),
+      "Hutschiene: unterer Mittelpunkt fangbar")
+check(any(a == "end" and abs(p[0] - 830.5) < 1e-6 for p, a in _fk) and any(a == "mitte" for p, a in _fk),
+      "Hutschiene: Endpunkte und Mitten fangbar")
+check(_HU.hutschiene_parameter(_k1, (0, 0, 0), _k1, (0, 0, 0)) == "kein_kanal", "Hutschiene: gleicher Kanal zweimal -> Fehler")
+_kq = _K3("prisma", profil=[(0, 0), (50, 0), (50, 500), (0, 500)], z0=0.0, hoehe=40.0, ebene=_ke,
+          kanal={"art": "gerade", "breite": 50}, bez="Kabelkanal")
+check(_HU.hutschiene_parameter(_k1, (0, 0, 0), _kq, (0, 0, 0)) == "nicht_parallel", "Hutschiene: nicht parallele Kanäle -> Fehler")
+_zy = _K3("prisma", profil=[(30 * __import__("math").cos(i / 20 * 6.2831853), 30 * __import__("math").sin(i / 20 * 6.2831853)) for i in range(40)],
+          z0=0.0, hoehe=100.0, rund=True)
+_cz = [p for p, a in _SZ.fang_kandidaten([_zy]) if a == "zentrum"]
+check(len(_cz) == 2, "Zylinder: weiter nur die beiden Deckel-Mitten")
 print(f"test_montage: {ok} Pruefungen OK")

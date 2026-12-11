@@ -14,6 +14,7 @@ from katiecad.model.core import (Wand, Oeffnung, Decke, Treppe, Dach, Koerper3D,
                                  bogen_sweep, profil_aus_element, extrusion)
 from katiecad.model import geom3d as G
 from katiecad.model import dachkappen as DK
+from katiecad.model.hutschiene import hutschiene_fangpunkte
 from katiecad.model.core import G_dot_tiefe as core_dot_tiefe
 
 KOERPER_TYPEN = (Koerper3D, Gruppe3D)
@@ -1355,11 +1356,59 @@ def _el_fang(el, out):
         _zug_fang([(x, y, 0.0) for x, y in zug], closed, out)
 
 
+def _prisma_ringe(nz):
+    """Prism mesh (as built by prisma_netz): (n, ring0, ring1, set of the profile points with a vertical edge)
+    or None. Works for any orientation of the body (also on a tilted work plane)."""
+    if len(nz.punkte) < 6 or len(nz.punkte) % 2:
+        return None
+    n = len(nz.punkte) // 2
+    kset = set()
+    for i, j in nz.kanten:
+        kset.add((i, j) if i < j else (j, i))
+    if (0, n) not in kset:
+        return None
+    ring0, ring1 = nz.punkte[:n], nz.punkte[n:]
+    scharf = {i for i in range(n) if (i, i + n) in kset}
+    return n, ring0, ring1, scharf
+
+
+def _ring_rund(ring):
+    """True if the points lie on a circle (cylinder cap)."""
+    n = len(ring)
+    c = tuple(sum(p[k] for p in ring) / n for k in range(3))
+    r = [math.dist(p, c) for p in ring]
+    m = sum(r) / n
+    return m > 1e-9 and (max(r) - min(r)) / m < 0.02, c
+
+
 def fang_kandidaten(elemente):
     """Snap candidates [(3D point, kind)] with kind end / mitte / zentrum."""
     out = []
     for _el, nz in koerper_netze(elemente):
-        if ist_3d(_el) and len(nz.punkte) > 24:                       # round body: only the cap centres
+        pr = _prisma_ringe(nz) if len(nz.punkte) > 24 else None
+        if pr is not None:
+            n, ring0, ring1, scharf = pr
+            rund, c0 = _ring_rund(ring0)
+            if rund:                                              # cylinder: only the cap centres
+                out.append((c0, "zentrum"))
+                out.append((_ring_rund(ring1)[1], "zentrum"))
+                continue
+            # profile with rounded corners: only the sharp points (ends of the arcs) and the straight
+            # edges between two of them; the points inside an arc are no snap points
+            for i in sorted(scharf):
+                a, b = ring0[i], ring1[i]
+                out.append((a, "end"))
+                out.append((b, "end"))
+                out.append((((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), "mitte"))
+                j = (i + 1) % n
+                if j in scharf:
+                    for ring in (ring0, ring1):
+                        a2, b2 = ring[i], ring[j]
+                        if math.dist(a2, b2) < 3.0:             # tiny pieces between two arcs: no midpoint
+                            continue
+                        out.append((((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, (a2[2] + b2[2]) / 2), "mitte"))
+            continue
+        if ist_3d(_el) and len(nz.punkte) > 24:                       # other round body: only the cap centres
             zs = [p[2] for p in nz.punkte]
             z0, z1 = min(zs), max(zs)
             for zz in (z0, z1):
@@ -1373,6 +1422,10 @@ def fang_kandidaten(elemente):
         for i, j in nz.kanten:
             a, b = nz.punkte[i], nz.punkte[j]
             out.append((((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), "mitte"))
+    for el in elemente:                       # top-hat rail: centre of the underside (where devices are placed)
+        for t in (el.teile if isinstance(el, Gruppe3D) else [el]):
+            for pkt in hutschiene_fangpunkte(t):
+                out.append((pkt, "mitte"))
     for el in elemente:
         if not ist_3d(el):
             _el_fang(el, out)

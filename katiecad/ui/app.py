@@ -1602,6 +1602,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                      "montageplatte", "sammelschiene"):
             m_3d.add_command(label=tr("menu.3d." + _art),
                              command=lambda a=_art: self.ansicht3d_befehl("neu:" + a))
+        m_3d.add_command(label=tr("menu.3d.hutschiene"),
+                         command=lambda: self.ansicht3d_befehl("hutschiene"))
         m_3d.add_separator()
         m_3d.add_command(label=tr("menu.3d.loch"),
                          command=lambda: self.ansicht3d_befehl("loch"))
@@ -1798,6 +1800,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         for key, cmd in (("k_quader", "neu:quader"), ("k_schrank", "neu:schrank"),
                          ("k_montageplatte", "neu:montageplatte"),
                          ("k_sammelschiene", "neu:sammelschiene"),
+                         ("k_hutschiene", "hutschiene"),
                          ("k_zylinder", "neu:zylinder"),
                          ("k_kegel", "neu:kegel"), ("k_pyramide", "neu:pyramide"),
                          ("k_kugel", "neu:kugel"), ("extrudieren", "extrudieren"),

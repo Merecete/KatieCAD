@@ -71,6 +71,7 @@ BESCHREIBUNG = {
     "3d:neu:pyramide": ("3D: Pyramide", "3D: pyramid"),
     "3d:neu:quader": ("3D: Quader", "3D: box"),
     "3d:neu:montageplatte": ("3D: Montageplatte", "3D: mounting plate"),
+    "3d:hutschiene": ("3D: Hutschiene zwischen zwei Kanälen", "3D: DIN rail between two ducts"),
     "3d:neu:sammelschiene": ("3D: Sammelschiene", "3D: busbar"),
     "3d:neu:schrank": ("3D: Schrank", "3D: cabinet"),
     "3d:neu:zylinder": ("3D: Zylinder", "3D: cylinder"),

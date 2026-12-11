@@ -29,6 +29,7 @@ from katiecad.model import geom3d as G
 from katiecad.model import szene3d as S
 from katiecad.model import schrank as SCHR
 from katiecad.model import montage as MON
+from katiecad.model import hutschiene as HUT
 from katiecad.ui.dialogs import _modal, _LayoutNameDialog
 
 # basic 2D tools of the toolbar -> their 3D counterparts (drawing on the work plane / 3D dimension)
@@ -746,7 +747,7 @@ def _vorzeichen(k):
 
 
 class Ansicht3D(tk.Frame):
-    MODI = ("flaeche", "linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline", "bem", "kanal", "kanalverb", "pivot", "text", "messen", "verschieben", "strecken", "drehen") + BAU_MODI
+    MODI = ("flaeche", "linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline", "bem", "kanal", "kanalverb", "hutschiene", "pivot", "text", "messen", "verschieben", "strecken", "drehen") + BAU_MODI
     SKIZZEN = ("linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline")
 
     def __init__(self, app, master=None):
@@ -1667,7 +1668,7 @@ class Ansicht3D(tk.Frame):
             self._hover = h
             return
         erste = self._skiz is None
-        if m in ("bem", "pivot", "messen", "verschieben", "strecken", "drehen"):
+        if m in ("bem", "pivot", "messen", "verschieben", "strecken", "drehen", "hutschiene"):
             h["fang"] = self._fang_raum(e)
             fl = self._flaeche_unter(e) if self.zustand.get("auto", True) else None
             h["flaeche"] = fl[1] if fl else None
@@ -1829,6 +1830,8 @@ class Ansicht3D(tk.Frame):
             self._kanal_klick(e)
         elif m == "kanalverb":
             self._kanal_verb_klick(e)
+        elif m == "hutschiene":
+            self._hutschiene_klick(e)
         elif m in self.SKIZZEN:
             sk = self._skiz
             if sk is None and self.zustand.get("auto", True):
@@ -2139,6 +2142,49 @@ class Ansicht3D(tk.Frame):
         self.app.redraw()
         self.info_var.set(tr("msg.kanal.formstueck_" + r["art"]))
         self.zeichne()
+
+    def _hutschiene_klick(self, e):
+        """Top-hat rail: click an end point of the upper duct, then one of the lower duct (parallel
+        ducts of the same length) -> rail centred between them, length of the ducts."""
+        r = self._fang_raum(e)
+        if r is None:
+            self.info_var.set(tr("d3.msg.keine_ebene"))
+            return
+        p = tuple(r[0])
+        sk = self._skiz
+        if sk is None:
+            self._skiz = {"form": "hutschiene", "pts": [p]}
+            self.info_var.set(tr("msg.hutschiene.zweiter"))
+            self.zeichne()
+            return
+        self._skiz = None
+        p1 = sk["pts"][0]
+        k1, k2 = self._kanal_an(p1), self._kanal_an(p)
+        res = HUT.hutschiene_parameter(k1, p1, k2, p)
+        if isinstance(res, str):
+            self.info_var.set(tr("msg.hutschiene." + res))
+            self.zeichne()
+            return
+        koerper = Koerper3D("prisma", HUT.PROFIL, 0.0, res["laenge"], bez=HUT.BEZ,
+                            glatt=HUT.GLATT, ebene=res["ebene"], **self._stil())
+        self.app._snapshot()
+        self.app.elemente.append(koerper)
+        self.app.auswahl = [koerper]
+        self.app.redraw()
+        self.info_var.set(tr("msg.hutschiene.erzeugt"))
+        self.zeichne()
+
+    def _kanal_an(self, p):
+        """Duct body whose corner / edge lies at the point p (nearest one)."""
+        best, bd = None, 2.0
+        for x in self._sichtbare():
+            if isinstance(x, Koerper3D) and x.kanal and x.ebene:
+                for nz in S.netze_von(x) if hasattr(S, "netze_von") else []:
+                    for q in nz.punkte:
+                        dd = math.dist(q, p)
+                        if dd < bd:
+                            best, bd = x, dd
+        return best
 
     def _skizze_fertig(self, form, daten):
         self.app._snapshot()
@@ -3424,6 +3470,8 @@ class Ansicht3DMixin:
             w.drehen_dialog()
         elif cmd == "abrunden":
             w.abrunden_dialog()
+        elif cmd == "hutschiene":
+            w.modus_setzen("hutschiene")
         elif cmd == "pivot":
             w.modus_setzen("pivot")
         elif cmd == "pivot_zentrum":

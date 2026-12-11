@@ -688,6 +688,7 @@ BEFEHLE = {
     "QUADER": "3d:neu:quader", "BOX": "3d:neu:quader",
     "SCHRANK": "3d:neu:schrank", "CABINET": "3d:neu:schrank",
     "MONTAGEPLATTE": "3d:neu:montageplatte", "MOUNTINGPLATE": "3d:neu:montageplatte",
+    "HUTSCHIENE": "3d:hutschiene", "DINRAIL": "3d:hutschiene", "TH35": "3d:hutschiene",
     "SAMMELSCHIENE": "3d:neu:sammelschiene", "BUSBAR": "3d:neu:sammelschiene",
     "PYRAMIDE": "3d:neu:pyramide", "PYRAMID": "3d:neu:pyramide",
     "ZYLINDER": "3d:neu:zylinder", "CYLINDER": "3d:neu:zylinder",

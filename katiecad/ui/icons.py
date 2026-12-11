@@ -207,6 +207,10 @@ def _zeichne(name, d, c, f):
         for _cx, _cy in ((26, 20), (74, 20), (26, 78), (74, 78)):
             d.ellipse([(_cx - 5) * f, (_cy - 5) * f, (_cx + 5) * f, (_cy + 5) * f], outline=c, width=int(4 * f))
         L([(36, 40), (64, 40)], 4); L([(36, 58), (64, 58)], 4)
+    elif name == "k_hutschiene":
+        L([(8, 30), (92, 30)], 5); L([(8, 70), (92, 70)], 5)
+        d.rectangle([8 * f, 44 * f, 92 * f, 56 * f], outline=c, width=int(5 * f))
+        L([(30, 44), (30, 56)], 4); L([(70, 44), (70, 56)], 4)
     elif name == "k_sammelschiene":
         for _y in (22, 46, 70):
             d.rectangle([8 * f, (_y - 7) * f, 92 * f, (_y + 7) * f], outline=c, width=int(5 * f))
@@ -329,7 +333,7 @@ NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
          "vpunkt", "verbindung", "querverweis", "maske", "klemme", "kabel",
          "koordinatenfeld", "suchen", "zoom_plus", "zoom_minus",
          "zoom_grenzen", "reset", "ftext", "laenge", "manip",
-         "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_montageplatte", "k_sammelschiene", "k_zylinder", "k_kegel", "k_pyramide",
+         "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_montageplatte", "k_sammelschiene", "k_hutschiene", "k_zylinder", "k_kegel", "k_pyramide",
          "k_kugel", "extrudieren", "loch", "block3d", "aufloesen3d", "persp",
          "einpassen3d", "iso3d", "hoehe3d", "raster3d", "verdeckt3d", "flaeche3d", "skizze_kreis",
          "skizze_rechteck", "skizze_linie", "skizze_poly", "ebene0", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot", "verschieben3d")
