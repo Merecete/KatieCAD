@@ -7,6 +7,7 @@ import katiecad.common.i18n as I
 from katiecad.model.core import BEFEHLE
 from katiecad.ui import tastenhilfe as TH
 from katiecad.ui import tastenhilfe_es as THES
+from katiecad.ui import tastenhilfe_fr as THFR
 ok = 0
 def check(c, m):
     global ok
@@ -15,10 +16,12 @@ def check(c, m):
 
 check(all(x[0] in THES.TASTEN for x in TH.TASTEN + TH.MAUS), "Spanisch: alle Tasten/Mausaktionen")
 check(set(THES.BESCHREIBUNG) == set(TH.BESCHREIBUNG), "Spanisch: alle Befehlsbeschreibungen")
+check(all(x[0] in THFR.TASTEN for x in TH.TASTEN + TH.MAUS), "Franzoesisch: alle Tasten/Mausaktionen")
+check(set(THFR.BESCHREIBUNG) == set(TH.BESCHREIBUNG), "Franzoesisch: alle Befehlsbeschreibungen")
 fehlend = sorted({f for f in BEFEHLE.values() if f not in TH.BESCHREIBUNG})
 check(not fehlend, f"Befehle ohne Beschreibung: {fehlend}")
 check(not [f for f in TH.BESCHREIBUNG if f not in set(BEFEHLE.values())], "Beschreibung ohne Befehl")
-for sp in ("de", "en", "es"):
+for sp in ("de", "en", "es", "fr"):
     I.SPRACHE["aktuell"] = sp
     ab = TH.abschnitte()
     check(len(ab) == 3 and all(z for _t, z in ab), f"3 Abschnitte {sp}")

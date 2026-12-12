@@ -13,6 +13,9 @@ from tkinter import ttk
 from katiecad.common.i18n import tr, SPRACHE
 from katiecad.model.core import BEFEHLE
 from katiecad.ui import tastenhilfe_es as ES
+from katiecad.ui import tastenhilfe_fr as FR
+
+_FREMD = {"es": ES, "fr": FR}   # languages with their own text files
 
 # --- Keys: (key, German, English) ------------------------------------------
 TASTEN = [
@@ -167,11 +170,11 @@ BESCHREIBUNG = {
 
 
 def _taste(text, de):
-    """Key names as on the keyboard of the UI language (`de`: True/"de", "en" or "es")."""
+    """Key names as on the keyboard of the UI language (`de`: True/"de", "en", "es" or "fr")."""
     if de is True or de == "de":
         return text
-    if de == "es":
-        for a, b in ES.TASTEN_NAMEN:
+    if de in _FREMD:
+        for a, b in _FREMD[de].TASTEN_NAMEN:
             text = text.replace(a, b)
         return text
     for a, b in (("Strg", "Ctrl"), ("Umschalt", "Shift"), ("Entf", "Del"),
@@ -198,8 +201,8 @@ def befehle_zeilen(de=None):
         gruppen.setdefault(funktion, []).append(name)
     zeilen = []
     for funktion, namen in gruppen.items():
-        if de == "es" and funktion in ES.BESCHREIBUNG:
-            text = ES.BESCHREIBUNG[funktion]
+        if de in _FREMD and funktion in _FREMD[de].BESCHREIBUNG:
+            text = _FREMD[de].BESCHREIBUNG[funktion]
         else:
             text = BESCHREIBUNG.get(funktion, (funktion, funktion))[0 if de in (True, "de") else 1]
         namen = sorted(set(namen), key=lambda n: (len(n), n))
@@ -214,7 +217,7 @@ def abschnitte(de=None):
     i = 1 if de in (True, "de") else 2
 
     def text(t):
-        return ES.TASTEN.get(t[0], t[2]) if de == "es" else t[i]
+        return _FREMD[de].TASTEN.get(t[0], t[2]) if de in _FREMD else t[i]
     return [
         (tr("hilfe.tasten.tastatur"), [(_taste(t[0], de), text(t)) for t in TASTEN]),
         (tr("hilfe.tasten.maus"), [(_taste(t[0], de), text(t)) for t in MAUS]),

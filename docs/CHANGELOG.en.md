@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- New: **Shortcut help (F1) in French:** keys, mouse actions and all command descriptions now appear in French with the French interface (previously English).
 - New: **User guide in the program:** the new menu item **Help › User guide** opens the quick guide in a window of its own - in German, English, Spanish or French (choose in the window, it starts in the program's language; the program language stays unchanged). Chapters on the left, text on the right, a search field across all chapters (Enter = next hit). The guide is in the folder `docs` and is part of the installation package.
 - New (docs): **Spanish guide** `docs/USER_GUIDE.es.md` (complete translation).
 - Docs: **French guide brought up to date** (walls/roof/stairs/storeys, control cabinet with frame, mounting plate and busbar, DIN rail, storey per viewport, view when switching sheets, file names in the project, export as xlsx/ods/odt/csv, backup file, F11, interface size, Retina, cross-hair). In all languages: an unfinished sentence in the chapter "Import and export" was fixed, new section "Help and guide in the program".

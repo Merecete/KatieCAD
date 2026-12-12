@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Neu: **Tastenhilfe (F1) auf Französisch:** Tasten, Mausaktionen und alle Befehlsbeschreibungen erscheinen bei französischer Oberfläche auf Französisch (bisher Englisch).
 - Neu: **Anleitung im Programm:** Neuer Menüpunkt **Hilfe › Anleitung** öffnet die Kurzanleitung in einem eigenen Fenster – auf Deutsch, Englisch, Spanisch oder Französisch (Auswahl im Fenster, Start in der Programmsprache; die Programmsprache bleibt unverändert). Links die Kapitel, rechts der Text, Suchfeld über alle Kapitel (Enter = nächster Treffer). Die Anleitung liegt im Ordner `docs` und ist im Installationspaket enthalten.
 - Neu (Doku): **Spanische Anleitung** `docs/USER_GUIDE.es.md` (vollständige Übersetzung).
 - Doku: **Französische Anleitung auf den aktuellen Stand gebracht** (Wände/Dach/Treppen/Etagen, Schaltschrank mit Gestell, Montageplatte und Sammelschiene, Hutschiene, Etage je Viewport, Blattwechsel-Ansicht, Dateinamen im Projekt, Export als xlsx/ods/odt/csv, Sicherungsdatei, F11, Oberflächengröße, Retina, Fadenkreuz). In allen Sprachen: unvollständigen Satz im Kapitel „Import und Export“ korrigiert, neuer Abschnitt „Hilfe und Anleitung im Programm“.
