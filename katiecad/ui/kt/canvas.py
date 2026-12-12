@@ -765,9 +765,20 @@ class Canvas(T.BaseWidget):
         g.add(self._kt_g_items)
         g.add(PopMatrix())
         k.canvas.after.add(self._kt_g_vorne)
+        self._kt_gpu = None             # optional GPU layer (ui/gpu3d.py), drawn behind the items
+        self._kt_gpu_schluessel = None
 
     def _kt_kivy_flaeche(self):
         return T._ClipFlaeche(size_hint=(None, None))
+
+    def _kt_gpu_anbinden(self, gpu):
+        """Puts a GPU layer (gpu.gruppe()) between the background and the items: it is shown
+        behind everything drawn on this canvas."""
+        k = self._kt_k
+        k.canvas.insert(k.canvas.indexof(self._kt_g_inhalt), gpu.gruppe())
+        self._kt_gpu = gpu
+        self._kt_gpu_schluessel = None
+        self._kt_zeichnen_noetig = True
 
     def _kt_innen(self):
         b = T._int(self._kt_o.get("borderwidth", 0)) + T._int(self._kt_o.get("highlightthickness", 0))
@@ -800,6 +811,12 @@ class Canvas(T.BaseWidget):
             k.pos = (kx, ky)
             k.size = (self._kt_w, self._kt_h)
             self._kt_zeichnen_noetig = True
+        gpu = self._kt_gpu
+        if gpu is not None:
+            schl = (kx, ky, self._kt_w, self._kt_h)
+            if schl != self._kt_gpu_schluessel:
+                self._kt_gpu_schluessel = schl
+                gpu.platzieren(kx, ky, self._kt_w, self._kt_h)
         self._kt_trans.xy = (kx - self._kt_xorg + 0.5, ky + self._kt_h + self._kt_yorg - 0.5)
         self._kt_flush()
         if self._kt_zeichnen_noetig:

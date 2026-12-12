@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Performance (3D): **GPU-Darstellung:** Körperkanten und -flächen liegen einmal als Mesh auf der Grafikkarte (Kivy-`Mesh`/`Fbo`, ein Shader, Linien als geglättete Bildschirm-Quads); beim Drehen/Zoomen/Verschieben ändern sich nur Kamera-Uniforms (Testmodell: ~1 ms statt ~230 ms pro Bild, gemessen mit Software-OpenGL). **Verdeckte Kanten per Tiefenpuffer** der GPU, auch live beim Drehen. Auswahl (cyan), Boden-Raster/Punkte und Achsen laufen ebenfalls über die GPU; Hover, Fang, Maße, Vorschau, Würfel und Manipulator bleiben Canvas-Elemente. Bei jedem Fehler automatischer Fallback auf die klassische Darstellung; `KATIECAD_GPU3D=0` schaltet sie ab. Neu: `katiecad/ui/gpu3d.py`, Test `tests/test_gpu3d.py`.
 - Performance (3D): **Verdeckte Kanten (Hidden-Line) mit numpy berechnet:** Die Strahltests aller Stützpunkte einer Kante gegen alle Dreiecke laufen jetzt als Matrixrechnung statt in Python-Schleifen; das Ergebnis ist identisch (an den Blättern 006–008 Punkt für Punkt verglichen), die Berechnung etwa doppelt so schnell.
 - Diagnose: Mit der Umgebungsvariable `KATIECAD_PROFIL=1` schreibt die 3D-Ansicht pro Bild eine Zeile (Aufbauzeit, Zahl der Canvas-Objekte, Hidden-Line an/aus) in die Konsole – zur Suche nach Ruckeln.
 - Neu: **Ansicht beim Blattwechsel einstellbar:** In der Seitenleiste unter der Blattliste wählst du, ob beim Wechseln der Blätter der zuletzt gespeicherte Bereich, immer der Modellbereich oder immer der Layoutbereich angezeigt wird (bleibt gespeichert).

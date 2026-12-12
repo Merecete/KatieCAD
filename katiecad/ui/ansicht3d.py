@@ -30,9 +30,12 @@ from katiecad.model import szene3d as S
 from katiecad.model import schrank as SCHR
 from katiecad.model import montage as MON
 from katiecad.model import hutschiene as HUT
+import numpy as np
+from katiecad.ui import gpu3d as GPU
 from katiecad.ui.dialogs import _modal, _LayoutNameDialog
 
 # basic 2D tools of the toolbar -> their 3D counterparts (drawing on the work plane / 3D dimension)
+PROFIL_3D = bool(os.environ.get("KATIECAD_PROFIL"))     # timing line per frame (diagnosis)
 WERKZEUG_3D = {"linie": "linie", "polylinie": "poly", "kreis": "kreis", "rechteck": "rechteck",
                "bogen": "bogen", "ellipse": "ellipse", "spline": "spline",
                "bemassung": "bem", "text": "text", "kanal": "kanal", "kanalverb": "kanalverb",
@@ -791,6 +794,9 @@ class Ansicht3D(tk.Frame):
         self._verdeckt_dauer = None                # seconds of the last real hidden-line run
         self._verdeckt_dauer_grob = None           # same for the coarse run (while turning)
         self._ruhe_id = None                       # wheel zoom: draw fast until it stops
+        self._gpu = None                           # GPU layer (ui/gpu3d.py) or None = classic drawing
+        self._gpu_versucht = False
+        self._gpu_jetzt = False                    # the current drawing came from the GPU layer
         self.breite, self.hoehe = 900, 600
         self._drag = None
         self._platz = None
@@ -997,6 +1003,19 @@ class Ansicht3D(tk.Frame):
                                     font=(UI_SCHRIFT, 9), tags=tag)
 
     def zeichne(self, *_):
+        if not PROFIL_3D:
+            return self._zeichne_roh()
+        t0 = time.perf_counter()
+        try:
+            return self._zeichne_roh()
+        finally:                                    # KATIECAD_PROFIL=1: one line per frame on the console
+            dt = (time.perf_counter() - t0) * 1000
+            n = len(getattr(self.canvas, "_kt_items", ()))
+            print(f"[KatieCAD 3D] Aufbau {dt:6.1f} ms | Elemente {len(self.app.elemente)} | "
+                  f"Canvas-Objekte {n} | verdeckt {'an' if self._verdeckt_an() else 'aus'} | "
+                  f"Raster {'an' if self.raster_var.get() else 'aus'}", flush=True)
+
+    def _zeichne_roh(self):
         self._spaeter_id = None
         if self.app._ansicht3d is not self:
             # the 3D view of a tile that is not the active one: the program state is that of
@@ -1011,10 +1030,13 @@ class Ansicht3D(tk.Frame):
             c.configure(bg=self.app.bg_modell)
         except Exception:
             pass
-        if self.raster_var.get():
-            self._boden(*self._mitte())
-        else:
-            self._achsenkreuz()
+        gpu = self._gpu_holen()
+        self._gpu_jetzt = False
+        if gpu is None:
+            if self.raster_var.get():
+                self._boden(*self._mitte())
+            else:
+                self._achsenkreuz()
         elemente = self._sichtbare()
         for el in elemente:
             if S.hat_netze(el):
@@ -1034,9 +1056,20 @@ class Ansicht3D(tk.Frame):
             for (a, b, t) in self._messungen:
                 self._linie(a, b, FARBEN["gelb"], 1, (4, 3), "szene")
                 self._text3(G.v_mul(G.v_add(a, b), 0.5), t, FARBEN["gelb"])
-        paare, offen = S.koerper_netze_offen(elemente)
-        erg = self._verdeckt_ergebnis(paare, offen, self._verdeckt_grob()) if self._verdeckt_an() else None
-        self._verdeckt_aktuell = erg
+        if gpu is not None:
+            try:
+                self._gpu_bild(gpu, elemente)
+                self._gpu_jetzt = True
+            except Exception as ex:                    # anything odd: back to the classic drawing
+                self._gpu_abschalten(ex)
+                self.zeichne_spaeter()
+                return
+            paare, offen, erg = [], {}, None
+            self._verdeckt_aktuell = None
+        else:
+            paare, offen = S.koerper_netze_offen(elemente)
+            erg = self._verdeckt_ergebnis(paare, offen, self._verdeckt_grob()) if self._verdeckt_an() else None
+            self._verdeckt_aktuell = erg
         if erg is not None:
             fertig = set()
             for el, _nz in paare:
@@ -1058,6 +1091,117 @@ class Ansicht3D(tk.Frame):
             self._wuerfel_zeichnen()
         self._manip_zeichnen()
         self._hover_zeichnen()
+
+    # ---- GPU layer ---------------------------------------------------------
+    def _gpu_holen(self):
+        if self._gpu is None and not self._gpu_versucht:
+            self._gpu_versucht = True
+            self._gpu = GPU.GpuSzene.erstellen(self.canvas)
+        return self._gpu if (self._gpu is not None and self._gpu.aktiv) else None
+
+    def _gpu_abschalten(self, ex):
+        print(f"[KatieCAD] GPU-3D abgeschaltet ({type(ex).__name__}: {ex}) - klassische Darstellung")
+        g = self._gpu
+        if g is not None:
+            g.weg()
+        self._gpu = None
+        self._gpu_jetzt = False
+
+    def _gpu_bild(self, g, elemente):
+        """Brings the GPU layer up to date: body geometry only when it changed (never while the
+        view is being turned / zoomed - nothing can change then), floor when its grid changed,
+        the camera always."""
+        bg = GPU.hex_rgba(self.app.bg_modell, (0.07, 0.04, 0.12, 1.0))
+        g.hintergrund(bg)
+        verd = bool(self.verdeckt_var.get())
+        if not (self._navigiert() and g._geom is not None and g._geom[0] == verd):
+            self._gpu_koerper(g, elemente, verd, bg)
+        self._gpu_boden(g)
+        g.kamera(self.kamera, self.breite, self.hoehe, *self._mitte())
+
+    def _gpu_koerper(self, g, elemente, verd, bg):
+        paare, offen = S.koerper_netze_offen(elemente)
+        gewaehlt = set()
+        for el in self.app.auswahl:
+            gewaehlt.add(id(el))
+            if isinstance(el, XrefElement):
+                gewaehlt.update(id(k) for k in el.welt3d())
+        schl = [verd, tuple(bg)]
+        je_el = {}
+        for el, nz in paare:
+            if id(el) not in je_el:
+                sel = id(el) in gewaehlt or id(getattr(el, "xref_von", None)) in gewaehlt
+                je_el[id(el)] = (GPU.hex_rgba(FARBEN["cyan"]) if sel else GPU.hex_rgba(self._farbe(el)),
+                                 3.0 if sel else float(self._breite(el)))
+            f, br = je_el[id(el)]
+            schl.append((id(el), len(nz.punkte), len(nz.kanten), round(sum(c for p in nz.punkte for c in p), 2),
+                         offen.get(id(nz)), f, br))
+        schl = tuple(schl)
+        if g._geom == schl:
+            return
+        kanten, tris = [], ([] if verd else None)
+        lo = np.full(3, np.inf)
+        hi = np.full(3, -np.inf)
+        for el, nz in paare:
+            if not nz.punkte:
+                continue
+            pts = np.asarray(nz.punkte, dtype=np.float64)
+            lo = np.minimum(lo, pts.min(axis=0))
+            hi = np.maximum(hi, pts.max(axis=0))
+            f, br = je_el[id(el)]
+            if nz.kanten:
+                k = np.asarray(nz.kanten, dtype=np.intp)
+                kanten.append((pts[k[:, 0]], pts[k[:, 1]], f, br))
+            if verd:
+                d = nz.dreiecke(offen.get(id(nz)))
+                if d:
+                    tris.append(np.asarray(d, dtype=np.float64))
+        if np.isfinite(lo).all():
+            mitte, rad = (lo + hi) / 2.0, float(np.linalg.norm(hi - lo)) / 2.0 + 1.0
+            kugel = (tuple(mitte), rad)
+        else:
+            kugel = None
+        g.koerper_setzen(schl, kanten, tris, bg, kugel)
+
+    def _gpu_boden(self, g):
+        """Floor (grid or dots) and axes - rebuilt only when its grid or the axis length changed."""
+        k = self.kamera
+        raster = bool(self.raster_var.get())
+        L = 60.0 / k.skala
+        schl = ["boden", raster, round(L, 3)]
+        linien, punkte, kugel = [], None, (tuple(float(v) for v in k.ziel), L * 2.0)
+        if raster:
+            schritt = self._raster_mm()
+            radius = max(self.breite, self.hoehe) / k.skala / 2.0 * 1.3
+            while radius / schritt > 40:
+                schritt *= 2
+            gx, gy = k.ziel[0], k.ziel[1]
+            i0, i1 = int(math.floor((gx - radius) / schritt)), int(math.ceil((gx + radius) / schritt))
+            j0, j1 = int(math.floor((gy - radius) / schritt)), int(math.ceil((gy + radius) / schritt))
+            dot = self._punktiert()
+            schl += [dot, schritt, i0, i1, j0, j1]
+            kugel = ((gx, gy, 0.0), radius * 1.5 + L)
+        if g._boden == tuple(schl):
+            return
+        if raster:
+            if dot:
+                ii, jj = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1), indexing="ij")
+                p = np.stack([ii.ravel() * schritt, jj.ravel() * schritt, np.zeros(ii.size)], axis=1)
+                punkte = (p, GPU.hex_rgba("#5b4a8a"), 3.0)
+            else:
+                f = GPU.hex_rgba("#2a2140")
+                ii = np.arange(i0, i1 + 1) * schritt
+                a = np.stack([ii, np.full(len(ii), j0 * schritt), np.zeros(len(ii))], axis=1)
+                b = np.stack([ii, np.full(len(ii), j1 * schritt), np.zeros(len(ii))], axis=1)
+                linien.append((a, b, f, 1.0))
+                jj = np.arange(j0, j1 + 1) * schritt
+                a = np.stack([np.full(len(jj), i0 * schritt), jj, np.zeros(len(jj))], axis=1)
+                b = np.stack([np.full(len(jj), i1 * schritt), jj, np.zeros(len(jj))], axis=1)
+                linien.append((a, b, f, 1.0))
+        for name, a in S.ACHSEN.items():
+            linien.append((np.zeros((1, 3)), np.array([[a[0] * L, a[1] * L, a[2] * L]]),
+                           GPU.hex_rgba(ACHSEN_FARBE[name]), 2.0))
+        g.boden_setzen(tuple(schl), linien, punkte, kugel)
 
     # ---- hidden edges ----------------------------------------------------
     def _navigiert(self):
@@ -1187,6 +1331,8 @@ class Ansicht3D(tk.Frame):
             gewaehlt.extend(el.welt3d() if isinstance(el, XrefElement) else [el])
         for el in gewaehlt:
             if S.hat_netze(el):
+                if self._gpu_jetzt:                        # drawn by the GPU layer (cyan, thick)
+                    continue
                 erg = self._verdeckt_aktuell
                 if erg is not None and id(el) in erg:      # only the visible edges
                     for pl in erg[id(el)][0]:
