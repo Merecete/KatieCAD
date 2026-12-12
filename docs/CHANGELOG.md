@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Fix (Layout): **Objektfang in 3D-Ansichtsfenstern findet jetzt auch Punkte von XREF-3D-Inhalten** (z. B. Sockelkanten eingebundener Schränke) zum Bemaßen; beim PDF-Druck erscheinen die XREF-Körper ebenfalls in 3D-Ansichtsfenstern.
 - Fix: **XREF mit 3D-Inhalt:** Beim Platzieren (auch wenn die Datei im XREF-Fenster gewählt wurde) hängt die Referenz in der 3D-Ansicht als Vorschau an der Maus und wird dort per Klick abgesetzt (vorher ging das nur in der 2D-Ansicht, ohne Vorschau). In 2D erscheint der Fußabdruck des 3D-Inhalts als gestrichelter Rahmen, sodass die Referenz sichtbar/wählbar ist und Zoom Grenzen sie zeigt.
 - Neu (3D-Ansicht): **XREF auch im 3D-Modus einfügen:** Menü 3D › *Externe Referenz (XREF3D)…* bzw. Befehl `XREF3D`; Datei wählen, Einfügepunkt auf dem Boden anklicken (mit Objektfang).
 - Neu: **XREF mit 3D-Inhalt:** Eine Referenz zeigt jetzt auch die 3D-Körper der Quelldatei (z. B. Einzelschränke aus anderen Blättern des Projekts) in der 3D-Ansicht und in 3D-Ansichtsfenstern des Layouts – an der Stelle der Referenz, mit Drehung um Z und Maßstab. So lässt sich auf einem eigenen Blatt eine Gesamtansicht aus mehreren Schränken (oder eine Etage eines Gebäudes) zusammenstellen, ohne zu kopieren; Änderungen im Quellblatt erscheinen automatisch. Die Referenz wird in 3D als Ganzes angeklickt/ausgewählt (die Körper darin sind fangbar, aber schreibgeschützt), ausgeblendete Layer der Quelle bleiben aus. Das Dateifenster für XREF öffnet im Projektordner; Umbenennen/Umnummerieren von Blättern behält die Verweise.

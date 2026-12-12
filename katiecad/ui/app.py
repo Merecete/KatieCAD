@@ -3962,7 +3962,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if c is None:
             from katiecad.model import szene3d as S3
             c = S3.fang_kandidaten(S3.ohne_tueren(
-                [el for el in self.elemente
+                [el for el in self._elemente_mit_xref3d()
                  if not (self.layers.get(el.layer) and not self.layers[el.layer].sichtbar)],
                 bool(ohne_tueren)))
             cc[bool(ohne_tueren)] = c

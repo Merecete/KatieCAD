@@ -200,6 +200,8 @@ def _pdf_viewport_3d(seite, vp, elemente, layers, farbig, cxp, cyp):
         return not (l and not l.sichtbar) and not etage_ausgeblendet(vp_etage, el)
 
     kam = S.vp_kamera(vp, vp.zoom)
+    elemente = list(elemente) + [k for x in elemente if hasattr(x, "welt3d") and sichtbar(x)
+                                 for k in x.welt3d()]          # 3D content of references
     elemente = S.ohne_tueren(elemente, bool((vp.ansicht3d or {}).get("tueren_aus")))
     linien, texte = S.szene_segmente(elemente, kam, 0.0, 0.0, sichtbar,
                                    verdeckt=bool((vp.ansicht3d or {}).get("verdeckt")),
