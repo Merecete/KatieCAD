@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- New: **cables: attribute texts can be hidden:** in the cable dialog (placing and editing) every field (CAB, MAN, TYP) has a "show" check box like devices and terminals. The setting is saved and reused for the next cable. Test: `tests/test_kabel_attr.py`.
 - Performance (3D): **GPU rendering:** body edges and faces are uploaded once as a mesh to the graphics card (Kivy `Mesh`/`Fbo`, one shader, lines as anti-aliased screen-space quads); turning/zooming/panning only changes camera uniforms (test model: ~1 ms instead of ~230 ms per frame, measured with software OpenGL). **Hidden edges via the GPU depth buffer**, also live while turning. Selection (cyan), floor grid/dots and axes also go through the GPU; hover, snap, dimensions, preview, view cube and manipulator stay canvas items. Automatic fallback to the classic rendering on any error; `KATIECAD_GPU3D=0` turns it off. New: `katiecad/ui/gpu3d.py`, test `tests/test_gpu3d.py`.
 - Performance (3D): **hidden lines computed with numpy:** the ray tests of all sample points of an edge against all triangles now run as array maths instead of Python loops; the result is identical (compared point by point on sheets 006-008), the computation roughly twice as fast.
 - Diagnosis: with the environment variable `KATIECAD_PROFIL=1` the 3D view prints one line per frame (build time, number of canvas objects, hidden lines on/off) to the console - for tracking down stutter.

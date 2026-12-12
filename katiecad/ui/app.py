@@ -12177,14 +12177,16 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return
         dlg = FestMaskeDialog(self.root, tr("dlg.kabel.titel"), Kabel.FELDER,
                               self._kb_werte, hinweis=tr("dlg.kabel.hinweis"),
-                              einpolig=False)
+                              einpolig=False, ausgeblendet=getattr(self, "_kb_aus", set()))
         if dlg.result is None:
             return
         w = dict(dlg.result["werte"])
+        self._kb_aus = set(dlg.result.get("ausgeblendet", ()))
         self._snapshot()
         daten = self._layer_daten_fuer(E_CABLE)
         daten["staerke"] = None
         self._ziel_liste().append(Kabel(p1[0], p1[1], w, laenge=x - p1[0],
+                                        ausgeblendet=self._kb_aus,
                                         einpolig=bool(dlg.result.get("einpolig")),
                                         **daten))
         w["CAB"] = naechste_bezeichnung(w.get("CAB", ""))
@@ -12200,11 +12202,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                   for i, (k, n) in enumerate(kreuz)]
         dlg = FestMaskeDialog(self.root, tr("dlg.kabel.titel"), Kabel.FELDER,
                               el.werte, hinweis=tr("dlg.kabel.hinweis"),
-                              zusatz=zusatz, einpolig=el.einpolig)
+                              zusatz=zusatz, einpolig=el.einpolig, ausgeblendet=el.ausgeblendet)
         if dlg.result is None:
             return
         self._snapshot()
         el.setze_werte(dlg.result["werte"])
+        el.ausgeblendet = {t for t in dlg.result.get("ausgeblendet", el.ausgeblendet)
+                           if t in el.FELDER}
         el.einpolig = bool(dlg.result.get("einpolig"))
         neu = dict(el.adern)
         for (k, _t, _n) in zusatz:
@@ -12279,9 +12283,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             p1 = getattr(self, "_kabel_p1", None)
             if p1 is None:
                 ghost = Kabel(pt[0], pt[1], self._kb_werte, laenge=10.0,
+                              ausgeblendet=getattr(self, "_kb_aus", set()),
                               layer=self.aktiver_layer.get())
             else:
                 ghost = Kabel(p1[0], p1[1], self._kb_werte,
+                              ausgeblendet=getattr(self, "_kb_aus", set()),
                               laenge=max(1.0, pt[0] - p1[0]),
                               layer=self.aktiver_layer.get())
             kabel_kreuzungen(list(self.elemente) + [ghost])
