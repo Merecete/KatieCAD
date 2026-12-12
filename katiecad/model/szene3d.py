@@ -839,7 +839,11 @@ def flache_zuege(el):
         return [(bogen_punkte(el.cx, el.cy, el.r, el.start, el.ende, n), False)]
     if isinstance(el, ZUSAMMENGESETZT):
         out = []
+        rahmen = getattr(el, "_fp", None)            # XREF: the dashed footprint frame is for the 2D
+        rahmen = rahmen[1] if rahmen else None       # views only - in 3D the bodies are drawn
         for k in el.aufgeloest():
+            if rahmen is not None and k is rahmen:
+                continue
             out.extend(flache_zuege(k))
         return out
     return []

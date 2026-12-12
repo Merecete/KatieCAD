@@ -157,6 +157,8 @@ xb = x3.bbox()
 check(xb[0] <= b1[0] + 1e-6 and xb[2] >= b1[3] - 1e-6, "3D: bbox deckt den Schrank ab")
 fr = [e for e in x3.aufgeloest() if isinstance(e, Polylinie)]
 check(len(fr) == 1 and fr[0].geschlossen and abs(min(p[0] for p in fr[0].punkte) - b1[0]) < 1e-6, "2D: Rahmen als Fussabdruck des 3D-Inhalts")
+from katiecad.model import szene3d as _S3
+check(not any(sorted((round(q[0], 3), round(q[1], 3)) for q in z[0][:4]) == sorted((round(q[0], 3), round(q[1], 3)) for q in fr[0].punkte) for z in _S3.zuege3(x3)), "3D-Ansicht: Fussabdruck-Rahmen wird nicht als flache Linie gezeichnet")
 x3.winkel = 90; x3._c3 = None
 b2 = x3.welt3d()[0].bbox3()
 check(abs((b2[3] - b2[0]) - (b0[4] - b0[1])) < 1e-3, "3D: Drehung um Z")

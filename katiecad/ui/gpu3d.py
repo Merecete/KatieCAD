@@ -148,8 +148,8 @@ void main() {
 }
 """
 
-POLY_FAKTOR, POLY_EINHEITEN = 0.0, 3.0   # glPolygonOffset of the faces (hidden-line)
-BIAS = (0.05, 0.0)                     # extra push back of the faces: mm, pixels
+POLY_FAKTOR, POLY_EINHEITEN = 0.0, 1.0   # glPolygonOffset of the faces (hidden-line)
+BIAS = (0.05, 0.0)
 _FORMAT = [(b"v_a", 3, "float"), (b"v_b", 3, "float"), (b"v_k", 4, "float"), (b"v_c", 4, "float")]
 _FLOATS = 14
 
