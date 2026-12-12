@@ -469,4 +469,20 @@ check(_lade(_bad) is None, "3D-Element mit unendlicher Ebene wird übersprungen"
 check(_lade({"typ": [], "x": 1}) is None and _lade({"typ": {}}) is None, "unbrauchbarer Typ -> übersprungen, kein Absturz")
 _ad = {"typ": "attdef", "tag": "X", "x": {"a": 1}, "y": 0.0}
 check(_lade(_ad) is None, "beschädigte Attributdefinition wird übersprungen")
+# --- Sammelschiene nachträglich bearbeiten: Parameter aus der Gruppe ermitteln und identisch neu bauen ---
+for _kw in ({}, {"senkrecht": True}, {"flach": False, "anzahl": 2}, {"traeger": False, "pole": 1},
+            {"pole": 5, "abstand": 100.0, "traeger_tiefe": 25.5}):
+    _a = dict(breite=30.0, dicke=10.0, laenge=1000.0, x=503.171, y=3513.15, z=7.0)
+    _a.update(_kw)
+    _g = M.sammelschienen_bauen(**_a)
+    _r = M.sammelschiene_params(_g)
+    _g2 = M.sammelschiene_aus_params(*_r) if _r else None
+    check(_g2 is not None and _g2.name == _g.name and len(_g2.teile) == len(_g.teile)
+          and [t.bbox3() for t in _g2.teile] == [t.bbox3() for t in _g.teile],
+          f"Sammelschiene {_kw}: Parameter ermitteln + neu bauen ergibt dieselbe Geometrie")
+_r = M.sammelschiene_params(M.sammelschienen_bauen(30.0, 10.0, 1000.0))
+check(_r[0]["pole"] == 3 and _r[0]["abstand"] == 60.0 and _r[0]["laenge"] == 1000.0, "Sammelschiene: Werte werden richtig gelesen")
+_gx = M.sammelschienen_bauen(30.0, 10.0, 1000.0); _gx.name = "Meine Schienen"
+check(M.sammelschiene_params(_gx) is None, "Sammelschiene mit geändertem Namen: nicht bearbeitbar (None)")
+check(M.sammelschiene_params(M.montageplatte_bauen(500.0, 800.0)) is None, "Montageplatte ist keine Sammelschiene")
 print(f"test_montage: {ok} Pruefungen OK")

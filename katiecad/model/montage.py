@@ -6,6 +6,7 @@ block: BOTTOM, at the very BACK (mounting side), CENTRED across the width of the
 No brand names: sizes are the usual flat copper profiles (width x thickness) and the usual
 pole pitches of busbar systems (60, 100 and 185 mm) used for fuse switch disconnectors."""
 import math
+import re
 
 from katiecad.model.core import Gruppe3D, quader
 from katiecad.model.schrank import SCHRAENKE, PLATTE_DICKE, platte_bohren
@@ -116,3 +117,48 @@ def sammelschienen_bauen(breite, dicke, laenge, pole=3, abstand=60.0, senkrecht=
     name = (f"Sammelschiene {pro}{breite:g}x{dicke:g} {pole}-polig L={laenge:g}"
             + (" senkrecht" if senkrecht else ""))
     return Gruppe3D(teile, name=name, anker=(x, y, z))
+
+
+_NAME = re.compile(r"Sammelschiene (?:(\d+)x)?([\d.]+)x([\d.]+) (\d)-polig L=([\d.]+)( senkrecht)?$")
+
+
+def sammelschiene_params(g):
+    """Parameters of an existing busbar set (group built by sammelschienen_bauen) ->
+    (par, (x, y, z)) as the builder takes them, or None if g is not such a set.
+    Size / poles / length / direction come from the group name, the rest from the geometry."""
+    if not isinstance(g, Gruppe3D) or g.anker is None:
+        return None
+    m = _NAME.match(g.name or "")
+    if not m:
+        return None
+    anzahl = int(m.group(1) or 1)
+    breite, dicke, laenge = float(m.group(2)), float(m.group(3)), float(m.group(5))
+    pole, senkrecht = int(m.group(4)), bool(m.group(6))
+    stangen = {t.bez: t for t in g.teile if (getattr(t, "bez", "") or "").startswith("Sammelschiene ")}
+    l1, l2 = stangen.get("Sammelschiene L1"), stangen.get("Sammelschiene L2")
+    if l1 is None or (pole > 1 and l2 is None) or not 1 <= pole <= len(POLNAMEN):
+        return None
+    x, y, z = g.anker
+    b1 = l1.bbox3()
+    flach = abs((b1[4] - b1[1]) - dicke * anzahl) < 1e-6
+    ext_y = profil_ausdehnung(breite, dicke, anzahl, flach)[1]
+    abstand = 60.0
+    if pole > 1:
+        b2 = l2.bbox3()
+        abstand = (b2[0] - b1[0]) if senkrecht else (b1[5] - b2[5])
+        if abstand <= 0:
+            return None
+    traeger = [t for t in g.teile if getattr(t, "bez", "") == "Schienenträger"]
+    par = {"breite": breite, "dicke": dicke, "laenge": laenge, "pole": pole, "abstand": abstand,
+           "senkrecht": 1 if senkrecht else 0, "flach": 1 if flach else 0, "anzahl": anzahl,
+           "traeger": 1 if traeger else 0, "traeger_tiefe": max(0.0, y - b1[1] - ext_y)}
+    return par, (x, y, z)
+
+
+def sammelschiene_aus_params(par, pos):
+    """Rebuilds a busbar set from par / position (as returned by sammelschiene_params)."""
+    return sammelschienen_bauen(par["breite"], par["dicke"], par["laenge"], int(par.get("pole", 3)),
+                                par.get("abstand", 60.0), bool(par.get("senkrecht")),
+                                bool(par.get("flach", 1)), bool(par.get("traeger", 1)),
+                                pos[0], pos[1], pos[2], int(par.get("anzahl", 1)),
+                                par.get("traeger_tiefe", TRAEGER_TIEFE))

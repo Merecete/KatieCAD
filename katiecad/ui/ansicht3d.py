@@ -96,12 +96,14 @@ class _BlockDialog(tk.Toplevel):
     block; with 'place with click' it snaps onto a snap point and is then moved DOWN by the
     entered height ('ab'), so nobody has to know absolute 3D coordinates."""
     TITEL = ""
+    TITEL_BEARBEITEN = "d3.schiene.bearbeiten"
 
-    def __init__(self, parent, faktor, einheit, ort):
+    def __init__(self, parent, faktor, einheit, ort, werte=None):
         super().__init__(parent)
         self.result = None
+        self.werte = werte                  # (par, pos) of an existing block = edit mode (no click placement)
         self.f, self.einheit = faktor, einheit
-        self.title(tr(self.TITEL))
+        self.title(tr(self.TITEL if not werte else self.TITEL_BEARBEITEN))
         self.transient(parent)
         self.configure(bg=FARBEN["bg_mittel"])
         self.resizable(False, False)
@@ -155,10 +157,11 @@ class _BlockDialog(tk.Toplevel):
             ("x", self.ort[0] / self.f), ("y", self.ort[1] / self.f), ("z", 0.0))]
 
     def abschluss(self):
-        self.klick = tk.BooleanVar(value=True)
-        ttk.Checkbutton(self.rahmen, text=tr("d3.dlg.klick"), variable=self.klick,
-                        command=self._klick_geaendert
-                        ).grid(row=self.zeile, column=0, columnspan=2, sticky=tk.W, pady=6)
+        self.klick = tk.BooleanVar(value=not self.werte)
+        if not self.werte:
+            ttk.Checkbutton(self.rahmen, text=tr("d3.dlg.klick"), variable=self.klick,
+                            command=self._klick_geaendert
+                            ).grid(row=self.zeile, column=0, columnspan=2, sticky=tk.W, pady=6)
         bt = ttk.Frame(self.aussen)
         bt.grid(row=1, column=0, columnspan=2, pady=(10, 0))
         ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
@@ -230,8 +233,8 @@ class SammelschienenDialog(_BlockDialog):
     distance to the housing (support height) and insertion point."""
     TITEL = "d3.neu.sammelschiene"
 
-    def __init__(self, parent, faktor, einheit, ort):
-        super().__init__(parent, faktor, einheit, ort)
+    def __init__(self, parent, faktor, einheit, ort, werte=None):
+        super().__init__(parent, faktor, einheit, ort, werte)
         frei = tr("d3.schrank.frei")
         self._profile = [(p, 1) for p in MON.PROFILE] + [(p, 2) for p in MON.PROFILE]
         self._namen = [frei] + [MON.profil_name(p, n) + " mm" for p, n in self._profile]
@@ -260,7 +263,29 @@ class SammelschienenDialog(_BlockDialog):
         self.hinweis(tr("d3.einf.fest"))
         self.ort_felder()
         self.abschluss()
-        self._gewaehlt()
+        if werte:
+            self._vorbelegen(*werte)
+        else:
+            self._gewaehlt()
+
+    def _vorbelegen(self, par, pos):
+        """Edit mode: fill all fields with the values of the existing busbar set."""
+        self.auswahl.set(self._namen[0])
+        for k in ("breite", "dicke", "laenge", "abstand"):
+            self._setze(k, par[k])
+        self._setze("tiefe", par["traeger_tiefe"])
+        self.anzahl.set(self._anz[1 if par["anzahl"] > 1 else 0])
+        n = int(par["pole"])
+        self.polwahl.set(f"{n}  ({' '.join(MON.POLNAMEN[:n])})")
+        a = round(par["abstand"])
+        self.system.set(self._sys[1 + MON.POL_ABSTAENDE.index(a)]
+                        if a in MON.POL_ABSTAENDE and abs(par["abstand"] - a) < 1e-6 else self._sys[0])
+        self.lage.set(tr("d3.schiene.senkrecht" if par["senkrecht"] else "d3.schiene.waagerecht"))
+        self.profillage.set(tr("d3.schiene.flach" if par["flach"] else "d3.schiene.hochkant"))
+        self.vars["traeger"].set(bool(par["traeger"]))
+        for k, v in zip(("x", "y", "z"), pos):
+            self._setze(k, v)
+        self._klick_geaendert()
 
     def _gewaehlt(self):
         i = self._namen.index(self.auswahl.get())
@@ -2474,6 +2499,8 @@ class Ansicht3D(tk.Frame):
             return
         if SCHR.params_ermitteln(el) is not None:
             self.schrank_bearbeiten(el)
+        elif MON.sammelschiene_params(el) is not None:
+            self.schiene_bearbeiten(el)
         elif S.parameter(el):
             self.massdialog()
         else:
@@ -3243,6 +3270,34 @@ class Ansicht3D(tk.Frame):
         self.app.redraw()
         self.zeichne()
         self.info_var.set(tr("d3.msg.schrank_geaendert"))
+        return True
+
+    def schiene_bearbeiten(self, g):
+        """Change an existing busbar set (profile, bars per pole, length, poles, pitch, direction,
+        profile position, supports, position): same dialog as when inserting, preset with the current
+        values. -> True if changed."""
+        erg = MON.sammelschiene_params(g)
+        if erg is None:
+            self.info_var.set(tr("d3.msg.schiene_alt"))
+            return False
+        dlg = SammelschienenDialog(self.app.root, self.app._einh_faktor(), self.app.einheit.get(),
+                                   (0.0, 0.0), werte=erg)
+        self.app.root.wait_window(dlg)
+        if not dlg.result:
+            return False
+        par, pos, _k = dlg.result
+        neu = MON.sammelschiene_aus_params(par, pos)
+        for key in ("layer", "farbe", "linientyp", "eig_farbe", "staerke"):
+            if hasattr(g, key):
+                for t in [neu] + list(neu.teile):
+                    setattr(t, key, getattr(g, key))
+        self.app._snapshot()
+        i = self.app.elemente.index(g)
+        self.app.elemente[i] = neu
+        self.app.auswahl = [neu]
+        self.app.redraw()
+        self.zeichne()
+        self.info_var.set(tr("d3.msg.schiene_geaendert"))
         return True
 
     def _ctx_eigenschaften(self):
