@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- Fix (3D, GPU): **hidden edges exact at rest:** the GPU depth test can cut off edges or let them show through on faces seen at a grazing angle (plinths, floors, sheets). So KatieCAD now uses it only **while** turning / panning / zooming; as soon as the view rests the exact computation is used (test: 9 views parallel/perspective, resting picture pixel-identical to the classic rendering). In the GPU picture the faces are also pulled in by about one pixel so border edges do not hide themselves.
 - Fix (3D): **the XREF footprint frame showed up in the 3D view** as a flat, never-hidden line (e.g. the "hidden" plinth outline in the overview with several cabinets). The dashed frame is meant for the 2D view only and is no longer drawn in 3D (also not in 3D viewports/PDF).
 - Fix (3D, GPU): the face depth offset is now minimal (1 unit `glPolygonOffset`, 0.05 mm); stronger values let rear edges (inner edges of roof / door) show through.
 - Fix (3D, GPU rendering): **cabinet with "Hide hidden edges":** the depth offset of the faces was computed in pixels (several mm at low zoom), so the frame showed through door, roof and side panels. The offset is now a small fixed value (glPolygonOffset plus 0.05 mm). **Artefacts / edges showing through:** the depth buffer (only 16 bit) now covers only the range of the bodies (instead of bodies + a huge floor); the floor is drawn first without depth test (faces paint over it) and its depth is clamped - much higher depth precision, also for large XREF overview scenes.

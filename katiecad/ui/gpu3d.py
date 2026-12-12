@@ -54,6 +54,7 @@ varying vec4 f_c;
 varying float f_d;
 varying float f_hw;
 
+#define SCHRUMPF 1.3
 vec4 klemme(vec3 P, vec2 bias) {
     vec3 v = P - u_ref;
     float x = dot(v, u_r);
@@ -89,7 +90,21 @@ void main() {
     f_hw = 0.0;
     float kind = v_k.x;
     if (kind > 0.5 && kind < 1.5) {                    // face: depth only
-        gl_Position = klemme(v_a, u_bias);
+        vec4 fa = klemme(v_a, u_bias);
+        vec4 fc = klemme(v_b, u_bias);                 // v_b = centre of the triangle
+        // the face is pulled in by about a pixel (staying in its plane): lines along its border
+        // then never hide themselves, however steep the face is seen
+        if (u_p < 0.5 || (fa.w > u_nf.x && fc.w > u_nf.x)) {
+            vec2 sa = fa.xy / fa.w * 0.5 * u_vp;
+            vec2 sc = fc.xy / fc.w * 0.5 * u_vp;
+            float ln = length(sc - sa);
+            float t = (ln > 1e-4) ? min(1.0, SCHRUMPF / ln) : 0.0;
+            vec2 sp = mix(sa, sc, t);
+            float zp = mix(fa.z / fa.w, fc.z / fc.w, t);
+            gl_Position = vec4(sp * 2.0 / u_vp, zp, 1.0);
+        } else {
+            gl_Position = fa;
+        }
         return;
     }
     if (kind > 1.5) {                                  // dot: small square of v_k.w pixels
@@ -216,6 +231,7 @@ def dreiecke_vertices(tris, farbe):
     n = len(tris)
     v = np.zeros((n, 3, _FLOATS), dtype=np.float32)
     v[:, :, 0:3] = tris
+    v[:, :, 3:6] = tris.mean(axis=1)[:, None, :]          # centre: the shader pulls the face in
     v[:, :, 6] = 1.0
     v[:, :, 10:14] = np.asarray(farbe, dtype=np.float32).reshape(1, 1, 4)
     return v.reshape(-1, _FLOATS)
@@ -246,6 +262,7 @@ class GpuSzene:
         self._groesse = (0, 0)
         self._pos = (0, 0)
         self._rect = None
+        self._zeigen = True
         self._geom = None                 # key of the uploaded body geometry
         self._boden = None                # key of the uploaded floor
         self._kugeln = []                 # [(centre, radius)] of body geometry and floor
@@ -282,7 +299,7 @@ class GpuSzene:
         self._gruppe.clear()
         self._gruppe.add(self._fbo)
         self._gruppe.add(Color(1, 1, 1, 1))
-        self._rect = Rectangle(texture=self._fbo.texture, pos=self._pos, size=(w, h))
+        self._rect = Rectangle(texture=self._fbo.texture, pos=self._pos, size=(w, h) if self._zeigen else (0, 0))
         self._gruppe.add(self._rect)
         self._groesse = (w, h)
         self._szene_neu()
@@ -307,7 +324,16 @@ class GpuSzene:
                     self.kamera(*self._kam_args)
         if self._rect is not None:
             self._rect.pos = (kx, ky)
-            self._rect.size = (w, h)
+            self._rect.size = (w, h) if self._zeigen else (0, 0)
+
+    def sichtbar(self, ja):
+        """Shows / hides the picture (the scene stays; used when the exact drawing is shown)."""
+        self._zeigen = bool(ja)
+        if self._rect is not None:
+            w, h = self._groesse
+            self._rect.size = (w, h) if ja else (0, 0)
+        if not ja:
+            self._geom = None          # the model may change meanwhile: rebuilt when shown again
 
     def weg(self):
         """The view is closed."""

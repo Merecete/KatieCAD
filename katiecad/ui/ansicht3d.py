@@ -1031,6 +1031,13 @@ class Ansicht3D(tk.Frame):
         except Exception:
             pass
         gpu = self._gpu_holen()
+        if gpu is not None:
+            # hidden-line at rest: the exact computation (every edge tested at its centre line);
+            # the GPU depth buffer is used while turning / panning / zooming, where speed counts
+            gpu_ruhe = bool(self.verdeckt_var.get()) and not self._navigiert()
+            gpu.sichtbar(not gpu_ruhe)
+            if gpu_ruhe:
+                gpu = None
         self._gpu_jetzt = False
         if gpu is None:
             if self.raster_var.get():
