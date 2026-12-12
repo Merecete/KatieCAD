@@ -3258,6 +3258,14 @@ class Ansicht3D(tk.Frame):
         if not dlg.result:
             return False
         par, pos, _k = dlg.result
+        alt_par, alt_pos = erg
+        # what is already there stays where it is: a plinth is added DOWNWARDS (floor level moves down), a
+        # different depth keeps the REAR (mounting side, plate, built-in parts) and moves the front -
+        # unless the position itself was changed in the dialog
+        if abs(pos[2] - alt_pos[2]) < 0.01 and abs(par.get("sockel", 0.0) - alt_par["sockel"]) > 1e-9:
+            pos = (pos[0], pos[1], alt_pos[2] - (par.get("sockel", 0.0) - alt_par["sockel"]))
+        if abs(pos[1] - alt_pos[1]) < 0.01 and abs(par["tiefe"] - alt_par["tiefe"]) > 1e-9:
+            pos = (pos[0], alt_pos[1] - (par["tiefe"] - alt_par["tiefe"]), pos[2])
         neu = SCHR.schrank_aus_params(par, pos, alt=g)
         for key in ("layer", "farbe", "linientyp", "eig_farbe", "staerke"):
             for t in [neu] + list(neu.teile):

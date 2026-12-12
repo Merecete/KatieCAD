@@ -485,4 +485,20 @@ check(_r[0]["pole"] == 3 and _r[0]["abstand"] == 60.0 and _r[0]["laenge"] == 100
 _gx = M.sammelschienen_bauen(30.0, 10.0, 1000.0); _gx.name = "Meine Schienen"
 check(M.sammelschiene_params(_gx) is None, "Sammelschiene mit geändertem Namen: nicht bearbeitbar (None)")
 check(M.sammelschiene_params(M.montageplatte_bauen(500.0, 800.0)) is None, "Montageplatte ist keine Sammelschiene")
+# --- Schrank bearbeiten: Montageplatte bleibt an ihrem Platz (links / hinten / Innenboden) ---
+from katiecad.model import schrank as _SC
+_sg = _SC.schrank_bauen(600, 1800, 300, 100, 200, 0, (499, 1696), 0, True)
+_sp = lambda g: [x for x in g.teile if x.bez == "Montageplatte"][0].bbox3()
+_par, _pos = _SC.params_ermitteln(_sg)
+_p = dict(_par); _p["breite"] = 800
+check(_sp(_SC.schrank_aus_params(_p, _pos, alt=_sg)) == _sp(_sg), "Schrank breiter: Montageplatte bleibt an ihrem Platz")
+_p = dict(_par); _p["sockel"] = 100
+_g3 = _SC.schrank_aus_params(_p, (_pos[0], _pos[1], _pos[2] - 100), alt=_sg)
+check(_sp(_g3) == _sp(_sg), "Sockel nachträglich: Montageplatte bleibt, Sockel kommt nach unten")
+check(min(x.bbox3()[2] for x in _g3.teile) == -100 and [x for x in _g3.teile if x.bez == "Boden"][0].bbox3()[2] == _sg.teile[[t.bez for t in _sg.teile].index("Boden")].bbox3()[2],
+      "Sockel nachträglich: Boden bleibt, Unterkante 100 tiefer")
+_p = dict(_par); _p["tiefe"] = 400
+_g4 = _SC.schrank_aus_params(_p, (_pos[0], _pos[1] - 100, _pos[2]), alt=_sg)
+check(_sp(_g4) == _sp(_sg) and max(x.bbox3()[4] for x in _g4.teile) == max(x.bbox3()[4] for x in _sg.teile),
+      "Schrank tiefer (Vorderseite nach vorn): Platte und Rückseite bleiben")
 print(f"test_montage: {ok} Pruefungen OK")

@@ -223,10 +223,18 @@ def schrank_aus_params(par, pos, alt=None):
     if platte and alt is not None:
         ap = [t for t in alt.teile if getattr(t, "bez", "") == "Montageplatte"]
         np_ = [i for i, t in enumerate(neu.teile) if getattr(t, "bez", "") == "Montageplatte"]
-        if ap and np_ and ap[0].bbox3():
+        alt_erg = params_ermitteln(alt)
+        if ap and np_ and ap[0].bbox3() and alt_erg:
             a, b = ap[0].bbox3(), neu.teile[np_[0]].bbox3()
             if abs((a[3] - a[0]) - (b[3] - b[0])) < 1e-6 and abs((a[5] - a[2]) - (b[5] - b[2])) < 1e-6:
+                # the existing plate (with its bores and everything mounted on it) keeps its place relative
+                # to the cabinet's left edge, REAR face and floor of the interior - so it does not wander
+                # when the cabinet gets wider / deeper / a plinth is added
+                ap_par, ap_pos = alt_erg
+                dx = pos[0] - ap_pos[0]
+                dy = (pos[1] + par["tiefe"]) - (ap_pos[1] + ap_par["tiefe"])
+                dz = (pos[2] + par.get("sockel", 0.0)) - (ap_pos[2] + ap_par["sockel"])
                 keep = copy.deepcopy(ap[0])
-                keep.verschieben(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+                keep.verschieben(dx, dy, dz)
                 neu.teile[np_[0]] = keep
     return neu
