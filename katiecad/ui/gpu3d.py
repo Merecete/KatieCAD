@@ -49,18 +49,18 @@ uniform vec2 u_vp;       // size of the image in pixels
 uniform float u_s;       // pixels per mm (parallel) / skala * abstand (perspective)
 uniform float u_p;       // 1 = perspective
 uniform vec2 u_nf;       // near, far (view depth)
-uniform float u_bias;    // faces are pushed back by this many pixels
+uniform vec2 u_bias;     // faces are pushed back by x mm + y pixels (thin sheets next to a frame stay in front)
 varying vec4 f_c;
 varying float f_d;
 varying float f_hw;
 
-vec4 klemme(vec3 P, float bias) {
+vec4 klemme(vec3 P, vec2 bias) {
     vec3 v = P - u_ref;
     float x = dot(v, u_r);
     float y = dot(v, u_u);
     float z = dot(v, u_f);
     float pix = (u_p > 0.5) ? z / u_s : 1.0 / u_s;     // size of a pixel in mm at that depth
-    float zz = z + bias * pix;
+    float zz = z + bias.x + bias.y * pix;
     float n = u_nf.x;
     float f = u_nf.y;
     vec4 o;
@@ -93,13 +93,13 @@ void main() {
         return;
     }
     if (kind > 1.5) {                                  // dot: small square of v_k.w pixels
-        vec4 c = klemme(v_a, 0.0);
+        vec4 c = klemme(v_a, vec2(0.0));
         vec2 off = vec2(v_k.y, -v_k.z) * 0.5 * v_k.w;
         gl_Position = vec4(c.xy + off * 2.0 / u_vp * c.w, c.z, c.w);
         return;
     }
-    vec4 ca = klemme(v_a, 0.0);
-    vec4 cb = klemme(v_b, 0.0);
+    vec4 ca = klemme(v_a, vec2(0.0));
+    vec4 cb = klemme(v_b, vec2(0.0));
     if (u_p > 0.5) {                                   // clip at the near plane
         float wn = u_nf.x;
         if (ca.w < wn && cb.w < wn) {
@@ -463,7 +463,7 @@ class GpuSzene:
         fbo["u_s"] = float(k.skala * k.abstand) if persp else float(k.skala)
         fbo["u_p"] = 1.0 if persp else 0.0
         fbo["u_nf"] = (float(n), float(fern))
-        fbo["u_bias"] = 1.5
+        fbo["u_bias"] = (0.2, 0.1)
         fbo.ask_update()
 
 
