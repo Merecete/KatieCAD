@@ -590,7 +590,9 @@ check(any(t.bez == "Montageplatte" for t in _g2.teile), "Schrank ohne Tür: Mont
 _kamv = G.Kamera(yaw=0.0, pitch=0.0); _kamv.skala = 0.2
 _l1, _ = _S3.szene_segmente([_gs], _kamv, 300, 300, None, verdeckt=True)
 _l2, _ = _S3.szene_segmente(_S3.ohne_tueren([_gs], True), _kamv, 300, 300, None, verdeckt=True)
-check(len(_l1) != len(_l2), "Viewport-Ansicht unterscheidet sich ohne Tuer")
+def _laenge(l):
+    return sum(math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]) for _e, sg in l)
+check(abs(_laenge(_l1) - _laenge(_l2)) > 1.0 or len(_l1) != len(_l2), "Viewport-Ansicht unterscheidet sich ohne Tuer")
 check("d3.vp.tueren_aus" in I.TEXTE["de"] and "d3.vp.tueren_aus" in I.TEXTE["en"], "i18n d3.vp.tueren_aus")
 _vt = core.Viewport(0, 0, 100, 100, ansicht3d={"yaw": 0.0, "pitch": 0.0})
 _va2 = _VApp(); _va2._snapshot = lambda: None

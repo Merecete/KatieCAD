@@ -11,6 +11,7 @@ All angles in degrees, lengths in mm.
 """
 
 import math
+import numpy as np
 
 EPS = 1e-9
 
@@ -568,16 +569,34 @@ def _tris_vorbereiten(netze, kamera, cx, cy, offen=None):
     tris = []
     for nz in netze:
         tris.extend(nz.dreiecke((offen or {}).get(id(nz))))
+    if not tris:
+        return []
+    T = np.asarray(tris, dtype=float)                      # (n, 3, 3)
+    pts = T.reshape(-1, 3)
+    sx, sy, ok = _proj_np(kamera, pts, cx, cy)
+    sx, sy, ok = sx.reshape(-1, 3), sy.reshape(-1, 3), ok.reshape(-1, 3).all(axis=1)
+    x0, x1 = sx.min(axis=1), sx.max(axis=1)
+    y0, y1 = sy.min(axis=1), sy.max(axis=1)
     out = []
-    for t in tris:
-        pj = [kamera.proj(p, cx, cy) for p in t]
-        if any(p is None for p in pj):
-            out.append((t, None))
-        else:
-            xs = [p[0] for p in pj]
-            ys = [p[1] for p in pj]
-            out.append((t, (min(xs), min(ys), max(xs), max(ys))))
+    for n, t in enumerate(tris):
+        out.append((t, (float(x0[n]), float(y0[n]), float(x1[n]), float(y1[n]))
+                    if ok[n] else None))
     return out
+
+
+def _proj_np(kamera, P, cx, cy):
+    """Vectorised Kamera.proj for points P (m, 3) -> (sx, sy, ok): ok False = behind the camera."""
+    r, u, f = kamera.basis()
+    r, u, f = np.asarray(r, float), np.asarray(u, float), np.asarray(f, float)
+    if not kamera.perspektive:
+        v = P - np.asarray(kamera.ziel, float)
+        return (cx + kamera.skala * (v @ r), cy - kamera.skala * (v @ u),
+                np.ones(len(P), dtype=bool))
+    v = P - np.asarray(kamera.auge(), float)
+    z = v @ f
+    ok = z > kamera.abstand * 0.02
+    k = kamera.skala * kamera.abstand / np.where(ok, z, 1.0)
+    return cx + k * (v @ r), cy - k * (v @ u), ok
 
 
 RASTER_PX = 48.0
@@ -597,30 +616,49 @@ def _tri_raster(tris):
     return zellen, ohne
 
 
-def _clip_box(x1, y1, x2, y2, bb):
-    """Parameter range [ta, tb] of the segment (x1,y1)-(x2,y2) inside the box bb = (x0, y0, x1, y1), or (None, None)."""
-    ta, tb = 0.0, 1.0
-    for a, d, lo, hi in ((x1, x2 - x1, bb[0], bb[2]), (y1, y2 - y1, bb[1], bb[3])):
+def _clip_box_np(x1, y1, x2, y2, BB):
+    """Vectorised _clip_box for the boxes BB (k, 4): (ta, tb, valid)."""
+    k = len(BB)
+    ta, tb = np.zeros(k), np.ones(k)
+    gut = np.ones(k, dtype=bool)
+    for a, d, lo, hi in ((x1, x2 - x1, BB[:, 0], BB[:, 2]), (y1, y2 - y1, BB[:, 1], BB[:, 3])):
         if abs(d) < 1e-12:
-            if a < lo or a > hi:
-                return None, None
+            gut &= ~((a < lo) | (a > hi))
             continue
         t0, t1 = (lo - a) / d, (hi - a) / d
-        if t0 > t1:
-            t0, t1 = t1, t0
-        ta, tb = max(ta, t0), min(tb, t1)
-        if ta > tb:
-            return None, None
-    return ta, tb
+        ta = np.maximum(ta, np.minimum(t0, t1))
+        tb = np.minimum(tb, np.maximum(t0, t1))
+    return ta, tb, gut & (ta <= tb)
 
 
 def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None):
     """Visible / hidden parts of the edges of `netze` against the occluders `tris`.
-    -> (sichtbar, verdeckt): polylines [(sx, sy), ...] in pixels."""
+    -> (sichtbar, verdeckt): polylines [(sx, sy), ...] in pixels.
+    The ray tests of all samples of an edge against all candidate triangles run as numpy arrays."""
     if raster is None and len(tris) > 60:
         raster = _tri_raster(tris)
     r, u, f = kamera.basis()
     eye = kamera.auge()
+    F = np.asarray(f, float)
+    if tris:
+        T = np.asarray([t for t, _bb in tris], dtype=float)
+        TA = T[:, 0]
+        E1 = T[:, 1] - TA
+        E2 = T[:, 2] - TA
+        BB = np.array([bb if bb is not None else (np.nan,) * 4 for _t, bb in tris], dtype=float)
+        # per triangle: plane normal and the barycentric gradients, so a ray test is only dot
+        # products (matrix products for all samples x triangles at once)
+        NN = np.cross(E1, E2)
+        n2 = (NN * NN).sum(axis=1)
+        gut_t = n2 > 0.0
+        inv_n2 = 1.0 / np.where(gut_t, n2, 1.0)
+        G1 = np.cross(NN, E1) * inv_n2[:, None]          # v = (H - A) . G1
+        G2 = np.cross(E2, NN) * inv_n2[:, None]          # u = (H - A) . G2
+        NA = (NN * TA).sum(axis=1)
+        AG1 = (TA * G1).sum(axis=1)
+        AG2 = (TA * G2).sum(axis=1)
+        # one row per triangle: box | N | G1 | G2 | N.A, A.G1, A.G2 | usable  (one fancy index per edge)
+        PK = np.hstack([BB, NN, G1, G2, NA[:, None], AG1[:, None], AG2[:, None], gut_t[:, None]])
     sicht, verdeckt = [], []
     for nz in netze:
         for (i, j) in nz.kanten:
@@ -645,34 +683,64 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None)
                 for cxi in range(int(ex0 // RASTER_PX), int(ex1 // RASTER_PX) + 1):
                     for cyi in range(int(ey0 // RASTER_PX), int(ey1 // RASTER_PX) + 1):
                         nums.update(zellen.get((cxi, cyi), ()))
-                kand = [tris[k] for k in sorted(nums)]
-                kand = [(tri, bb) for tri, bb in kand
-                        if bb is None or not (bb[2] < ex0 or bb[0] > ex1 or bb[3] < ey0 or bb[1] > ey1)]
+                idx = np.fromiter(sorted(nums), dtype=np.intp, count=len(nums))
             else:
-                kand = [(tri, bb) for tri, bb in tris
-                        if bb is None or not (bb[2] < ex0 or bb[0] > ex1 or bb[3] < ey0 or bb[1] > ey1)]
+                idx = np.arange(len(tris))
+            pk = PK[idx]
+            b = pk[:, :4]
+            with np.errstate(invalid="ignore"):          # boxes of triangles behind the camera are NaN: kept
+                weg = (b[:, 2] < ex0) | (b[:, 0] > ex1) | (b[:, 3] < ey0) | (b[:, 1] > ey1)
+            if weg.any():
+                pk = pk[~weg]
+            kBB = pk[:, :4]
+            nk = len(pk)
+            kN, kG1, kG2 = pk[:, 4:7], pk[:, 7:10], pk[:, 10:13]
+            kNA, kAG1, kAG2, kgut = pk[:, 13], pk[:, 14], pk[:, 15], pk[:, 16] > 0.5
+            pa = np.asarray(p, float)
+            qp = np.asarray(q, float) - pa
+
+            def frei_viele(ts):
+                """Per parameter: 1 = visible, 0 = hidden, -1 = not computable."""
+                ts = np.asarray(ts, dtype=float)
+                if nk == 0:
+                    kette = [ts]
+                else:                                    # keep the m x k work arrays small
+                    teil = max(1, int(400000 // nk))
+                    kette = [ts[a:a + teil] for a in range(0, len(ts), teil)]
+                erg = []
+                for tt_ in kette:
+                    P = pa + qp * tt_[:, None]
+                    ax, ay, ok = _proj_np(kamera, P, cx, cy)
+                    if kamera.perspektive:
+                        O = np.broadcast_to(np.asarray(eye, float), P.shape)
+                    else:
+                        O = P - F * rad
+                    D = P - O
+                    ok = ok & (np.sqrt((D * D).sum(axis=1)) >= 1e-9)
+                    verd = np.zeros(len(P), dtype=bool)
+                    if nk:
+                        with np.errstate(invalid="ignore", divide="ignore"):
+                            # a triangle whose screen box does not contain the sample cannot cover it:
+                            # only these (sample, triangle) pairs get the ray test
+                            innen = ~((ax[:, None] < kBB[None, :, 0] - 1) | (ax[:, None] > kBB[None, :, 2] + 1)
+                                      | (ay[:, None] < kBB[None, :, 1] - 1) | (ay[:, None] > kBB[None, :, 3] + 1))
+                            si, ti = np.nonzero(innen)
+                            if len(si):
+                                Op, Dp = O[si], D[si]
+                                Np, G1p, G2p = kN[ti], kG1[ti], kG2[ti]
+                                dn = (Dp * Np).sum(axis=1)                       # N . D  (= -det)
+                                gueltig = (np.abs(dn) >= 1e-12) & kgut[ti]
+                                tt = (kNA[ti] - (Op * Np).sum(axis=1)) / np.where(gueltig, dn, 1.0)
+                                uu = (Op * G2p).sum(axis=1) + tt * (Dp * G2p).sum(axis=1) - kAG2[ti]
+                                vv = (Op * G1p).sum(axis=1) + tt * (Dp * G1p).sum(axis=1) - kAG1[ti]
+                                treffer = (gueltig & (uu >= -1e-9) & (uu <= 1 + 1e-9) & (vv >= -1e-9)
+                                           & (uu + vv <= 1 + 1e-9) & (tt > 1e-6) & (tt < 1.0 - 1e-4))
+                                verd[si[treffer]] = True
+                    erg.append(np.where(ok, np.where(verd, 0, 1), -1))
+                return np.concatenate(erg)
+
             def frei(t):
-                """True = visible, False = hidden, None = not computable at parameter t."""
-                pm = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t,
-                      p[2] + (q[2] - p[2]) * t)
-                a = kamera.proj(pm, cx, cy)
-                if a is None:
-                    return None
-                if kamera.perspektive:
-                    o = eye
-                else:
-                    o = v_sub(pm, v_mul(f, rad))
-                d = v_sub(pm, o)
-                if v_len(d) < 1e-9:
-                    return None
-                for tri, bb in kand:
-                    if bb is not None and (a[0] < bb[0] - 1 or a[0] > bb[2] + 1
-                                           or a[1] < bb[1] - 1 or a[1] > bb[3] + 1):
-                        continue
-                    tt = _strahl_dreieck(o, d, tri)
-                    if tt is not None and tt > 1e-6 and tt < 1.0 - 1e-4:
-                        return False
-                return True
+                return int(frei_viele([t])[0])
 
             # samples: slightly inside both ends plus the middle of n equal parts; the ends are sampled too,
             # so a piece shorter than half a sample distance that is hidden (e.g. where one duct butts
@@ -682,58 +750,57 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None)
             # extra samples where another body can cover the edge on the screen (union of the screen boxes
             # of the candidate triangles): a narrow body (e.g. a 50 mm duct) between two regular samples
             # would otherwise be overlooked. Outside these ranges nothing can hide the edge.
-            iv = []
-            for _tri, bb in kand:
-                if bb is None:
-                    continue
-                ta, tb = _clip_box(x1, y1, x2, y2, bb)
-                if ta is not None and tb - ta > 1e-6:
-                    iv.append((ta, tb))
-            if iv:
-                iv.sort()
-                uni = [list(iv[0])]
-                for ta, tb in iv[1:]:
-                    if ta <= uni[-1][1]:
-                        uni[-1][1] = max(uni[-1][1], tb)
-                    else:
-                        uni.append([ta, tb])
-                gesamt = sum(tb - ta for ta, tb in uni) * laenge
-                schritt = max(5.0, gesamt / 160.0)           # at most ~160 extra samples per edge
-                extra = []
-                for ta, tb in uni:
-                    m = int((tb - ta) * laenge / schritt) + 1
-                    extra.extend(ta + (tb - ta) * (j + 0.5) / m for j in range(m))
-                extra = [t for t in extra if e_ < t < 1.0 - e_]
-                ts = sorted(set(ts + extra))
-            zust = [frei(t) for t in ts]
-            grenzen = [0.0]
-            for k in range(1, len(ts)):              # refine the switch between two samples
+            mit_box = ~np.isnan(kBB[:, 0])
+            if mit_box.any():
+                ta, tb, gut = _clip_box_np(x1, y1, x2, y2, kBB[mit_box])
+                gut &= (tb - ta) > 1e-6
+                ta, tb = ta[gut], tb[gut]
+                if len(ta):
+                    o_ = np.argsort(ta, kind="stable")
+                    ta, tb = ta[o_], tb[o_]
+                    hoch = np.maximum.accumulate(tb)                  # union of the ranges
+                    anfang = np.concatenate(([True], ta[1:] > hoch[:-1]))
+                    ende = np.concatenate((anfang[1:], [True]))
+                    ua, ub = ta[anfang], hoch[ende]
+                    gesamt = float((ub - ua).sum()) * laenge
+                    schritt = max(5.0, gesamt / 160.0)           # at most ~160 extra samples per edge
+                    m = ((ub - ua) * laenge / schritt).astype(int) + 1
+                    start = np.repeat(ua, m)
+                    breit = np.repeat(ub - ua, m)
+                    mm = np.repeat(m, m)
+                    j = np.arange(len(mm)) - np.repeat(np.cumsum(m) - m, m)
+                    extra = start + breit * (j + 0.5) / mm
+                    extra = extra[(extra > e_) & (extra < 1.0 - e_)]
+                    ts = sorted(set(ts + extra.tolist()))
+            tsa = np.asarray(ts, dtype=float)
+            zust = frei_viele(tsa)
+            grenzen = np.concatenate(([0.0], (tsa[1:] + tsa[:-1]) / 2, [1.0]))
+            # refine the switch between two samples (bisection) where visible meets hidden
+            for k in (np.nonzero((zust[1:] != zust[:-1]) & (zust[1:] >= 0) & (zust[:-1] >= 0))[0] + 1).tolist():
                 lo, hi = ts[k - 1], ts[k]
-                zl, zh = zust[k - 1], zust[k]
-                if zl is not None and zh is not None and zl != zh:
-                    for _ in range(8):
-                        mi = (lo + hi) / 2
-                        zm = frei(mi)
-                        if zm is None:
-                            break
-                        if zm == zl:
-                            lo = mi
-                        else:
-                            hi = mi
-                    grenzen.append((lo + hi) / 2)
-                else:
-                    grenzen.append((lo + hi) / 2)
-            grenzen.append(1.0)
-            teile = []
-            for k in range(len(ts)):
-                if zust[k] is None:
-                    continue
-                t0, t1 = grenzen[k], grenzen[k + 1]
-                s0 = (x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0)
-                s1 = (x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1)
-                teile.append((zust[k], s0, s1))
-            _sammeln(teile, True, sicht)
-            _sammeln(teile, False, verdeckt)
+                zl = int(zust[k - 1])
+                for _ in range(8):
+                    mi = (lo + hi) / 2
+                    zm = frei(mi)
+                    if zm < 0:
+                        break
+                    if zm == zl:
+                        lo = mi
+                    else:
+                        hi = mi
+                grenzen[k] = (lo + hi) / 2
+            # runs of equal state -> one straight piece each (not computable samples are skipped)
+            gut = np.nonzero(zust >= 0)[0]
+            if len(gut):
+                zg = zust[gut]
+                wechsel = np.nonzero(zg[1:] != zg[:-1])[0] + 1
+                anf = np.concatenate(([0], wechsel))
+                end = np.concatenate((wechsel, [len(gut)])) - 1
+                for a_, e2 in zip(anf.tolist(), end.tolist()):
+                    t0, t1 = grenzen[gut[a_]], grenzen[gut[e2] + 1]
+                    stuck = [(x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0),
+                             (x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1)]
+                    (sicht if zg[a_] == 1 else verdeckt).append(stuck)
     return sicht, verdeckt
 
 
@@ -769,21 +836,6 @@ def sichtbare_linien_je(gruppen, kamera, cx, cy, proben=10, min_px=14.0, offen=N
         a, b = out.get(key, ([], []))
         out[key] = (a + s, b + v)
     return out
-
-
-def _sammeln(teile, gewollt, ziel):
-    zug = []
-    for ok, s0, s1 in teile:
-        if ok == gewollt:
-            if not zug:
-                zug = [s0, s1]
-            else:
-                zug.append(s1)
-        elif zug:
-            ziel.append(zug)
-            zug = []
-    if zug:
-        ziel.append(zug)
 
 
 # --------------------------------------------------------------------------

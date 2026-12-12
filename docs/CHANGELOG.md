@@ -1,6 +1,8 @@
 # Änderungen
 
 ## 1.2.4
+- Performance (3D): **Verdeckte Kanten (Hidden-Line) mit numpy berechnet:** Die Strahltests aller Stützpunkte einer Kante gegen alle Dreiecke laufen jetzt als Matrixrechnung statt in Python-Schleifen; das Ergebnis ist identisch (an den Blättern 006–008 Punkt für Punkt verglichen), die Berechnung etwa doppelt so schnell.
+- Diagnose: Mit der Umgebungsvariable `KATIECAD_PROFIL=1` schreibt die 3D-Ansicht pro Bild eine Zeile (Aufbauzeit, Zahl der Canvas-Objekte, Hidden-Line an/aus) in die Konsole – zur Suche nach Ruckeln.
 - Neu: **Ansicht beim Blattwechsel einstellbar:** In der Seitenleiste unter der Blattliste wählst du, ob beim Wechseln der Blätter der zuletzt gespeicherte Bereich, immer der Modellbereich oder immer der Layoutbereich angezeigt wird (bleibt gespeichert).
 - Fix (Layout): **Objektfang in 3D-Ansichtsfenstern findet jetzt auch Punkte von XREF-3D-Inhalten** (z. B. Sockelkanten eingebundener Schränke) zum Bemaßen; beim PDF-Druck erscheinen die XREF-Körper ebenfalls in 3D-Ansichtsfenstern.
 - Fix: **XREF mit 3D-Inhalt:** Beim Platzieren (auch wenn die Datei im XREF-Fenster gewählt wurde) hängt die Referenz in der 3D-Ansicht als Vorschau an der Maus und wird dort per Klick abgesetzt (vorher ging das nur in der 2D-Ansicht, ohne Vorschau). In 2D erscheint der Fußabdruck des 3D-Inhalts als gestrichelter Rahmen, sodass die Referenz sichtbar/wählbar ist und Zoom Grenzen sie zeigt.

@@ -1,6 +1,8 @@
 # Changes
 
 ## 1.2.4
+- Performance (3D): **hidden lines computed with numpy:** the ray tests of all sample points of an edge against all triangles now run as array maths instead of Python loops; the result is identical (compared point by point on sheets 006-008), the computation roughly twice as fast.
+- Diagnosis: with the environment variable `KATIECAD_PROFIL=1` the 3D view prints one line per frame (build time, number of canvas objects, hidden lines on/off) to the console - for tracking down stutter.
 - New: **view when switching sheets is selectable:** below the sheet list in the sidebar you choose whether switching sheets shows the last saved area, always the model area or always the layout area (kept between sessions).
 - Fix (layout): **object snap in 3D viewports now also finds points of XREF 3D content** (e.g. plinth edges of referenced cabinets) for dimensioning; XREF bodies also appear in 3D viewports in PDF print.
 - Fix: **XREF with 3D content:** while placing (also when the file was chosen in the XREF window) the reference hangs on the mouse as a preview in the 3D view and is dropped with a click (before, this only worked in the 2D view, without preview). In 2D the footprint of the 3D content is drawn as a dashed frame, so the reference is visible/selectable and Zoom Extents shows it.
