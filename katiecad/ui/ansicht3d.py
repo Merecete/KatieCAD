@@ -21,7 +21,7 @@ from tkinter import ttk
 from katiecad.ui import meldung as messagebox
 
 from katiecad.common.i18n import tr
-from katiecad.model.core import (FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
+from katiecad.model.core import (XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
                                  quader, zylinder, kegel, pyramide, kugel)
 VERDECKT_SCHNELL_S = 0.25      # hidden-line run faster than this (seconds): full quality while navigating
 VERDECKT_GROB_S = 1.5          # coarse run slower than this: wireframe while navigating (very big models)
@@ -871,7 +871,7 @@ class Ansicht3D(tk.Frame):
         self.zeichne_spaeter()
 
     def einpassen(self, *_):
-        pts = S.szene_punkte(self.app.elemente)
+        pts = S.szene_punkte(self._sichtbare())
         if not pts:
             self.kamera.ziel = (0.0, 0.0, 0.0)
             self.kamera.skala = 2.0
@@ -1015,7 +1015,7 @@ class Ansicht3D(tk.Frame):
             self._boden(*self._mitte())
         else:
             self._achsenkreuz()
-        elemente = [e for e in self.app.elemente if self._sichtbar(e)]
+        elemente = self._sichtbare()
         for el in elemente:
             if S.hat_netze(el):
                 continue
@@ -1182,7 +1182,10 @@ class Ansicht3D(tk.Frame):
 
     def _auswahl_zeichnen(self):
         farbe = FARBEN["cyan"]
-        for el in self.app.auswahl:
+        gewaehlt = []
+        for el in self.app.auswahl:                  # a selected reference: all its 3D copies
+            gewaehlt.extend(el.welt3d() if isinstance(el, XrefElement) else [el])
+        for el in gewaehlt:
             if S.hat_netze(el):
                 erg = self._verdeckt_aktuell
                 if erg is not None and id(el) in erg:      # only the visible edges
@@ -1422,7 +1425,38 @@ class Ansicht3D(tk.Frame):
         return None
 
     def _sichtbare(self):
+        """Everything that is drawn / snapped: the elements plus the 3D content of visible references."""
+        return self._eigene_sichtbar() + self._xref_kopien()
+
+    def _eigene_sichtbar(self):
         return [x for x in self.app.elemente if self._sichtbar(x)]
+
+    def _xref_kopien(self):
+        aus = []
+        for x in self.app.elemente:
+            if isinstance(x, XrefElement) and self._sichtbar(x):
+                aus.extend(x.welt3d())
+        return aus
+
+    def _waehlbar(self):
+        """What can be clicked / framed: the elements and the (read-only) copies of references."""
+        return self._sichtbare()
+
+    def _echt_oder_none(self, el):
+        return None if el is None else self._echt(el)
+
+    @staticmethod
+    def _echt(el):
+        """A copy from a reference stands for the reference element itself."""
+        return getattr(el, "xref_von", None) or el
+
+    def _echte(self, liste):
+        aus = []
+        for el in liste:
+            el = self._echt(el)
+            if el not in aus:
+                aus.append(el)
+        return aus
 
     def _flaeche_unter(self, e):
         """Face of a body under the mouse -> (ebene, pts) or None."""
@@ -1774,7 +1808,7 @@ class Ansicht3D(tk.Frame):
         auswahl = [x for x in self.app.auswahl if S.ist_raum(x)]
         if not auswahl:
             return mm, []
-        rest = [x for x in self._sichtbare() if x not in self.app.auswahl]
+        rest = [x for x in self._sichtbare() if self._echt(x) not in self.app.auswahl]
         eigene = [(c, "end") for c in self._ecken_von([x for x in auswahl if S.ist_3d(x)])]
         andere = S.fang_kandidaten(rest)
         tol = 12.0 / max(self.kamera.skala, 1e-6)
@@ -1840,7 +1874,7 @@ class Ansicht3D(tk.Frame):
             self._bau_klick(e)
             return
         if m == "flaeche":
-            r = S.flaeche_pick([x for x in self.app.elemente if self._sichtbar(x)], self.kamera,
+            r = S.flaeche_pick(self._sichtbare(), self.kamera,
                                *self._mitte(), e.x, e.y)
             if r is None:
                 self.info_var.set(tr("d3.msg.keine_flaeche"))
@@ -2456,8 +2490,8 @@ class Ansicht3D(tk.Frame):
                           "mm": 0.0, "bewegt": False}
             self._achse = achse
             return
-        el = S.pick([x for x in self.app.elemente if self._sichtbar(x)], self.kamera,
-                    *self._mitte(), e.x, e.y)
+        el = self._echt_oder_none(S.pick(self._waehlbar(), self.kamera,
+                    *self._mitte(), e.x, e.y))
         if el is None:
             # empty space: drag = selection window (like 2D), plain click = deselect
             self._drag = {"art": "rahmen", "x": e.x, "y": e.y, "bewegt": False,
@@ -2489,8 +2523,8 @@ class Ansicht3D(tk.Frame):
             # on_klick: in drawing modes it must still count as an ordinary click.
             self.on_klick(e)
             return
-        el = S.pick([x for x in self.app.elemente if self._sichtbar(x)], self.kamera,
-                    *self._mitte(), e.x, e.y)
+        el = self._echt_oder_none(S.pick(self._waehlbar(), self.kamera,
+                    *self._mitte(), e.x, e.y))
         if el is None:
             return
         self.app.auswahl = [el]
@@ -2567,7 +2601,7 @@ class Ansicht3D(tk.Frame):
         c.create_rectangle(d["x"], d["y"], e.x, e.y, outline=farbe, width=2, dash=(5, 3),
                            tags="rahmen")
         r = (min(d["x"], e.x), min(d["y"], e.y), max(d["x"], e.x), max(d["y"], e.y))
-        for el in S.auswahl_im_rahmen([x for x in self.app.elemente if self._sichtbar(x)],
+        for el in S.auswahl_im_rahmen(self._waehlbar(),
                                       self.kamera, *self._mitte(), r, kreuz):
             for nz in S.netze_von(el):
                 for (i, j) in nz.kanten:
@@ -2587,8 +2621,8 @@ class Ansicht3D(tk.Frame):
                     self.app.auswahl = []
             else:
                 r = (min(d["x"], e.x), min(d["y"], e.y), max(d["x"], e.x), max(d["y"], e.y))
-                treffer = S.auswahl_im_rahmen([x for x in self.app.elemente if self._sichtbar(x)],
-                                              self.kamera, *self._mitte(), r, e.x < d["x"])
+                treffer = self._echte(S.auswahl_im_rahmen(self._waehlbar(),
+                                              self.kamera, *self._mitte(), r, e.x < d["x"]))
                 neu = list(self.app.auswahl) if d["add"] else []
                 for t in treffer:
                     if t not in neu:
@@ -3210,8 +3244,8 @@ class Ansicht3D(tk.Frame):
     # context menu
     # ------------------------------------------------------------------
     def kontextmenue(self, e):
-        el = S.pick([x for x in self.app.elemente if self._sichtbar(x)], self.kamera,
-                    *self._mitte(), e.x, e.y)
+        el = self._echt_oder_none(S.pick(self._waehlbar(), self.kamera,
+                    *self._mitte(), e.x, e.y))
         if el is not None and el not in self.app.auswahl:
             self.app.auswahl = [el]
             self.app.redraw()

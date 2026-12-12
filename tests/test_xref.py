@@ -134,4 +134,46 @@ netz = XrefElement(0, 0, "\\\\server\\share\\a.cadjson")
 check(netz.aufgeloest() == [] and netz.fehler == "blockiert", "Netzwerkpfad wird nicht geoeffnet")
 netz2 = XrefElement(0, 0, "a.cadjson", pfad_abs="//server/share/a.cadjson")
 check(netz2.aufgeloest() == [] and netz2.fehler == "blockiert", "Netzwerkpfad als Ersatzpfad")
+
+# ---- 3D content (e.g. cabinets of other sheets of the project) ---------------------------
+from katiecad.model import schrank as SCHR
+from katiecad.model.core import Koerper3D
+C.XREF_LADER = a._xref_datei_laden
+C.xref_cache_leeren()
+sch = SCHR.schrank_bauen(600, 2000, 400, x=0, y=0, z=0)
+sch.layer = "0"
+verb = Koerper3D(profil=[(0, 0), (10, 0), (10, 10), (0, 10)], hoehe=5, layer="Hilfe")
+s3 = os.path.join(tmp, "001_Schrank.cadjson")
+json.dump({"layers": layers, "elemente": [sch.to_dict(), verb.to_dict(), Linie(0, 0, 10, 0).to_dict()]},
+          open(s3, "w"))
+x3 = XrefElement(1000, 500, "001_Schrank.cadjson")
+w = x3.welt3d()
+check(len(w) == 1 and w[0].xref_von is x3, "3D: nur der sichtbare Layer, Kopie verweist auf die Referenz")
+b0 = sch.bbox3(); b1 = w[0].bbox3()
+check(abs(b1[0] - (b0[0] + 1000)) < 1e-6 and abs(b1[1] - (b0[1] + 500)) < 1e-6 and abs(b1[2] - b0[2]) < 1e-6, "3D: um den Einfuegepunkt verschoben")
+check(x3.welt3d() is w, "3D: Kopien werden zwischengespeichert")
+check(sch.bbox3()[0] == b0[0], "3D: Original unveraendert")
+xb = x3.bbox()
+check(xb[0] <= b1[0] + 1e-6 and xb[2] >= b1[3] - 1e-6, "3D: bbox deckt den Schrank ab")
+x3.winkel = 90; x3._c3 = None
+b2 = x3.welt3d()[0].bbox3()
+check(abs((b2[3] - b2[0]) - (b0[4] - b0[1])) < 1e-3, "3D: Drehung um Z")
+x3.winkel = 0; x3.skalierung = 2.0; x3._c3 = None
+b3 = x3.welt3d()[0].bbox3()
+check(abs((b3[3] - b3[0]) - 2 * (b0[3] - b0[0])) < 1e-3 and abs(b3[5] - 2 * b0[5]) < 1e-3, "3D: Massstab")
+x3.skalierung = 1.0; x3._c3 = None
+x3.sichtbar = False
+check(x3.welt3d() == [], "3D: ausgeschaltet -> nichts")
+x3.sichtbar = True
+# renamed file: the reference follows through the path that is rewritten
+neu_pfad = os.path.join(tmp, "002_Schrank.cadjson")
+os.replace(s3, neu_pfad)
+check(x3.welt3d() == [] and x3.fehler == "fehlt", "3D: Datei weg -> leer, Fehler 'fehlt'")
+x3.pfad = "002_Schrank.cadjson"; x3._geladen_mtime = None; x3._c3 = None
+check(len(x3.welt3d()) == 1 and x3.fehler == "", "3D: neuer Pfad wird wieder geladen")
+# nested: a reference to a sheet that itself references the cabinet sheet
+json.dump({"elemente": [x3.to_dict()]}, open(os.path.join(tmp, "003_Gesamt.cadjson"), "w"))
+xg = XrefElement(100, 0, "003_Gesamt.cadjson")
+wg = xg.welt3d()
+check(len(wg) == 1 and wg[0].xref_von is xg and abs(wg[0].bbox3()[0] - (b0[0] + 1100)) < 1e-6, "3D: verschachtelt")
 print(f"test_xref - OK ({ok} Pruefungen)")

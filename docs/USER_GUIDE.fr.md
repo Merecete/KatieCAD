@@ -295,6 +295,7 @@ la fenêtre avec toutes les références du dessin.
   ne peut pas se référencer lui-même ; les références à l'intérieur de références sont lues jusqu'à
   cinq niveaux.
 - Les références existent dans la zone du modèle ; dans une présentation, elles apparaissent dans les fenêtres de vue.
+- **Contenu 3D et feuilles du projet :** si le fichier source contient des corps 3D (p. ex. une armoire), ils apparaissent dans la vue 3D et dans les fenêtres 3D de la présentation à l'endroit de la référence (point d'insertion, rotation autour de Z et échelle s'appliquent). Plusieurs armoires individuelles peuvent ainsi être réunies sur une feuille sans être copiées. En vue 3D, la référence se sélectionne en entier ; ses corps sont accrochables mais ne se modifient que dans la feuille source. Si vous renommez ou renumérotez des feuilles du projet, les références suivent automatiquement.
   Elles ne participent pas à l'évaluation électrique (liste des appareils, renvois) et apparaissent dans le DXF/DWG
   et le PDF comme géométrie simple.
 

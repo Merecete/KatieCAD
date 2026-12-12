@@ -4018,7 +4018,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             if vp.ansicht3d.get("verdeckt"):               # only points on visible edges
                 cache = self.__dict__.setdefault("_vp_verdeckt_cache", {}).setdefault(id(vp), [])
                 lin, _t = S3.szene_segmente(
-                    S3.ohne_tueren(self.elemente, bool(vp.ansicht3d.get("tueren_aus"))),
+                    S3.ohne_tueren(self._elemente_mit_xref3d(), bool(vp.ansicht3d.get("tueren_aus"))),
                     kam, vcx, vcy,
                     lambda el: not (self.layers.get(el.layer) and not self.layers[el.layer].sichtbar),
                     verdeckt=True, cache=cache)
@@ -4278,9 +4278,24 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 elems = list(erg.elemente)
             else:
                 raise ValueError(ext)
+            core.XREF_3D[os.path.normpath(pfad)] = self._xref_3d_sammeln(elems, layers)
             return self._xref_backen(elems, layers)
         finally:
             core.XREF_BASIS_STACK.pop()
+
+    def _xref_3d_sammeln(self, elems, layers):
+        """3D content of a referenced file (bodies, groups, sketches, 3D dimensions / texts of
+        visible layers, plus the 3D content of nested references) in the coordinates of that file."""
+        aus = []
+        for el in elems:
+            l = layers.get(el.layer)
+            if l is not None and not l.sichtbar:
+                continue
+            if isinstance(el, (Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D)):
+                aus.append(el)
+            elif isinstance(el, core.XrefElement):
+                aus.extend(el.welt3d())
+        return aus
 
     def _xref_backen(self, elems, layers):
         wand_verknuepfen(elems)                       # door gaps in the walls
@@ -4368,8 +4383,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self.status.set(tr("msg.xref.layout"))
             return
         if not pfad:
+            start = self.projekt.ordner if self.projekt is not None else None
             pfad = filedialog.askopenfilename(
                 parent=self.root,
+                **({"initialdir": start} if start and os.path.isdir(start) else {}),
                 filetypes=[(tr("dlg.xref.dateityp"), "*.cadjson *.dxf *.dwg"),
                            ("KatieCAD", "*.cadjson"), ("DXF / DWG", "*.dxf *.dwg"),
                            (tr("txt.0198"), "*.*")])
@@ -6874,7 +6891,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if verdeckt and getattr(self, "_vp_bewegt", False):
             verdeckt = False                  # fast wireframe while the view is being moved
         cache = self.__dict__.setdefault("_vp_verdeckt_cache", {}).setdefault(id(vp), [])
-        elemente = S3.ohne_tueren(self.elemente, bool((vp.ansicht3d or {}).get("tueren_aus")))
+        elemente = S3.ohne_tueren(self._elemente_mit_xref3d(), bool((vp.ansicht3d or {}).get("tueren_aus")))
         linien, texte = S3.szene_segmente(elemente, kam, vcx, vcy, sichtbar,
                                           verdeckt=verdeckt, cache=cache)
         for el, seg in linien:
@@ -7030,6 +7047,17 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 a3["pitch"] = max(-90.0, a3.get("pitch", 0.0) - 45.0)
             self.redraw()
 
+    def _elemente_mit_xref3d(self):
+        """The elements plus the 3D content of the visible references (read-only copies) - what a
+        3D viewport shows."""
+        aus = list(self.elemente)
+        for x in self.elemente:
+            if isinstance(x, XrefElement):
+                l = self.layers.get(x.layer)
+                if not (l and not l.sichtbar):
+                    aus.extend(x.welt3d())
+        return aus
+
     def _vp_3d_ansicht(self, vp, name):
         """Standard 3D view in a viewport (fits the model)."""
         from katiecad.model import szene3d as S3
@@ -7037,7 +7065,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         yaw, pitch = ANSICHTEN[name]
         persp = bool(vp.ansicht3d and vp.ansicht3d.get("persp"))
         self._snapshot()
-        S3.vp_ansicht_setzen(vp, self.elemente, yaw, pitch, persp)
+        S3.vp_ansicht_setzen(vp, self._elemente_mit_xref3d(), yaw, pitch, persp)
         self.redraw()
 
     def _vp_3d_von_fenster(self, vp):
@@ -7046,7 +7074,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         z = self._3d_zustand()
         k = z["kamera"]
         self._snapshot()
-        S3.vp_ansicht_setzen(vp, self.elemente, k.yaw, k.pitch, k.perspektive)
+        S3.vp_ansicht_setzen(vp, self._elemente_mit_xref3d(), k.yaw, k.pitch, k.perspektive)
         if z["verdeckt"].get():               # hidden-edge setting comes along
             vp.ansicht3d["verdeckt"] = True
         self.redraw()

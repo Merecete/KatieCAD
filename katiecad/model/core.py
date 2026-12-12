@@ -3881,6 +3881,7 @@ XREF_LADER = None
 XREF_BASIS = None
 XREF_BASIS_STACK = []          # folders of files that are being read (nested references)
 _XREF_CACHE = {}               # abs path -> (mtime, elements)
+XREF_3D = {}                   # abs path -> 3D elements of the file (ready to draw, set by XREF_LADER)
 XREF_PRUEFSEKUNDEN = 1.0       # how often the file date is looked at (seconds)
 XREF_TIEFE_MAX = 5
 
@@ -3911,8 +3912,10 @@ def xref_pfad_aufloesen(pfad, pfad_abs=""):
 def xref_cache_leeren(pfad=None):
     if pfad is None:
         _XREF_CACHE.clear()
+        XREF_3D.clear()
     else:
         _XREF_CACHE.pop(os.path.normpath(pfad), None)
+        XREF_3D.pop(os.path.normpath(pfad), None)
 
 
 class XrefElement(BlockReferenz):
@@ -3934,6 +3937,9 @@ class XrefElement(BlockReferenz):
         self.fehler = ""             # runtime: "" = ok, otherwise a short reason
         self._geladen_mtime = None
         self._geprueft = 0.0
+        self.elemente3d = []         # runtime: 3D elements of the referenced file (own coordinates)
+        self._gen3d = 0              # counts (re)loads: invalidates the placed copies
+        self._c3 = None
         super().__init__(float(x), float(y), self.xname, [], skalierung=skalierung,
                          winkel=winkel, **kw)
         self.typ = "xref"
@@ -3963,6 +3969,7 @@ class XrefElement(BlockReferenz):
         except OSError:
             if self.fehler != "fehlt":
                 self.elemente, self._cache = [], None
+            self.elemente3d = []
             self.fehler = "fehlt"
             self._geladen_mtime = -1.0
             return
@@ -3979,10 +3986,14 @@ class XrefElement(BlockReferenz):
                 ent = (mt, XREF_LADER(ap))
                 _XREF_CACHE[ap] = ent
             self.elemente = ent[1]
+            self.elemente3d = list(XREF_3D.get(ap, ()))
+            self._gen3d += 1
             self.fehler = ""
         except Exception as ex:
             print(f"[KatieCAD] Referenz {ap}: {type(ex).__name__}: {ex}")
             self.elemente, self.fehler = [], "fehler"
+            self.elemente3d = []
+            self._gen3d += 1
         self._geladen_mtime = mt
         self._cache = None
         if not self.fehler:
@@ -3995,7 +4006,34 @@ class XrefElement(BlockReferenz):
 
     def anzahl(self):
         self._laden()
-        return len(self.elemente)
+        return len(self.elemente) + len(self.elemente3d)
+
+    def welt3d(self):
+        """The 3D elements of the referenced file placed like the reference (scale, rotation about Z,
+        insertion point; Z stays) - read-only copies for the 3D view / 3D viewports; they carry the
+        layer of the reference. Cached: the same objects are returned until something changes."""
+        if not self.sichtbar:
+            return []
+        self._laden()
+        if not self.elemente3d:
+            return []
+        schl = (self._gen3d, self.x, self.y, self.skalierung, self.winkel, self.layer)
+        if self._c3 is not None and self._c3[0] == schl:
+            return self._c3[1]
+        aus = []
+        for e in self.elemente3d:
+            alt = getattr(e, "xref_von", None)      # copy of a nested reference: do not copy that
+            c = deepcopy(e, {id(alt): alt}) if alt is not None else deepcopy(e)
+            if abs(self.skalierung - 1.0) > 1e-12:
+                c.skalieren(0.0, 0.0, self.skalierung)
+            if abs(self.winkel) > 1e-12:
+                c.drehen(0.0, 0.0, self.winkel)
+            c.verschieben(self.x, self.y, 0.0)
+            c.layer = self.layer
+            c.xref_von = self                       # marks it as a read-only copy
+            aus.append(c)
+        self._c3 = (schl, aus)
+        return aus
 
     # ---- read-only: no attributes, no device ------------------------------------
     def attribut_definitionen(self):
@@ -4018,7 +4056,15 @@ class XrefElement(BlockReferenz):
         if not self.sichtbar:
             return (self.x, self.y, self.x, self.y)
         self._laden()
-        return super().bbox()
+        bb = super().bbox() if self.elemente else None
+        for e in self.welt3d():                  # 3D content: its footprint
+            try:
+                b = e.bbox3()
+            except Exception:
+                continue
+            bb = (b[0], b[1], b[3], b[4]) if bb is None else (
+                min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[3]), max(bb[3], b[4]))
+        return bb or (self.x, self.y, self.x, self.y)
 
     def griffe(self):
         return [("p", self.x, self.y)]
