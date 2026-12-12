@@ -336,6 +336,7 @@ with tempfile.TemporaryDirectory() as tmp:
     fake.root = None
     fake.status = SimpleNamespace(set=lambda t: setattr(fake, "meldung", t))
     fake._blatt_sichern = lambda: True
+    fake._dateien_angleichen = lambda **k: p.dateien_angleichen()
     fake._mehrere_seiten_hinweis = lambda: False
     fake._nur_seiten_hinweis = lambda: False
     fake._einpolig_sync = lambda: A.CadApp._einpolig_sync(fake)

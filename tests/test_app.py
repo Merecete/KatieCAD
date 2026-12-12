@@ -172,6 +172,6 @@ mb.askyesnocancel.return_value = None
 d_app.projekt_schliessen(); check(d_app.projekt is not None, "Abbrechen bleibt im Projekt")
 mb.askyesnocancel.return_value = True
 d_app.projekt_schliessen(); check(d_app.projekt is None and d_app.elems == [], "Schliessen mit Speichern")
-check(json.load(open(os.path.join(tmp, "P2", "Blatt_001.cadjson")))["elemente"] == ["Q"], "Aenderung vor Schliessen gespeichert")
+check(json.load(open(os.path.join(tmp, "P2", "001_Blatt 1.cadjson")))["elemente"] == ["Q"], "Aenderung vor Schliessen gespeichert")
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"{ok} Checks bestanden")

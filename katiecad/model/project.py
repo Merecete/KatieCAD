@@ -8,8 +8,10 @@ A project is a folder containing
     Bloecke/                   block files (*.katieblock) of the project
 
 Each sheet is an ordinary KatieCAD drawing (model + layouts).
-The displayed sheet number results from the order in the list
-(001, 002, ...); the file names stay unchanged when re-ordering.
+The displayed sheet number results from the order in the list (001, 002, ...). The sheet files
+are named after it: "<number>_<sheet name>.cadjson" (e.g. "004_Gestellansicht Gesamt, außen.cadjson");
+dateien_angleichen() renames them whenever the name or the order changes (references to them
+in other sheets are updated).
 """
 
 import json
@@ -55,6 +57,14 @@ def blattdatei_sicher(datei):
     return (isinstance(datei, str) and datei not in (".", "..")
             and not _UNGUELTIG.search(datei) and datei.lower().endswith(BLATT_ENDUNG)
             and len(datei) <= 200)
+
+
+def datei_name_fuer(index, name):
+    """File name of a sheet: '<number>_<name>.cadjson' ('004_Gestellansicht Gesamt, außen.cadjson').
+    Characters that are not allowed in file names become '_'."""
+    n = _UNGUELTIG.sub("_", str(name or "")).strip().rstrip(". ")
+    n = re.sub(r"\s+", " ", n)[:120].rstrip(". ") or "Blatt"
+    return f"{index + 1:03d}_{n}{BLATT_ENDUNG}"
 
 
 def _json_schreiben(pfad, daten):
@@ -321,6 +331,114 @@ class Projekt:
             self.blaetter.remove(b)
             raise
         return b
+
+    # ---- File names follow number and name --------------------
+    def dateien_angleichen(self, gesperrt=None):
+        """Renames the sheet files (and their .bak) to '<number>_<name>.cadjson' according to the current
+        order and names, and updates references (XREF) to them in the sheets of the project.
+        gesperrt(path) -> True for a sheet that another window has open: it is left alone.
+        -> list of (old path, new path). Raises ProjektFehler if a file cannot be renamed (everything
+        already renamed is undone)."""
+        if self.nur_seiten:
+            return []
+        try:
+            vorhanden = {f.lower() for f in os.listdir(self.ordner)}
+        except OSError:
+            vorhanden = set()
+        eigene = {b.datei.lower() for b in self.blaetter}
+        belegt = vorhanden - eigene
+        for b in self.blaetter:                       # bak files of foreign names do not matter
+            belegt.discard(b.datei.lower() + ".bak")
+        plan = []
+        for i, b in enumerate(self.blaetter):
+            ziel = datei_name_fuer(i, b.name)
+            if ziel == b.datei:
+                belegt.add(ziel.lower())
+                continue
+            if gesperrt and gesperrt(self.blatt_pfad(b)):
+                belegt.add(b.datei.lower())
+                continue
+            k, basis = 2, ziel[:-len(BLATT_ENDUNG)]
+            while ziel.lower() in belegt:
+                ziel = f"{basis} ({k}){BLATT_ENDUNG}"
+                k += 1
+            belegt.add(ziel.lower())
+            plan.append((b, b.datei, ziel))
+        if not plan:
+            return []
+        schritt1, schritt2 = [], []
+        try:
+            for n, (b, alt, neu) in enumerate(plan):
+                for endung in ("", ".bak"):
+                    quelle = os.path.join(self.ordner, alt + endung)
+                    if os.path.exists(quelle):
+                        tmp = os.path.join(self.ordner, f"{alt}{endung}.~umbenennen{n}")
+                        os.replace(quelle, tmp)
+                        schritt1.append((quelle, tmp))
+            for n, (b, alt, neu) in enumerate(plan):
+                for endung in ("", ".bak"):
+                    tmp = os.path.join(self.ordner, f"{alt}{endung}.~umbenennen{n}")
+                    if os.path.exists(tmp):
+                        ziel = os.path.join(self.ordner, neu + endung)
+                        os.replace(tmp, ziel)
+                        schritt2.append((tmp, ziel))
+        except OSError as e:
+            for tmp, ziel in reversed(schritt2):
+                try:
+                    os.replace(ziel, tmp)
+                except OSError:
+                    pass
+            for quelle, tmp in reversed(schritt1):
+                try:
+                    os.replace(tmp, quelle)
+                except OSError:
+                    pass
+            raise ProjektFehler(str(e))
+        paare = []
+        for b, alt, neu in plan:
+            paare.append((os.path.join(self.ordner, alt), os.path.join(self.ordner, neu)))
+            b.datei = neu
+        self._xrefs_umschreiben(paare)
+        return paare
+
+    def _xrefs_umschreiben(self, paare):
+        """References (XREF) in the sheet files that point to a renamed sheet get the new path."""
+        karte = {os.path.normcase(os.path.abspath(a)): n for a, n in paare}
+
+        def neu_fuer(pfad):
+            if not pfad:
+                return None
+            absol = pfad if os.path.isabs(pfad) else os.path.join(self.ordner, pfad)
+            return karte.get(os.path.normcase(os.path.abspath(absol)))
+
+        def laufen(x):
+            geaendert = False
+            if isinstance(x, dict):
+                if x.get("typ") == "xref":
+                    n = neu_fuer(x.get("pfad")) or neu_fuer(x.get("pfad_abs"))
+                    if n:
+                        x["pfad"] = n if os.path.isabs(str(x.get("pfad") or "")) else os.path.basename(n)
+                        x["pfad_abs"] = n
+                        geaendert = True
+                for v in x.values():
+                    geaendert |= laufen(v)
+            elif isinstance(x, list):
+                for v in x:
+                    geaendert |= laufen(v)
+            return geaendert
+
+        for b in self.blaetter:
+            pfad = os.path.join(self.ordner, b.datei)
+            try:
+                with open(pfad, "r", encoding="utf-8") as f:
+                    text = f.read()
+                if '"xref"' not in text:
+                    continue
+                daten = json.loads(text)
+                if laufen(daten):
+                    _json_schreiben(pfad, daten)
+            except (OSError, ValueError):
+                continue
 
     def blatt_entfernen(self, index, datei_loeschen=True):
         b = self.blaetter.pop(index)

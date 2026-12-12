@@ -200,7 +200,7 @@ hachures** (menu Insertion), **calques** (bouton « Calques… ») et couleur, t
 ## 5. Projets et feuilles
 
 Un **projet** est un dossier avec un fichier de projet (`*.katieprj`), un fichier par feuille
-(`Blatt_001.cadjson` …) et un dossier `Bloecke` pour les fichiers de blocs.
+(`004_Gestellansicht Gesamt, außen.cadjson` …) et un dossier `Bloecke` pour les fichiers de blocs. Les noms suivent le projet : toujours `<numéro>_<nom de la feuille>.cadjson`, renommés automatiquement (menu Projet › Ajuster les noms de fichiers du projet pour les anciens projets).
 
 Menu **Projet** :
 

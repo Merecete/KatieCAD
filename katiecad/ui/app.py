@@ -70,7 +70,7 @@ from katiecad.ui.sidebar import Seitenleiste
 from katiecad.ui.widgets import FlatButton, farb_swatch, Tooltip
 import katiecad.model.core as core
 from katiecad.model.core import (
-    FARBEN, FARBSCHEMEN, FARBSCHEMA, farbschema_anwenden, EINHEITEN, ZEICHNUNGSFORMATE, MASSSTAEBE, LINIENTYPEN,
+    xref_cache_leeren, FARBEN, FARBSCHEMEN, FARBSCHEMA, farbschema_anwenden, EINHEITEN, ZEICHNUNGSFORMATE, MASSSTAEBE, LINIENTYPEN,
     schrift_fett, schrift_name, schrift_setzen, schriftarten_aktualisieren, SCHRIFTEN,
     RASTER_GROESSEN, BG_PRESETS, RASTER_PRESETS, farbe_mischen, SCHRIFTARTEN, LINIENSTAERKEN,
     GRIFF_RADIUS, MIN_VP_GROESSE, PASTE_OFFSET_MM,
@@ -1284,6 +1284,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                               command=self.blatt_umbenennen)
         m_projekt.add_command(label=tr("menu.projekt.blatt_loeschen"),
                               command=self.blatt_loeschen)
+        m_projekt.add_command(label=tr("menu.projekt.dateien"),
+                              command=lambda: self._dateien_angleichen(melden=True))
         m_projekt.add_separator()
         m_projekt.add_command(label=tr("menu.projekt.drucken"),
                               command=self.projekt_drucken)
@@ -10899,6 +10901,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         try:
             p = Projekt.erstellen(name, basis)
             b = p.blatt_hinzufuegen("Blatt 1")
+            p.dateien_angleichen()
             self._json_atomar_schreiben(
                 p.blatt_pfad(b),
                 self._leere_zeichnung_daten(einstellungen_uebernehmen=False))
@@ -10963,6 +10966,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         try:
             if not p.blaetter:
                 b = p.blatt_hinzufuegen("Blatt 1")
+                p.dateien_angleichen()
                 self._json_atomar_schreiben(
                     p.blatt_pfad(b),
                     self._leere_zeichnung_daten(einstellungen_uebernehmen=False))
@@ -11398,7 +11402,77 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._stacks_merken(p.blatt_pfad(p.aktiv))
         self._blatt_laden(p.blaetter.index(b))
         p.speichern()
+        self._dateien_angleichen()
         self.status.set(tr("msg.blatt.neu", name=b.name))
+
+    def _dateien_angleichen(self, melden=False, sichern=True):
+        """Renames the sheet files of the project to '<number>_<name>.cadjson' after the current order and
+        names (called after every change of names / order / number of sheets), keeps everything that
+        refers to the old paths consistent (locks, undo memory of the sheets, tabs, XREF) and saves the
+        project file. -> True if files were renamed."""
+        p = self.projekt
+        if p is None or p.nur_seiten:
+            return False
+        if sichern and not self._blatt_sichern():       # (not when p.aktiv was already re-pointed)
+            return False
+        try:
+            paare = p.dateien_angleichen(gesperrt=FENSTER.gesperrt_von)
+        except ProjektFehler as e:
+            self.status.set(tr("msg.projekt.dateien_fehler", fehler=e))
+            if melden:
+                messagebox.showerror(tr("msg.projekt.titel"),
+                                     tr("msg.projekt.dateien_fehler", fehler=e), parent=self.root)
+            return False
+        if not paare:
+            if melden:
+                self.status.set(tr("msg.projekt.dateien_ok"))
+            return False
+        karte = {os.path.normcase(os.path.abspath(a)): n for a, n in paare}
+
+        def neu(pfad):
+            return karte.get(os.path.normcase(os.path.abspath(pfad))) if pfad else None
+
+        def stacks_umstellen(d):
+            for k in list(d):
+                n = neu(k)
+                if n:
+                    d[n] = d.pop(k)
+        stacks_umstellen(self._undo_pro_blatt)
+        zustaende = [dok.zustand for dok in getattr(self, "_dokumente", [])
+                     if dok.zustand.get("projekt") is p]
+        for z in zustaende:
+            if isinstance(z.get("_undo_pro_blatt"), dict):
+                stacks_umstellen(z["_undo_pro_blatt"])
+        for halter in [self] + zustaende:
+            lesen = (lambda: getattr(self, "_gesperrtes_blatt", None)) if halter is self \
+                else (lambda h=halter: h.get("_gesperrtes_blatt"))
+            alt = lesen()
+            n = neu(alt)
+            if n:
+                FENSTER.freigeben(alt)
+                FENSTER.sperren(n)
+                if halter is self:
+                    self._gesperrtes_blatt = n
+                else:
+                    halter["_gesperrtes_blatt"] = n
+        # references in the open sheet (its file was rewritten on disk already)
+        listen = [getattr(self, "elemente", [])] + [lay.elemente for lay in getattr(self, "layouts", [])]
+        for liste in listen:
+            for x in liste:
+                if getattr(x, "typ", "") == "xref":
+                    n = neu(x.abs_pfad())
+                    if n:
+                        x.pfad = n if os.path.isabs(x.pfad) else os.path.basename(n)
+                        x.pfad_abs = n
+                        xref_cache_leeren(n)
+        try:
+            p.speichern()
+        except OSError:
+            pass
+        self.seitenleiste.aktualisieren()
+        if melden:
+            self.status.set(tr("msg.projekt.dateien_umbenannt", n=len(paare)))
+        return True
 
     def blatt_duplizieren(self):
         """Duplicates the active sheet completely (model, layouts, blocks)."""
@@ -11426,6 +11500,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._stacks_merken(p.blatt_pfad(p.aktiv))
         self._blatt_laden(p.blaetter.index(b))
         p.speichern()
+        self._dateien_angleichen()
         self.status.set(tr("msg.blatt.dupliziert", name=b.name))
 
     def _blatt_auswahl(self):
@@ -11478,6 +11553,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             p.speichern()
         except OSError:
             pass
+        self._dateien_angleichen()
 
     def blatt_umbenennen(self, index=None):
         """Renames a sheet (default: the active one); possible at any time."""
@@ -11522,6 +11598,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             messagebox.showerror(tr("msg.projekt.titel"),
                                  tr("msg.projekt.fehler", fehler=e),
                                  parent=self.root)
+        self._dateien_angleichen()
         self._titelfelder_aktualisieren()
         if getattr(self, "layouts", None):
             self.redraw()
@@ -11548,6 +11625,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             p.speichern()
         except OSError:
             pass
+        self._dateien_angleichen()
         self.seitenleiste.aktualisieren()
         if len(gewaehlt) > 1 and hasattr(self.seitenleiste, "auswahl_setzen"):
             self.seitenleiste.auswahl_setzen([p.blaetter.index(b) for b in gewaehlt])
@@ -12780,6 +12858,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                         self._json_atomar_schreiben,
                                         bg_layout=Layout.STANDARD_BG)
             p.speichern()
+            self._dateien_angleichen(sichern=False)
         except Exception as e:           # also unexpected errors: never fail silently
             import traceback
             traceback.print_exc()        # ends up in the program log
