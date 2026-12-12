@@ -3287,12 +3287,13 @@ class Ansicht3D(tk.Frame):
             return False
         par, pos, _k = dlg.result
         alt_par, alt_pos = erg
-        if (not par["senkrecht"] and not alt_par["senkrecht"] and abs(pos[0] - alt_pos[0]) < 1e-6
+        if (not par["senkrecht"] and not alt_par["senkrecht"] and abs(pos[0] - alt_pos[0]) < 0.01
                 and abs(par["laenge"] - alt_par["laenge"]) > 1e-9):
-            # horizontal bars: the RIGHT end stays where it is, a longer / shorter set grows / shrinks to the
-            # left (the insertion point is the middle of the length, so it moves by half the difference);
-            # vertical bars start at the bottom and grow upwards anyway
-            pos = (pos[0] + (alt_par["laenge"] - par["laenge"]) / 2.0, pos[1], pos[2])
+            # horizontal bars: like the cabinet the LEFT end (smaller X) stays where it is and a longer / shorter
+            # set grows / shrinks towards +X. The insertion point is the middle of the length, so it moves by
+            # half the difference. (The X field of the dialog is rounded to 3 decimals, hence the tolerance
+            # of 0.01 mm; vertical bars start at the bottom and grow upwards anyway.)
+            pos = (alt_pos[0] + (par["laenge"] - alt_par["laenge"]) / 2.0, pos[1], pos[2])
         neu = MON.sammelschiene_aus_params(par, pos)
         for key in ("layer", "farbe", "linientyp", "eig_farbe", "staerke"):
             if hasattr(g, key):
