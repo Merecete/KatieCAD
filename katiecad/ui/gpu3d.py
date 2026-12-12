@@ -95,7 +95,7 @@ void main() {
     if (kind > 1.5) {                                  // dot: small square of v_k.w pixels
         vec4 c = klemme(v_a, vec2(0.0));
         vec2 off = vec2(v_k.y, -v_k.z) * 0.5 * v_k.w;
-        gl_Position = vec4(c.xy + off * 2.0 / u_vp * c.w, c.z, c.w);
+        gl_Position = vec4(c.xy + off * 2.0 / u_vp * c.w, clamp(c.z, -0.999 * c.w, 0.999 * c.w), c.w);
         return;
     }
     vec4 ca = klemme(v_a, vec2(0.0));
@@ -114,8 +114,8 @@ void main() {
     }
     vec2 pa = ca.xy / ca.w * 0.5 * u_vp;
     vec2 pb = cb.xy / cb.w * 0.5 * u_vp;
-    float za = ca.z / ca.w;
-    float zb = cb.z / cb.w;
+    float za = clamp(ca.z / ca.w, -0.999, 0.999);   // floor outside the body depth range stays drawn
+    float zb = clamp(cb.z / cb.w, -0.999, 0.999);
     vec2 d = pb - pa;
     float ln = length(d);
     vec2 dir = (ln > 1e-6) ? d / ln : vec2(1.0, 0.0);
@@ -148,6 +148,8 @@ void main() {
 }
 """
 
+POLY_FAKTOR, POLY_EINHEITEN = 0.0, 3.0   # glPolygonOffset of the faces (hidden-line)
+BIAS = (0.05, 0.0)                     # extra push back of the faces: mm, pixels
 _FORMAT = [(b"v_a", 3, "float"), (b"v_b", 3, "float"), (b"v_k", 4, "float"), (b"v_c", 4, "float")]
 _FLOATS = 14
 
@@ -403,18 +405,24 @@ class GpuSzene:
             return
         from kivy.graphics import ClearBuffers, ClearColor, Callback
         from kivy.graphics.opengl import (glBlendFunc, glBlendFuncSeparate, glDepthFunc, glDisable,
-                                          glEnable, GL_DEPTH_TEST, GL_LEQUAL,
+                                          glEnable, glPolygonOffset, GL_DEPTH_TEST, GL_LEQUAL, GL_POLYGON_OFFSET_FILL,
                                           GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE)
         fbo = self._fbo
         mit_tiefe = bool(self._mit_flaechen)
 
         def start(_i):
             glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE)
+            glDisable(GL_DEPTH_TEST)
+
+        def tiefe_an(_i):
             if mit_tiefe:
                 glEnable(GL_DEPTH_TEST)
                 glDepthFunc(GL_LEQUAL)
+                glEnable(GL_POLYGON_OFFSET_FILL)            # faces slightly back, slope dependent
+                glPolygonOffset(POLY_FAKTOR, POLY_EINHEITEN)
 
         def ende(_i):
+            glDisable(GL_POLYGON_OFFSET_FILL)
             glDisable(GL_DEPTH_TEST)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
@@ -424,12 +432,13 @@ class GpuSzene:
             ClearColor(*bg)
             ClearBuffers(clear_color=True, clear_depth=True)
             Callback(start)
-            # faces first (depth), then floor, then the edges
+            # floor first without depth test (faces paint over it), then faces (depth), then edges
+            for art, m in self._boden_meshes:
+                fbo.add(m)
+            Callback(tiefe_an)
             for art, m in self._koerper_meshes:
                 if art == "tri":
                     fbo.add(m)
-            for art, m in self._boden_meshes:
-                fbo.add(m)
             for art, m in self._koerper_meshes:
                 if art == "quad":
                     fbo.add(m)
@@ -451,8 +460,7 @@ class GpuSzene:
         r, u, f = k.basis()
         persp = bool(k.perspektive)
         ref = k.auge() if persp else k.ziel
-        kugeln = [x for x in (self._koerper_kugel, self._boden_kugel) if x is not None]
-        n, fern = _tiefe(k, f, ref, persp, kugeln)
+        n, fern = _tiefe(k, f, ref, persp, self._koerper_kugel, self._boden_kugel, bool(self._mit_flaechen))
         w, h = self._groesse
         fbo["u_ref"] = tuple(float(v) for v in ref)
         fbo["u_r"] = tuple(float(v) for v in r)
@@ -463,24 +471,41 @@ class GpuSzene:
         fbo["u_s"] = float(k.skala * k.abstand) if persp else float(k.skala)
         fbo["u_p"] = 1.0 if persp else 0.0
         fbo["u_nf"] = (float(n), float(fern))
-        fbo["u_bias"] = (0.2, 0.1)
+        fbo["u_bias"] = BIAS
         fbo.ask_update()
 
 
-def _tiefe(k, f, ref, persp, kugeln):
-    """Near / far view depth that contains all spheres (centre, radius)."""
+def _bereich(f, ref, obj):
+    """(min, max) view depth of an object: (centre, radius) or (centre, radius, (lo, hi) box)."""
+    if len(obj) > 2 and obj[2] is not None:
+        lo, hi = obj[2]
+        ds = [((x - ref[0]) * f[0] + (y - ref[1]) * f[1] + (z - ref[2]) * f[2])
+              for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        return min(ds), max(ds)
+    c, rad = obj[0], obj[1]
+    d = (c[0] - ref[0]) * f[0] + (c[1] - ref[1]) * f[1] + (c[2] - ref[2]) * f[2]
+    return d - rad, d + rad
+
+
+def _tiefe(k, f, ref, persp, koerper, boden, mit_tiefe):
+    """Near / far view depth. With hidden-line the depth buffer has only 16 bits, so the range
+    is that of the bodies alone (tight); the floor outside of it is clamped in the shader. In
+    perspective the near plane must still reach the floor, or it would be cut off."""
     lo, hi = None, None
-    for (c, rad) in kugeln:
-        d = (c[0] - ref[0]) * f[0] + (c[1] - ref[1]) * f[1] + (c[2] - ref[2]) * f[2]
-        a, b = d - rad, d + rad
+    for obj in ((koerper,) if (mit_tiefe and koerper is not None) else (koerper, boden)):
+        if obj is None:
+            continue
+        a, b = _bereich(f, ref, obj)
         lo = a if lo is None else min(lo, a)
         hi = b if hi is None else max(hi, b)
     if lo is None:
         lo, hi = -1000.0, 1000.0
     if persp:
         nah = k.abstand * 0.02
+        if mit_tiefe and boden is not None:
+            lo = min(lo, _bereich(f, ref, boden)[0])
         n = max(nah, 0.95 * lo)
         fe = max(hi, n * 2.0)
         return n, fe * 1.02
-    pad = max(1.0, (hi - lo) * 0.02)
+    pad = max(0.5, (hi - lo) * 0.01)
     return lo - pad, hi + pad

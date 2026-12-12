@@ -1158,7 +1158,7 @@ class Ansicht3D(tk.Frame):
                     tris.append(np.asarray(d, dtype=np.float64))
         if np.isfinite(lo).all():
             mitte, rad = (lo + hi) / 2.0, float(np.linalg.norm(hi - lo)) / 2.0 + 1.0
-            kugel = (tuple(mitte), rad)
+            kugel = (tuple(mitte), rad, (tuple(lo), tuple(hi)))
         else:
             kugel = None
         g.koerper_setzen(schl, kanten, tris, bg, kugel)
