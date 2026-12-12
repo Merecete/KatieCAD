@@ -772,7 +772,7 @@ def _vorzeichen(k):
 
 
 class Ansicht3D(tk.Frame):
-    MODI = ("flaeche", "linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline", "bem", "kanal", "kanalverb", "hutschiene", "xref", "pivot", "text", "messen", "verschieben", "strecken", "drehen") + BAU_MODI
+    MODI = ("flaeche", "linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline", "bem", "kanal", "kanalverb", "hutschiene", "pivot", "text", "messen", "verschieben", "strecken", "drehen") + BAU_MODI
     SKIZZEN = ("linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline")
 
     def __init__(self, app, master=None):
@@ -1891,8 +1891,6 @@ class Ansicht3D(tk.Frame):
             self._kanal_verb_klick(e)
         elif m == "hutschiene":
             self._hutschiene_klick(e)
-        elif m == "xref":
-            self._xref_klick(e)
         elif m in self.SKIZZEN:
             sk = self._skiz
             if sk is None and self.zustand.get("auto", True):
@@ -2206,18 +2204,29 @@ class Ansicht3D(tk.Frame):
 
     def xref_starten(self):
         """Attach a drawing (e.g. a cabinet sheet of the project) as an external reference: choose the
-        file, then click the insertion point on the floor (snaps like a placed body)."""
+        file, then click the insertion point on the floor (snaps like a placed body); the reference
+        hangs on the mouse as a preview."""
         if not self.app.xref_datei_waehlen():
             return
-        self.modus_setzen("xref")
+        self._xref_platzieren()
 
-    def _xref_klick(self, e):
-        p, _fang = self._platz_pos(e, {"art": "montageplatte", "z": 0.0})
-        if p is None:
-            return
+    def _xref_platzieren(self):
+        """Starts placing the reference whose file the app has remembered (`_xref_neu_pfad`)."""
+        pfad = self.app._xref_neu_pfad
+        vor = XrefElement(0.0, 0.0, pfad, pfad_abs=os.path.abspath(pfad))
+        vor._laden(erzwingen=True)
         self._modus_ende()
-        self.app._xref_einfuegen_an(p[0], p[1])
+        self._platz = {"art": "xref", "par": None, "z": 0.0, "maus": self._maus, "lage": False,
+                       "xref": vor}
+        self.info_var.set(tr("d3.modus.xref"))
         self.zeichne()
+
+    def _xref_vorschau(self, pl, p):
+        off = (p[0], p[1], 0.0)
+        for _el, nz in S.koerper_netze(pl["xref"].welt3d()):
+            for (i, j) in nz.kanten:
+                self._linie(G.v_add(nz.punkte[i], off), G.v_add(nz.punkte[j], off),
+                            FARBEN["gelb"], 1, (4, 3), "vorschau")
 
     def _hutschiene_klick(self, e):
         """Top-hat rail: click the upper duct, then the lower one (parallel ducts on the same plate)
@@ -2330,7 +2339,10 @@ class Ansicht3D(tk.Frame):
             p, fang = self._platz_pos(pl["maus"], pl)
             if p is not None:
                 self._fang_marke(fang)
-                if pl.get("kopie"):
+                if pl["art"] == "xref":
+                    self._xref_vorschau(pl, p)
+                    koerper = []
+                elif pl.get("kopie"):
                     koerper = [b for b in self._kopie_bilden(pl, p) if hasattr(b, "netz") or hasattr(b, "netze")]
                 else:
                     koerper = [koerper_bauen(pl["art"], pl["par"], p[0], p[1], p[2])]
@@ -2481,6 +2493,9 @@ class Ansicht3D(tk.Frame):
 
     def on_klick(self, e):
         self.canvas.focus_set()
+        if (self._platz is None and not self._modus and getattr(self.app, "_xref_neu_pfad", None)
+                and getattr(self.app, "_block_einfuege_name", None) == "__xref__"):
+            self._xref_platzieren()
         if self._platz is not None:
             self._platz_klick(e)
             return
@@ -2732,6 +2747,9 @@ class Ansicht3D(tk.Frame):
 
     def on_bewegt(self, e):
         self._maus = e
+        if (self._platz is None and not self._modus and getattr(self.app, "_xref_neu_pfad", None)
+                and getattr(self.app, "_block_einfuege_name", None) == "__xref__"):
+            self._xref_platzieren()                   # file chosen in the XREF dialog / 2D: place it here
         if self._platz is not None:
             self._platz["maus"] = e
             self.zeichne()
@@ -3015,7 +3033,7 @@ class Ansicht3D(tk.Frame):
         mx, my = self._mitte()
         if pl.get("kopie"):
             eigene = self._ecken_von(self._kopie_bilden(pl, p))
-        elif pl["art"] in ("montageplatte", "sammelschiene"):
+        elif pl["art"] in ("montageplatte", "sammelschiene", "xref"):
             eigene = [p]                       # defined insertion point (not corners / centres)
         else:
             eigene = self._ecken_von([koerper_bauen(pl["art"], pl["par"], p[0], p[1], p[2])])
@@ -3044,6 +3062,10 @@ class Ansicht3D(tk.Frame):
             self.info_var.set(tr("d3.msg.keine_ebene"))
             return
         self._platz = None
+        if pl["art"] == "xref":
+            self.app._xref_einfuegen_an(pos[0], pos[1])
+            self.zeichne()
+            return
         if pl.get("kopie"):
             neu = self._kopie_bilden(pl, pos)
             self.app._snapshot()
@@ -3092,6 +3114,10 @@ class Ansicht3D(tk.Frame):
             self._modus_ende()
             self.zeichne()
         elif self._platz is not None:
+            if self._platz["art"] == "xref":            # cancel the reference, too
+                self.app._xref_neu_pfad = None
+                self.app._block_einfuege_name = None
+                self.app._warte_auf_blockpunkt = False
             self._platz = None
             self.zeichne()
         elif self.app.auswahl:

@@ -155,6 +155,8 @@ check(x3.welt3d() is w, "3D: Kopien werden zwischengespeichert")
 check(sch.bbox3()[0] == b0[0], "3D: Original unveraendert")
 xb = x3.bbox()
 check(xb[0] <= b1[0] + 1e-6 and xb[2] >= b1[3] - 1e-6, "3D: bbox deckt den Schrank ab")
+fr = [e for e in x3.aufgeloest() if isinstance(e, Polylinie)]
+check(len(fr) == 1 and fr[0].geschlossen and abs(min(p[0] for p in fr[0].punkte) - b1[0]) < 1e-6, "2D: Rahmen als Fussabdruck des 3D-Inhalts")
 x3.winkel = 90; x3._c3 = None
 b2 = x3.welt3d()[0].bbox3()
 check(abs((b2[3] - b2[0]) - (b0[4] - b0[1])) < 1e-3, "3D: Drehung um Z")

@@ -3941,6 +3941,7 @@ class XrefElement(BlockReferenz):
         self.elemente3d = []         # runtime: 3D elements of the referenced file (own coordinates)
         self._gen3d = 0              # counts (re)loads: invalidates the placed copies
         self._c3 = None
+        self._fp = None
         super().__init__(float(x), float(y), self.xname, [], skalierung=skalierung,
                          winkel=winkel, **kw)
         self.typ = "xref"
@@ -4051,7 +4052,34 @@ class XrefElement(BlockReferenz):
         if not self.sichtbar:
             return []
         self._laden()
-        return super().aufgeloest()
+        erg = super().aufgeloest()
+        rahmen = self._fussabdruck()
+        return erg + [rahmen] if rahmen is not None else erg
+
+    def _fussabdruck(self):
+        """Dashed frame of the 3D content seen from above - the 2D views draw no 3D bodies, so the
+        reference would be invisible (and not selectable / zoomable) there."""
+        w = self.welt3d()
+        if not w:
+            return None
+        if self._fp is not None and self._fp[0] is w:
+            return self._fp[1]
+        xs, ys = [], []
+        for e in w:
+            try:
+                b = e.bbox3()
+            except Exception:
+                continue
+            if b:
+                xs += [b[0], b[3]]
+                ys += [b[1], b[4]]
+        if not xs:
+            return None
+        pl = Polylinie([(min(xs), min(ys)), (max(xs), min(ys)), (max(xs), max(ys)),
+                        (min(xs), max(ys))], geschlossen=True, layer=self.layer,
+                       farbe=self.farbe, linientyp="Strichlinie (verdeckt)", eig_farbe=True)
+        self._fp = (w, pl)
+        return pl
 
     def bbox(self):
         if not self.sichtbar:
