@@ -1,6 +1,10 @@
 # Änderungen
 
 ## 1.2.4
+- Neu: **Anleitung im Programm:** Neuer Menüpunkt **Hilfe › Anleitung** öffnet die Kurzanleitung in einem eigenen Fenster – auf Deutsch, Englisch, Spanisch oder Französisch (Auswahl im Fenster, Start in der Programmsprache; die Programmsprache bleibt unverändert). Links die Kapitel, rechts der Text, Suchfeld über alle Kapitel (Enter = nächster Treffer). Die Anleitung liegt im Ordner `docs` und ist im Installationspaket enthalten.
+- Neu (Doku): **Spanische Anleitung** `docs/USER_GUIDE.es.md` (vollständige Übersetzung).
+- Doku: **Französische Anleitung auf den aktuellen Stand gebracht** (Wände/Dach/Treppen/Etagen, Schaltschrank mit Gestell, Montageplatte und Sammelschiene, Hutschiene, Etage je Viewport, Blattwechsel-Ansicht, Dateinamen im Projekt, Export als xlsx/ods/odt/csv, Sicherungsdatei, F11, Oberflächengröße, Retina, Fadenkreuz). In allen Sprachen: unvollständigen Satz im Kapitel „Import und Export“ korrigiert, neuer Abschnitt „Hilfe und Anleitung im Programm“.
+- Fix: **F11 (Vollbild)** fehlte in der Tastenübersicht (F1-Fenster); ergänzt in Deutsch, Englisch und Spanisch.
 - Fix (3D, GPU): **Verdeckte Kanten im Ruhebild exakt:** Die GPU-Tiefenprüfung kann bei streifend gesehenen Flächen (Sockel, Böden, Bleche) vereinzelt Kanten abschneiden oder durchscheinen lassen. Deshalb nutzt KatieCAD sie nur noch **während** Drehen/Verschieben/Zoomen; sobald die Ansicht ruht, wird die exakte Berechnung verwendet (Test: 9 Ansichten parallel/perspektivisch, Ruhebild pixelgleich zur klassischen Darstellung). Flächen werden im GPU-Bild zusätzlich um ca. 1 Pixel eingezogen, damit Randkanten sich nicht selbst verdecken.
 - Fix (3D): **XREF-Fußabdruckrahmen erschien in der 3D-Ansicht** als flache, nie verdeckte Linie (z. B. der „verdeckte“ Sockelumriss in der Gesamtansicht mit mehreren Schränken). Der gestrichelte Rahmen ist nur für die 2D-Ansicht gedacht und wird in 3D (und in 3D-Viewports/PDF) nicht mehr gezeichnet.
 - Fix (3D, GPU): Der Flächen-Tiefenversatz ist jetzt minimal (1 Einheit `glPolygonOffset`, 0,05 mm); stärkere Werte ließen hintere Kanten (Dach-/Türinnenkanten) durchscheinen.

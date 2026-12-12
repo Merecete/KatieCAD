@@ -23,6 +23,7 @@ TASTEN = [
     ("F7", "Raster anzeigen ein/aus", "Show grid on/off"),
     ("F8", "Ortho ein/aus", "Ortho on/off"),
     ("F9", "Rasterfang ein/aus", "Grid snap on/off"),
+    ("F11", "Vollbild ein/aus", "Full screen on/off"),
     ("Esc", "Abbrechen / Auswahl aufheben", "Cancel / clear selection"),
     ("Entf", "Auswahl löschen", "Delete selection"),
     ("Strg+S", "Speichern (ohne Nachfrage, wenn die Zeichnung schon eine Datei hat / im Projekt)", "Save (without prompting when the drawing already has a file / in a project)"),

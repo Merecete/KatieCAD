@@ -1,6 +1,10 @@
 # Changes
 
 ## 1.2.4
+- New: **User guide in the program:** the new menu item **Help › User guide** opens the quick guide in a window of its own - in German, English, Spanish or French (choose in the window, it starts in the program's language; the program language stays unchanged). Chapters on the left, text on the right, a search field across all chapters (Enter = next hit). The guide is in the folder `docs` and is part of the installation package.
+- New (docs): **Spanish guide** `docs/USER_GUIDE.es.md` (complete translation).
+- Docs: **French guide brought up to date** (walls/roof/stairs/storeys, control cabinet with frame, mounting plate and busbar, DIN rail, storey per viewport, view when switching sheets, file names in the project, export as xlsx/ods/odt/csv, backup file, F11, interface size, Retina, cross-hair). In all languages: an unfinished sentence in the chapter "Import and export" was fixed, new section "Help and guide in the program".
+- Fix: **F11 (full screen)** was missing from the key overview (F1 window); added in German, English and Spanish.
 - Fix (3D, GPU): **hidden edges exact at rest:** the GPU depth test can cut off edges or let them show through on faces seen at a grazing angle (plinths, floors, sheets). So KatieCAD now uses it only **while** turning / panning / zooming; as soon as the view rests the exact computation is used (test: 9 views parallel/perspective, resting picture pixel-identical to the classic rendering). In the GPU picture the faces are also pulled in by about one pixel so border edges do not hide themselves.
 - Fix (3D): **the XREF footprint frame showed up in the 3D view** as a flat, never-hidden line (e.g. the "hidden" plinth outline in the overview with several cabinets). The dashed frame is meant for the 2D view only and is no longer drawn in 3D (also not in 3D viewports/PDF).
 - Fix (3D, GPU): the face depth offset is now minimal (1 unit `glPolygonOffset`, 0.05 mm); stronger values let rear edges (inner edges of roof / door) show through.

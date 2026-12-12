@@ -19,6 +19,7 @@ TASTEN = {
     "F7": "Mostrar la cuadrícula sí/no",
     "F8": "Orto sí/no",
     "F9": "Forzado a la cuadrícula sí/no",
+    "F11": "Pantalla completa sí/no",
     "Esc": "Cancelar / anular la selección",
     "Entf": "Eliminar la selección",
     "Strg+S": "Guardar (sin preguntar si el dibujo ya tiene archivo / en un proyecto)",

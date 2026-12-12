@@ -28,6 +28,6 @@ for sp in ("de", "en", "es"):
     check(all(a and b for _t, z in ab for a, b in z), "keine leeren Zeilen")
 # registered keys really exist as bindings
 src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "katiecad", "ui", "app.py"), encoding="utf-8").read()
-for k in ("F1", "F2", "F3", "F4", "F7", "F8", "F9"):
+for k in ("F1", "F2", "F3", "F4", "F7", "F8", "F9", "F11"):
     check(f'self.root.bind("<{k}>"' in src, f"Taste {k} gebunden")
 print(f"OK ({ok} Pruefungen)")

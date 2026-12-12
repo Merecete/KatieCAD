@@ -1700,6 +1700,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                           bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
                           activebackground=FARBEN["cyan"],
                           activeforeground=FARBEN["bg_dunkel"])
+        m_hilfe.add_command(label=tr("menu.hilfe.anleitung"), command=self.anleitung_zeigen)
         m_hilfe.add_command(label=tr("menu.hilfe.tasten"), command=self.tastenhilfe_zeigen,
                             accelerator="F1")
         m_hilfe.add_command(label=tr("menu.hilfe.felder"), command=self.schriftkopf_felder_pruefen)
@@ -7280,6 +7281,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     # --------------------------------------------------------
     # Info window
     # --------------------------------------------------------
+    def anleitung_zeigen(self):
+        """Help > User guide: the quick guide in the language of choice."""
+        from katiecad.ui import anleitung
+        anleitung.zeige(self)
+
     def tastenhilfe_zeigen(self, event=None):
         """F1: scrollable list of all keys, mouse actions and commands."""
         from katiecad.ui import tastenhilfe
