@@ -347,6 +347,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         _cfg_bg = lade_konfiguration()
         self._bg_layout = self._farbe_gueltig(_cfg_bg.get("bg_layout"), Layout.STANDARD_BG)
         self.ansicht = tk.StringVar(value="modell")
+        # which view a sheet opens in when switching sheets: "gespeichert" | "modell" | "layout"
+        _va = _cfg_bg.get("blatt_ansicht")
+        self.blatt_ansicht = tk.StringVar(value=_va if _va in ("gespeichert", "modell", "layout") else "gespeichert")
 
         self.aktives_werkzeug = tk.StringVar(value="auswahl")
         self.einheit = tk.StringVar(value="mm")
@@ -10521,6 +10524,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if self.aktives_layout >= len(self.layouts):
             self.aktives_layout = len(self.layouts) - 1
         gespeicherte_ansicht = daten.get("ansicht", "modell")
+        vorgabe = getattr(self, "_ansicht_vorgabe", None)      # sidebar setting for sheet switching
+        if vorgabe == "modell":
+            gespeicherte_ansicht = "modell"
+        elif vorgabe == "layout" and not gespeicherte_ansicht.startswith("layout"):
+            gespeicherte_ansicht = f"layout:{self.aktives_layout}"
         if gespeicherte_ansicht.startswith("layout"):
             idx = 0
             if ":" in gespeicherte_ansicht:
@@ -10910,7 +10918,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             except OSError:
                 pass
         p.aktiv = index
-        self._zeichnung_anwenden(daten, layer_zuruecksetzen=True)
+        v = self.blatt_ansicht.get() if getattr(self, "blatt_ansicht", None) else None
+        self._ansicht_vorgabe = v if v in ("modell", "layout") else None
+        try:
+            self._zeichnung_anwenden(daten, layer_zuruecksetzen=True)
+        finally:
+            self._ansicht_vorgabe = None
         stacks = self._undo_pro_blatt.get(pfad)
         if stacks:
             self._undo_stack, self._redo_stack = stacks
@@ -11374,6 +11387,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                 parent=self.root)
             return None
         return dateien.index(datei)
+
+    def blatt_ansicht_speichern(self):
+        """The 'view when switching sheets' setting of the sidebar is a program setting."""
+        daten = lade_konfiguration()
+        daten["blatt_ansicht"] = self.blatt_ansicht.get()
+        speichere_konfiguration(daten)
 
     def blatt_wechseln(self, index):
         """Switches to sheet `index`; silently saves the current one.

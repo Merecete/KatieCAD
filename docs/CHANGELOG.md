@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Neu: **Ansicht beim Blattwechsel einstellbar:** In der Seitenleiste unter der Blattliste wählst du, ob beim Wechseln der Blätter der zuletzt gespeicherte Bereich, immer der Modellbereich oder immer der Layoutbereich angezeigt wird (bleibt gespeichert).
 - Fix (Layout): **Objektfang in 3D-Ansichtsfenstern findet jetzt auch Punkte von XREF-3D-Inhalten** (z. B. Sockelkanten eingebundener Schränke) zum Bemaßen; beim PDF-Druck erscheinen die XREF-Körper ebenfalls in 3D-Ansichtsfenstern.
 - Fix: **XREF mit 3D-Inhalt:** Beim Platzieren (auch wenn die Datei im XREF-Fenster gewählt wurde) hängt die Referenz in der 3D-Ansicht als Vorschau an der Maus und wird dort per Klick abgesetzt (vorher ging das nur in der 2D-Ansicht, ohne Vorschau). In 2D erscheint der Fußabdruck des 3D-Inhalts als gestrichelter Rahmen, sodass die Referenz sichtbar/wählbar ist und Zoom Grenzen sie zeigt.
 - Neu (3D-Ansicht): **XREF auch im 3D-Modus einfügen:** Menü 3D › *Externe Referenz (XREF3D)…* bzw. Befehl `XREF3D`; Datei wählen, Einfügepunkt auf dem Boden anklicken (mit Objektfang).

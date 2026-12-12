@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- New: **view when switching sheets is selectable:** below the sheet list in the sidebar you choose whether switching sheets shows the last saved area, always the model area or always the layout area (kept between sessions).
 - Fix (layout): **object snap in 3D viewports now also finds points of XREF 3D content** (e.g. plinth edges of referenced cabinets) for dimensioning; XREF bodies also appear in 3D viewports in PDF print.
 - Fix: **XREF with 3D content:** while placing (also when the file was chosen in the XREF window) the reference hangs on the mouse as a preview in the 3D view and is dropped with a click (before, this only worked in the 2D view, without preview). In 2D the footprint of the 3D content is drawn as a dashed frame, so the reference is visible/selectable and Zoom Extents shows it.
 - New (3D view): **insert an XREF in 3D mode:** menu 3D > *External reference (XREF3D)...* or the command `XREF3D`; choose the file, click the insertion point on the floor (with object snap).

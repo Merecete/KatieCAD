@@ -187,6 +187,11 @@ class Seitenleiste(ttk.Frame):
                                          fill=tk.X, padx=1)
         ttk.Button(self.f_blaetter, text=tr("sb.drucken"),
                    command=app.projekt_drucken).pack(fill=tk.X, pady=(6, 0))
+        ttk.Label(self.f_blaetter, text=tr("sb.ansicht_beim_wechsel")).pack(anchor=tk.W, pady=(8, 0))
+        for wert, schl in (("gespeichert", "sb.ansicht_gespeichert"), ("modell", "sb.ansicht_modell"),
+                           ("layout", "sb.ansicht_layout")):
+            ttk.Radiobutton(self.f_blaetter, text=tr(schl), value=wert, variable=app.blatt_ansicht,
+                            command=app.blatt_ansicht_speichern).pack(anchor=tk.W)
         self._wrap_label(self.f_blaetter, text=tr("sb.hinweis"),
                          style="Hint.TLabel").pack(anchor=tk.W, pady=(6, 0))
 

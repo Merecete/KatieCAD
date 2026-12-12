@@ -212,6 +212,9 @@ und Farbe, Linienart und Linienstärke in der Werkzeugleiste.
 Ein **Projekt** ist ein Ordner mit einer Projektdatei (`*.katieprj`), einer Datei
 pro Blatt (`004_Gestellansicht Gesamt, außen.cadjson` …) und einem Ordner `Bloecke` für Blockdateien. **Die Dateinamen folgen dem Projekt:** Sie heißen immer `<Blattnummer>_<Blattname>.cadjson`. Sobald du ein Blatt umbenennst, verschiebst, löschst, einfügst, duplizierst oder die Dokumentation (Deckblatt, Verzeichnisse, Listen) erzeugst, werden die Dateien (samt `.bak`) automatisch umbenannt, und XREFs auf diese Blätter innerhalb des Projekts werden mit angepasst. Die erzeugten Blätter (Deckblatt, Inhaltsverzeichnis, Geräteliste, Klemmen-, Kabelplan) sind ebenfalls normale, bearbeitbare Dateien (bei der nächsten Aktualisierung der Dokumentation werden sie neu erzeugt). Ein Blatt, das gerade in einem anderen KatieCAD-Fenster offen ist, wird übersprungen. **Projekt › Dateinamen im Projekt angleichen** stellt ältere Projekte (`Blatt_001.cadjson` …) von Hand um. Verweise aus Zeichnungen *außerhalb* des Projekts lassen sich nicht anpassen.
 
+**Ansicht beim Blattwechsel:** In der Seitenleiste unter der Blattliste stellst du ein, was beim Wechseln der Blätter erscheint: *Zuletzt verwendet (wie gespeichert)*, immer der *Modellbereich* oder immer der *Layoutbereich*. Die Einstellung gilt für das Programm und bleibt gespeichert.
+
+
 Menü **Projekt**:
 
 - **Projekt erstellen…**: Name und Speicherort wählen. Das erste Blatt wird angelegt.

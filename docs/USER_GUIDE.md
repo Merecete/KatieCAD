@@ -212,6 +212,9 @@ line weight in the toolbar.
 A **project** is a folder with a project file (`*.katieprj`), one file per sheet
 (`004_Gestellansicht Gesamt, außen.cadjson` …) and a folder `Bloecke` for block files. **The file names follow the project:** they are always `<sheet number>_<sheet name>.cadjson`. Whenever you rename, move, delete, insert or duplicate a sheet, or generate the documentation (cover sheet, index, lists), the files (including `.bak`) are renamed automatically and XREFs to these sheets inside the project are adjusted. The generated sheets (cover sheet, index, device list, terminal and cable plans) are ordinary editable files too (they are rebuilt at the next documentation update). A sheet that is open in another KatieCAD window is skipped. **Project › Match file names in project** converts older projects (`Blatt_001.cadjson` …) by hand. References from drawings *outside* the project cannot be adjusted.
 
+**View when switching sheets:** below the sheet list the sidebar lets you choose what appears when you switch sheets: *Last used (as saved)*, always the *model area* or always the *layout area*. The setting belongs to the program and is kept.
+
+
 **Project** menu:
 
 - **Create project…**: choose a name and location. The first sheet is created.
