@@ -1612,6 +1612,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                              command=lambda a=_art: self.ansicht3d_befehl("neu:" + a))
         m_3d.add_command(label=tr("menu.3d.hutschiene"),
                          command=lambda: self.ansicht3d_befehl("hutschiene"))
+        m_3d.add_command(label=tr("menu.3d.xref"),
+                         command=lambda: self.ansicht3d_befehl("xref"))
         m_3d.add_separator()
         m_3d.add_command(label=tr("menu.3d.loch"),
                          command=lambda: self.ansicht3d_befehl("loch"))
@@ -4376,12 +4378,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.canvas.create_oval(px - 5, py - 5, px + 5, py + 5, outline=FARBEN["orange"],
                                 width=2, tags="vorschau")
 
-    def xref_hinzufuegen(self, pfad=None):
-        """Attach a drawing as an external reference: choose the file, then click the insertion
-        point (like a block)."""
-        if self._ist_layout():
-            self.status.set(tr("msg.xref.layout"))
-            return
+    def xref_datei_waehlen(self, pfad=None):
+        """Asks for the file of a new reference (dialog opens in the project folder) and remembers it
+        for the insertion. False = cancelled / not allowed."""
         if not pfad:
             start = self.projekt.ordner if self.projekt is not None else None
             pfad = filedialog.askopenfilename(
@@ -4391,12 +4390,23 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                            ("KatieCAD", "*.cadjson"), ("DXF / DWG", "*.dxf *.dwg"),
                            (tr("txt.0198"), "*.*")])
         if not pfad:
-            return
+            return False
         eigene = self._datei_pfad
         if eigene and os.path.normcase(os.path.abspath(eigene)) == os.path.normcase(os.path.abspath(pfad)):
             messagebox.showwarning("XREF", tr("msg.xref.selbst"), parent=self.root)
-            return
+            return False
         self._xref_neu_pfad = pfad
+        return True
+
+    def xref_hinzufuegen(self, pfad=None):
+        """Attach a drawing as an external reference: choose the file, then click the insertion
+        point (like a block)."""
+        if self._ist_layout():
+            self.status.set(tr("msg.xref.layout"))
+            return
+        if not self.xref_datei_waehlen(pfad):
+            return
+        pfad = self._xref_neu_pfad
         self._block_einfuege_name = "__xref__"
         self._warte_auf_blockpunkt = True
         self.letzter_punkt = None

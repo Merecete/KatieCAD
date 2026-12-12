@@ -62,6 +62,7 @@ BESCHREIBUNG = {
     "3d:neu:quader": "3D: caja",
     "3d:neu:montageplatte": "3D: placa de montaje",
     "3d:hutschiene": "3D: carril DIN entre dos canaletas",
+    "3d:xref": "3D: insertar referencia externa (XREF)",
     "3d:neu:sammelschiene": "3D: barra colectora",
     "3d:neu:schrank": "3D: armario",
     "3d:neu:zylinder": "3D: cilindro",

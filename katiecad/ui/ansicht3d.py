@@ -772,7 +772,7 @@ def _vorzeichen(k):
 
 
 class Ansicht3D(tk.Frame):
-    MODI = ("flaeche", "linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline", "bem", "kanal", "kanalverb", "hutschiene", "pivot", "text", "messen", "verschieben", "strecken", "drehen") + BAU_MODI
+    MODI = ("flaeche", "linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline", "bem", "kanal", "kanalverb", "hutschiene", "xref", "pivot", "text", "messen", "verschieben", "strecken", "drehen") + BAU_MODI
     SKIZZEN = ("linie", "kreis", "rechteck", "poly", "bogen", "ellipse", "spline")
 
     def __init__(self, app, master=None):
@@ -1891,6 +1891,8 @@ class Ansicht3D(tk.Frame):
             self._kanal_verb_klick(e)
         elif m == "hutschiene":
             self._hutschiene_klick(e)
+        elif m == "xref":
+            self._xref_klick(e)
         elif m in self.SKIZZEN:
             sk = self._skiz
             if sk is None and self.zustand.get("auto", True):
@@ -2200,6 +2202,21 @@ class Ansicht3D(tk.Frame):
         self.app.auswahl = [neu]
         self.app.redraw()
         self.info_var.set(tr("msg.kanal.formstueck_" + r["art"]))
+        self.zeichne()
+
+    def xref_starten(self):
+        """Attach a drawing (e.g. a cabinet sheet of the project) as an external reference: choose the
+        file, then click the insertion point on the floor (snaps like a placed body)."""
+        if not self.app.xref_datei_waehlen():
+            return
+        self.modus_setzen("xref")
+
+    def _xref_klick(self, e):
+        p, _fang = self._platz_pos(e, {"art": "montageplatte", "z": 0.0})
+        if p is None:
+            return
+        self._modus_ende()
+        self.app._xref_einfuegen_an(p[0], p[1])
         self.zeichne()
 
     def _hutschiene_klick(self, e):
@@ -3602,6 +3619,8 @@ class Ansicht3DMixin:
             w.abrunden_dialog()
         elif cmd == "hutschiene":
             w.modus_setzen("hutschiene")
+        elif cmd == "xref":
+            w.xref_starten()
         elif cmd == "pivot":
             w.modus_setzen("pivot")
         elif cmd == "pivot_zentrum":
