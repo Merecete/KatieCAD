@@ -93,6 +93,7 @@ from katiecad.model.core import (
     lot_fuss, linien_schnitt, bbox_enthalten, bbox_ueberlappt,
     punkte_drehen, norm360,
     trim_linie, trim_polylinie, trim_bogen, kreis_zu_bogen,
+    brechen_polylinie, brechen_bogen,
     teile_bogen_durch_winkel,
 )
 from katiecad.ui.dialogs import (
@@ -5325,6 +5326,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 t1, t2 = t2, t1
             t1 = max(0.0, min(L, t1))
             t2 = max(0.0, min(L, t2))
+            if t2 - t1 < 1e-9:
+                self.status.set(tr("msg.brechen.nicht_moeglich"))
+                return
             if t1 > 1e-9:
                 neue_el.append(Linie(ziel.x1, ziel.y1,
                                      ziel.x1 + ux * t1, ziel.y1 + uy * t1,
@@ -5342,9 +5346,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         elif isinstance(ziel, Rechteck):
             pts = [(ziel.x1, ziel.y1), (ziel.x2, ziel.y1),
                    (ziel.x2, ziel.y2), (ziel.x1, ziel.y2)]
-            mitte = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2)
-            schnitte = [p1, p2]
-            teile = trim_polylinie(pts, True, schnitte, mitte)
+            teile = brechen_polylinie(pts, True, p1, p2)
+            if teile is None:
+                self.status.set(tr("msg.brechen.nicht_moeglich"))
+                return
             for (teil_pts, geschlossen) in teile:
                 if len(teil_pts) >= 2:
                     neue_el.append(Polylinie(teil_pts, geschlossen=geschlossen,
@@ -5354,10 +5359,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                               eig_farbe=ziel.eig_farbe,
                                               staerke=ziel.staerke))
         elif isinstance(ziel, Polylinie):
-            mitte = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2)
-            schnitte = [p1, p2]
-            teile = trim_polylinie(list(ziel.punkte), ziel.geschlossen,
-                                   schnitte, mitte)
+            teile = brechen_polylinie(list(ziel.punkte), ziel.geschlossen, p1, p2)
+            if teile is None:
+                self.status.set(tr("msg.brechen.nicht_moeglich"))
+                return
             for (teil_pts, geschlossen) in teile:
                 if len(teil_pts) >= 2:
                     neue_el.append(Polylinie(teil_pts, geschlossen=geschlossen,
@@ -5367,8 +5372,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                               eig_farbe=ziel.eig_farbe,
                                               staerke=ziel.staerke))
         elif isinstance(ziel, Bogen):
-            reste = trim_bogen(ziel.cx, ziel.cy, ziel.r, ziel.start, ziel.ende,
-                               [p1, p2], ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2))
+            reste = brechen_bogen(ziel.cx, ziel.cy, ziel.start, ziel.ende, p1, p2)
+            if reste is None:
+                self.status.set(tr("msg.brechen.nicht_moeglich"))
+                return
             for (s, e) in reste:
                 if bogen_sweep(s, e) > 1e-6:
                     neue_el.append(Bogen(ziel.cx, ziel.cy, ziel.r, s, e,
@@ -5379,6 +5386,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         elif isinstance(ziel, Kreis):
             erg = kreis_zu_bogen(ziel.cx, ziel.cy, ziel.r, p1, p2)
             if erg is None:
+                self.status.set(tr("msg.brechen.nicht_moeglich"))
                 return
             cx, cy, r, s, e = erg
             if bogen_sweep(s, e) > 1e-6:

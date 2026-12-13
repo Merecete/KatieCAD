@@ -613,6 +613,100 @@ def trim_bogen(cx, cy, r, start, ende, treffer_punkte, klick_punkt):
     return stuecke
 
 
+def brechen_polylinie(punkte, geschlossen, p1, p2):
+    """BREAK for polylines / rectangles: the part of the path between the two points (each
+    projected onto the nearest point of the path) is removed. Returns [(points, closed)] (the
+    remaining pieces) or None if the points coincide / the path is unusable. A closed path
+    loses the shorter of the two ways between the points and stays one open polyline."""
+    pts = [tuple(q) for q in punkte]
+    if geschlossen and len(pts) >= 3:
+        pts = pts + [pts[0]]
+    if len(pts) < 2:
+        return None
+    cum = [0.0]
+    for i in range(len(pts) - 1):
+        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
+    gesamt = cum[-1]
+    if gesamt < TRIM_TOL:
+        return None
+
+    def projekt(p):
+        best = None
+        for i in range(len(pts) - 1):
+            a, b = pts[i], pts[i + 1]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            l2 = dx * dx + dy * dy
+            if l2 < 1e-18:
+                continue
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2))
+            d = math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy))
+            if best is None or d < best[0]:
+                best = (d, cum[i] + t * math.sqrt(l2))
+        return best[1] if best else None
+
+    def punkt_bei(sv):
+        for i in range(len(pts) - 1):
+            if sv <= cum[i + 1] or i == len(pts) - 2:
+                l = cum[i + 1] - cum[i]
+                t = 0.0 if l < 1e-18 else max(0.0, min(1.0, (sv - cum[i]) / l))
+                return (pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+                        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t)
+
+    def stueck(a, b):
+        kette = [punkt_bei(a)]
+        for i in range(1, len(pts) - 1):
+            if a + TRIM_TOL < cum[i] < b - TRIM_TOL:
+                kette.append(pts[i])
+        kette.append(punkt_bei(b))
+        sauber = []
+        for q in kette:
+            if not sauber or math.hypot(q[0] - sauber[-1][0], q[1] - sauber[-1][1]) > TRIM_TOL:
+                sauber.append(q)
+        return sauber
+
+    s1, s2 = projekt(p1), projekt(p2)
+    if s1 is None or s2 is None:
+        return None
+    if s1 > s2:
+        s1, s2 = s2, s1
+    if s2 - s1 < TRIM_TOL:
+        return None
+    teile = []
+    if not geschlossen:
+        if s1 > TRIM_TOL:
+            teile.append(stueck(0.0, s1))
+        if gesamt - s2 > TRIM_TOL:
+            teile.append(stueck(s2, gesamt))
+        return [(t, False) for t in teile if len(t) >= 2]
+    if s2 - s1 <= gesamt / 2.0:
+        kette = stueck(s2, gesamt) + stueck(0.0, s1)[1:] if s1 > TRIM_TOL else stueck(s2, gesamt)
+    else:
+        kette = stueck(s1, s2)
+    return [(kette, False)] if len(kette) >= 2 else []
+
+
+def brechen_bogen(cx, cy, start, ende, p1, p2):
+    """BREAK for arcs: the part between the angles of the two points is removed (points outside
+    the arc are moved to its nearest end). Returns [(start, end)] or None."""
+    sw = bogen_sweep(start, ende)
+    s0 = norm360(start)
+
+    def rel(p):
+        w = norm360(math.degrees(math.atan2(p[1] - cy, p[0] - cx)) - s0)
+        if w > sw:
+            w = 0.0 if (w - sw) > (360.0 - w) else sw
+        return w
+    a, b = sorted((rel(p1), rel(p2)))
+    if b - a < 1e-6:
+        return None
+    reste = []
+    if a > 1e-6:
+        reste.append((norm360(s0), norm360(s0 + a)))
+    if sw - b > 1e-6:
+        reste.append((norm360(s0 + b), norm360(s0 + sw)))
+    return reste
+
+
 def kreis_zu_bogen(cx, cy, r, p1, p2):
     a1 = norm360(math.degrees(math.atan2(p1[1] - cy, p1[0] - cx)))
     a2 = norm360(math.degrees(math.atan2(p2[1] - cy, p2[0] - cx)))

@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Fix: **Brechen löschte bei Polylinien, Rechtecken und Bögen das ganze Objekt:** Die beiden Bruchpunkte mussten exakt auf der Kontur liegen (sonst blieb nichts übrig, weil die Logik vom Stutzen übernommen war). Jetzt werden die Punkte auf die Kontur projiziert und nur das Stück dazwischen entfernt (offene Polylinie: zwei Reststücke; Rechteck/geschlossene Polylinie: eine offene Polylinie, der kürzere Weg zwischen den Punkten fällt weg; Bogen: Reststücke außerhalb). Gleiche Punkte ergeben „nicht möglich“ statt einer Änderung. Test: `tests/test_brechen.py`.
 - Neu: **Tastenhilfe (F1) auf Französisch:** Tasten, Mausaktionen und alle Befehlsbeschreibungen erscheinen bei französischer Oberfläche auf Französisch (bisher Englisch).
 - Neu: **Anleitung im Programm:** Neuer Menüpunkt **Hilfe › Anleitung** öffnet die Kurzanleitung in einem eigenen Fenster – auf Deutsch, Englisch, Spanisch oder Französisch (Auswahl im Fenster, Start in der Programmsprache; die Programmsprache bleibt unverändert). Links die Kapitel, rechts der Text, Suchfeld über alle Kapitel (Enter = nächster Treffer). Die Anleitung liegt im Ordner `docs` und ist im Installationspaket enthalten.
 - Neu (Doku): **Spanische Anleitung** `docs/USER_GUIDE.es.md` (vollständige Übersetzung).

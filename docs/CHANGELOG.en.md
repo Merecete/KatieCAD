@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- Fix: **Break deleted the whole object for polylines, rectangles and arcs:** the two break points had to lie exactly on the outline (otherwise nothing was left, because the logic was taken over from Trim). The points are now projected onto the outline and only the part between them is removed (open polyline: two remaining pieces; rectangle/closed polyline: one open polyline, the shorter way between the points is removed; arc: the pieces outside). Identical points give "not possible" instead of a change. Test: `tests/test_brechen.py`.
 - New: **Shortcut help (F1) in French:** keys, mouse actions and all command descriptions now appear in French with the French interface (previously English).
 - New: **User guide in the program:** the new menu item **Help › User guide** opens the quick guide in a window of its own - in German, English, Spanish or French (choose in the window, it starts in the program's language; the program language stays unchanged). Chapters on the left, text on the right, a search field across all chapters (Enter = next hit). The guide is in the folder `docs` and is part of the installation package.
 - New (docs): **Spanish guide** `docs/USER_GUIDE.es.md` (complete translation).
