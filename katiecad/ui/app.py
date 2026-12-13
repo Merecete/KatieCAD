@@ -3187,6 +3187,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.ansicht3d_werkzeug()           # in 3D: basic tools act on the work plane
 
     def _werkzeug_gewechselt_2d(self):
+        vorauswahl = list(self.auswahl)         # for Trim: preselected objects = cutting edges
         self._kabel_p1 = None
         self._leitung_beenden()
         self.letzter_punkt = None
@@ -3208,9 +3209,14 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self.auswahl_leeren()
         wz = self.aktives_werkzeug.get()
         if wz == "stutzen":
-            self._trim_status = "grenzen"
-            self._trim_grenzen = []
+            # like AutoCAD: preselected objects are the cutting edges, otherwise all visible
+            # objects are; then simply click the parts to trim (no separate edge selection)
+            sicht = [el for el in self._aktuelle_elemente_liste() if self._element_sichtbar(el)]
+            self._trim_grenzen = [el for el in vorauswahl if el in sicht] or sicht
+            self._trim_status = "ziele" if self._trim_grenzen else "grenzen"
             self._trim_anzahl = 0
+            if self._trim_grenzen:
+                self.status.set(tr("msg.stutzen.grenzen_gewaehlt", n=len(self._trim_grenzen)))
         elif wz == "brechen":
             self._break_status = "objekt"
             self._break_el = None
@@ -3218,6 +3224,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._update_eingabe_hinweis()
         self.status.set((tr("txt.0073"))
                         + self.aktives_werkzeug.get())
+        if wz == "stutzen" and self._trim_status == "ziele":
+            self.status.set(tr("msg.stutzen.grenzen_gewaehlt", n=len(self._trim_grenzen)))
         wz = self.aktives_werkzeug.get()
         if wz in ELEKTRO_WERKZEUGE:
             if self._ist_layout():
