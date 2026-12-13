@@ -494,83 +494,105 @@ def trim_linie(x1, y1, x2, y2, treffer_punkte, klick_punkt):
     return stuecke
 
 
+def _pfad_mit_laengen(punkte, geschlossen):
+    """Vertices of the path (closed: first point repeated at the end) and the cumulated lengths."""
+    pts = [tuple(q) for q in punkte]
+    if geschlossen and len(pts) >= 3:
+        pts.append(pts[0])
+    cum = [0.0]
+    for i in range(len(pts) - 1):
+        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
+    return pts, cum
+
+
+def _pfad_parameter(pts, cum, p, max_abstand=None):
+    """Path length of the point of the path nearest to `p` (None if farther than max_abstand)."""
+    best = None
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dy * dy
+        if l2 < 1e-18:
+            continue
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2))
+        d = math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy))
+        if best is None or d < best[0]:
+            best = (d, cum[i] + t * math.sqrt(l2))
+    if best is None or (max_abstand is not None and best[0] > max_abstand):
+        return None
+    return best[1]
+
+
+def _pfad_stueck(pts, cum, a, b):
+    """Vertices of the path between the path lengths a <= b."""
+    def punkt_bei(sv):
+        for i in range(len(pts) - 1):
+            if sv <= cum[i + 1] or i == len(pts) - 2:
+                l = cum[i + 1] - cum[i]
+                t = 0.0 if l < 1e-18 else max(0.0, min(1.0, (sv - cum[i]) / l))
+                return (pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+                        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t)
+    kette = [punkt_bei(a)]
+    for i in range(1, len(pts) - 1):
+        if a + TRIM_TOL < cum[i] < b - TRIM_TOL:
+            kette.append(pts[i])
+    kette.append(punkt_bei(b))
+    sauber = []
+    for q in kette:
+        if not sauber or math.hypot(q[0] - sauber[-1][0], q[1] - sauber[-1][1]) > TRIM_TOL:
+            sauber.append(q)
+    return sauber
+
+
 def trim_polylinie(punkte, geschlossen, treffer_punkte, klick_punkt):
+    """TRIM for polylines / rectangles: the part of the path around the click between the nearest
+    cut points on both sides is removed - also across vertices (the cuts may lie on other
+    segments than the click). Returns [(points, closed)]; unchanged if nothing can be trimmed."""
     if len(punkte) < 2:
         return [(punkte, geschlossen)]
-    segs = []
-    n = len(punkte)
-    for i in range(n - 1):
-        segs.append((punkte[i], punkte[i + 1], i, False))
-    if geschlossen and n >= 3:
-        segs.append((punkte[-1], punkte[0], n - 1, True))
-    schnitte = [[] for _ in segs]
-    for (px, py) in treffer_punkte:
-        for idx, (a, b, _i, _cl) in enumerate(segs):
-            erg = _punkt_auf_segment_param(px, py, a[0], a[1], b[0], b[1])
-            if erg is not None:
-                schnitte[idx].append(erg[0])
-    klick_seg = None
-    klick_t = None
-    klick_dist = None
-    for idx, (a, b, _i, _cl) in enumerate(segs):
-        L = math.hypot(b[0] - a[0], b[1] - a[1])
-        if L < TRIM_TOL:
-            continue
-        ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
-        t = ((klick_punkt[0] - a[0]) * ux + (klick_punkt[1] - a[1]) * uy)
-        if -TRIM_TOL <= t <= L + TRIM_TOL:
-            tt = max(0.0, min(1.0, t / L))
-            nx, ny = a[0] + (b[0] - a[0]) * tt, a[1] + (b[1] - a[1]) * tt
-            d = math.hypot(klick_punkt[0] - nx, klick_punkt[1] - ny)
-            if klick_dist is None or d < klick_dist:
-                klick_seg = idx
-                klick_t = tt
-                klick_dist = d
-    if klick_seg is None:
+    pts, cum = _pfad_mit_laengen(punkte, geschlossen)
+    gesamt = cum[-1]
+    if gesamt < TRIM_TOL:
         return [(punkte, geschlossen)]
-    ss = sorted(set(schnitte[klick_seg]))
-    links = max([w for w in ss if w <= klick_t] or [0.0])
-    rechts = min([w for w in ss if w >= klick_t] or [1.0])
-    if not geschlossen:
-        seg_a, seg_b, _i, _cl = segs[klick_seg]
-        links_p = (seg_a[0] + (seg_b[0] - seg_a[0]) * links,
-                   seg_a[1] + (seg_b[1] - seg_a[1]) * links)
-        rechts_p = (seg_a[0] + (seg_b[0] - seg_a[0]) * rechts,
-                    seg_a[1] + (seg_b[1] - seg_a[1]) * rechts)
+    zu = bool(geschlossen and len(pts) > len(punkte))
+    sk = _pfad_parameter(pts, cum, klick_punkt)
+    if sk is None:
+        return [(punkte, geschlossen)]
+    schnitte = []
+    for q in treffer_punkte:
+        sv = _pfad_parameter(pts, cum, q, max_abstand=max(TRIM_TOL * 10, 1e-4))
+        if sv is None:
+            continue
+        if zu and sv > gesamt - TRIM_TOL:
+            sv = 0.0                        # the closing point is the start point
+        if not any(abs(sv - w) <= TRIM_TOL for w in schnitte):
+            schnitte.append(sv)
+    schnitte.sort()
+    if not schnitte:
+        return [(punkte, geschlossen)]
+    if not zu:
+        davor = [w for w in schnitte if w < sk - 1e-9]
+        danach = [w for w in schnitte if w > sk + 1e-9]
+        links = davor[-1] if davor else None
+        rechts = danach[0] if danach else None
         teile = []
-        stueck1 = list(punkte[:klick_seg + 1])
-        if links > TRIM_TOL:
-            stueck1.append(links_p)
-        if len(stueck1) >= 2:
-            teile.append((stueck1, False))
-        if rechts < 1.0 - TRIM_TOL:
-            stueck2 = [rechts_p] + list(punkte[klick_seg + 1:])
-            if len(stueck2) >= 2:
-                teile.append((stueck2, False))
-        return teile
-    else:
-        seg_a, seg_b, seg_i, _cl = segs[klick_seg]
-        links_p = (seg_a[0] + (seg_b[0] - seg_a[0]) * links,
-                   seg_a[1] + (seg_b[1] - seg_a[1]) * links)
-        rechts_p = (seg_a[0] + (seg_b[0] - seg_a[0]) * rechts,
-                    seg_a[1] + (seg_b[1] - seg_a[1]) * rechts)
-        kette = [rechts_p]
-        idx = (seg_i + 1) % n
-        for _ in range(n + 1):
-            kette.append(punkte[idx])
-            if idx == klick_seg % n and len(kette) > 1:
-                break
-            idx = (idx + 1) % n
-        if len(kette) >= 2:
-            kette.append(links_p)
-        sauber = []
-        for p in kette:
-            if not sauber or (abs(p[0] - sauber[-1][0]) > TRIM_TOL or
-                              abs(p[1] - sauber[-1][1]) > TRIM_TOL):
-                sauber.append(p)
-        if len(sauber) >= 2:
-            return [(sauber, False)]
-        return []
+        if links is not None and links > TRIM_TOL:
+            teile.append(_pfad_stueck(pts, cum, 0.0, links))
+        if rechts is not None and gesamt - rechts > TRIM_TOL:
+            teile.append(_pfad_stueck(pts, cum, rechts, gesamt))
+        if links is None and rechts is None:
+            return [(punkte, geschlossen)]
+        return [(t, False) for t in teile if len(t) >= 2]
+    if len(schnitte) < 2:
+        return [(punkte, geschlossen)]      # a closed path needs two cuts
+    davor = [w for w in schnitte if w <= sk]
+    danach = [w for w in schnitte if w > sk]
+    links = davor[-1] if davor else schnitte[-1] - gesamt
+    rechts = danach[0] if danach else schnitte[0] + gesamt
+    pts2 = pts + pts[1:]
+    cum2 = cum + [gesamt + c for c in cum[1:]]
+    kette = _pfad_stueck(pts2, cum2, rechts, links + gesamt)
+    return [(kette, False)] if len(kette) >= 2 else []
 
 
 def trim_bogen(cx, cy, r, start, ende, treffer_punkte, klick_punkt):

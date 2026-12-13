@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stub  # noqa: F401
-from katiecad.model.core import brechen_polylinie, brechen_bogen
+from katiecad.model.core import brechen_polylinie, brechen_bogen, trim_polylinie
 
 ok = 0
 
@@ -47,4 +47,20 @@ check(brechen_bogen(0, 0, 0, 180, (50, 0), (0, 50)) == [(90.0, 180.0)], "Bogen")
 r = brechen_bogen(0, 0, 0, 180, (-50, 0), (0, 50))
 check(r == [(0.0, 90.0)], "Bogen, Punkte vertauscht")
 check(brechen_bogen(0, 0, 0, 180, (0, 50), (0, 50)) is None, "Bogen gleicher Punkt")
+# --- TRIM of polylines: cuts may lie on other segments than the click
+P = [(0, 0), (100, 0), (100, 50)]
+t = trim_polylinie(P, False, [(50, 0)], (80, 0))
+check(len(t) == 1 and nah(t[0][0][-1], (50, 0)) and len(t[0][0]) == 2, "Stutzen: einfacher Schnitt")
+t = trim_polylinie(P, False, [(50, 0)], (100, 30))
+check(len(t) == 1 and len(t[0][0]) == 2 and nah(t[0][0][-1], (50, 0)), "Stutzen: Klick hinter der Ecke")
+t = trim_polylinie(P, False, [(100, 10)], (50, 0))
+check(len(t) == 1 and nah(t[0][0][0], (100, 10)) and nah(t[0][0][-1], (100, 50)), "Stutzen: Schnitt auf anderem Segment")
+t = trim_polylinie([(0, 0), (100, 0)], False, [(30, 0), (70, 0)], (50, 0))
+check(len(t) == 2, "Stutzen: Mitte zwischen zwei Schnitten")
+check(trim_polylinie(P, False, [], (50, 0)) == [(P, False)], "Stutzen: ohne Schnitt unveraendert")
+R = [(0, 0), (100, 0), (100, 50), (0, 50)]
+t = trim_polylinie(R, True, [(50, 0), (50, 50), (0, 25), (100, 25)], (100, 40))
+check(len(t) == 1 and nah(t[0][0][0], (50, 50)) and nah(t[0][0][-1], (100, 25)) and len(t[0][0]) == 5, "Stutzen: Rechteck ueber Ecke")
+t = trim_polylinie(R, True, [(50, 0)], (20, 0))
+check(t == [(R, True)], "Stutzen: geschlossen mit nur einem Schnitt unveraendert")
 print(f"OK ({ok} Pruefungen)")

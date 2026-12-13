@@ -5196,6 +5196,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         schnitte = self._schnitte_mit_grenzen(ziel, self._trim_grenzen,
                                              1e-3)
         if not schnitte:
+            self.status.set(tr("msg.stutzen.keine_grenze"))
             return
         liste = self._aktuelle_elemente_liste()
         if ziel not in liste:
