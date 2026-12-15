@@ -41,8 +41,8 @@ KatieCAD brings everything you need for daily work into one tool, ready to use, 
 - **Multilingual UI:** German, English and Spainish (switchable at runtime)
 - **Freely dockable toolbars:** separate bars for tools, electrical and 3D – top, bottom or right, in any order
 
-### Simple 3D modelling
-- **3D view in the same window** (wireframe, orthographic or perspective) with view cube, orbit/pan/zoom and a grid on the work plane
+### 3D modelling
+- **3D view** in the same window (wireframe or hidden-line, orthographic or perspective) with view cube, orbit/pan/zoom and a grid on the work plane; floor selection (in 2D and 3D) hides objects on other floors; 3D walls, doors, windows, roofs, stairs and cable ducts can be drawne
 - **Bodies:** box, cylinder, cone, pyramid, sphere; sizes editable afterwards; pull up 2D shapes like in AutoCAD (extrude, bores and pockets)
 - **Drawing directly on faces** with the normal tools (Line, Polyline, Circle, Rectangle, Dimension, Text) – with highlighted faces, visible snap markers, ortho and typed values
 - **Rotate** about any axis, **round edges** (top, bottom, vertical), relocatable **manipulator** (pivot point)
