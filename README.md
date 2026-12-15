@@ -26,7 +26,7 @@ KatieCAD brings everything you need for daily work into one tool: electrical dia
 - **Cross references** between sheets (outgoing / incoming)
 - **Devices with electrical mask** – designation (IND), type (TYP) and function (PER); main and auxiliary contacts, automatic device references
 - **Terminals and cables**, coordinate field, automatic wiring of connected points
-- **Symbol library** with about 40 standard symbols (contactors, relays, fuses, switches, motors, transformers, …) and your own block library with a block browser
+- **Symbol library** with over 140 standard symbols (contactors, relays, fuses, switches, motors, transformers, …) and your own block library with a block browser
 - **Documentation generator:** cover sheet, table of contents, device list, terminal plan, cable plan; customisable columns via `report_templates/`, CSV export and PDF output
 
 ### General CAD
