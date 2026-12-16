@@ -1,7 +1,7 @@
 # Änderungen
 
 ## 1.2.5
-- Änderung: **Fensterrahmen:** Dialogfenster im Programm haben jetzt einen 3 Pixel breiten Rahmen in der Akzentfarbe des Farbschemas (Violett, Schwarz, Hell) und einen kräftigeren Schatten, damit sie sich besser vom Hintergrund abheben.
+- Änderung: **Fensterschatten:** Der Schatten der Dialogfenster im Programm ist jetzt in der Akzentfarbe des Farbschemas (Violett, Schwarz, Hell) eingefärbt, damit sich die Fenster besser vom Hintergrund abheben.
 - Änderung: **Handbuch (Deutsch) komplett neu geschrieben:** 17 Kapitel in der Reihenfolge, in der man das Programm kennenlernt (Schnellstart, Fenster, Zeichnen, Bearbeiten, Dateien, Projekte, Layout und Druck, Blöcke, Elektro, Listen, Gebäude, 3D, Tasten, Problemlösung), mit kurzen Absätzen und Schritt-für-Schritt-Anleitungen. Entwickler- und Versionshinweise sind entfernt. Die Anleitung im Programm zeigt Befehle in «Anführungszeichen» und setzt bei langen Listen Leerzeilen. Die englische, spanische und französische Fassung sind ebenfalls neu übersetzt. Bei 3D-Modellen steht nirgends mehr „einfache“.
 - Änderung: **Logo-Feld:** Der Rahmen wird auf dem Bildschirm haarfein gezeichnet und im Druck / PDF nicht ausgegeben (nur das Bild).
 - Neu: **Schriftkopf: Firmen-Logo.** Die mitgelieferten Schriftköpfe haben im Feld „Firma“ ein Logo-Feld; Doppelklick wählt die Bilddatei (wird eingepasst und in der Zeichnung gespeichert). In Projekten wird das Logo in den *Projekteigenschaften* („Firmen-Logo“) eingestellt und gilt für alle Blätter und Berichtsseiten. Neues Werkzeug **Einfügen › Logo-Feld** (Befehl `LOGOFELD`): derselbe Rahmen unabhängig vom Schriftkopf, in Größe und Lage frei änderbar.

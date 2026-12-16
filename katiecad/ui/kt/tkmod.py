@@ -1295,12 +1295,12 @@ class _Interp:
 # Wm: methods of Tk and Toplevel
 # ============================================================
 TITEL_H = 28
-RAND_B = 3                      # width of the window frame of dialogs
-FENSTER_RAHMEN = {"farbe": None}   # frame colour (set by the program per colour scheme)
+RAND_B = 1                      # width of the window frame of dialogs (thin)
+FENSTER_RAHMEN = {"farbe": None}   # shadow colour (set by the program per colour scheme)
 
 
 def fensterrahmen_setzen(farbe):
-    """Sets the frame colour of the dialog windows (hex string) and redraws the open ones."""
+    """Sets the shadow colour of the dialog windows (hex string) and redraws the open ones."""
     FENSTER_RAHMEN["farbe"] = farbe
     for w in list(_offene_toplevels):
         w._kt_zeichnen_noetig = True
@@ -2642,12 +2642,14 @@ class Toplevel(Wm, BaseWidget):
             bg = self._kt_farbe_opt("background", (0.94, 0.94, 0.94, 1))
             if not self._kt_ohne_rahmen:
                 # shadow, frame, title bar
-                g.add(Color(0, 0, 0, 0.5))
-                g.add(Rectangle(pos=(kx + 4, ky - 4), size=(aw, ah)))
                 fc = FENSTER_RAHMEN["farbe"]
-                rand = _rgba(fc, None) if fc else None
-                if rand is None:
-                    rand = _heller(bg, 1.9) if sum(bg[:3]) < 1.2 else _heller(bg, 0.6)
+                sf = _rgba(fc, None) if fc else None
+                if sf is not None:
+                    g.add(Color(sf[0], sf[1], sf[2], 0.85))      # tinted glow in the scheme colour
+                else:
+                    g.add(Color(0, 0, 0, 0.35))
+                g.add(Rectangle(pos=(kx + 6, ky - 6), size=(aw, ah)))
+                rand = _heller(bg, 1.9) if sum(bg[:3]) < 1.2 else _heller(bg, 0.6)
                 g.add(Color(*rand))
                 g.add(Rectangle(pos=(kx, ky), size=(aw, ah)))
                 titel_bg = _heller(bg, 0.7) if sum(bg[:3]) < 1.2 else _heller(bg, 0.9)

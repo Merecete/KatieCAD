@@ -144,7 +144,7 @@ _MITTE_MASKE = 0x400 if _TK_MAC else 0x200          # event.state bit of the mid
 def _style_setup(root):
     try:
         from katiecad.ui.kt import tkmod as _kt
-        _kt.fensterrahmen_setzen(FARBEN["cyan"])      # bright frame around dialog windows
+        _kt.fensterrahmen_setzen(FARBEN["cyan"])      # tinted shadow of dialog windows
     except ImportError:
         pass
     st = ttk.Style(root)
