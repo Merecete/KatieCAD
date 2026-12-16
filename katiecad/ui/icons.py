@@ -46,9 +46,11 @@ def _zeichne(name, d, c, f):
     elif name == "linie":
         L([(20, 80), (80, 20)]); P(20, 80); P(80, 20)
     elif name == "polylinie":
-        L([(14, 76), (36, 34), (58, 66), (86, 24)])
-        for x, y in ((14, 76), (36, 34), (58, 66), (86, 24)):
-            P(x, y, 5)
+        # right-angled path with hollow square corner markers (not to be mixed up with the spline)
+        for p, q in (((16, 28), (84, 28)), ((90, 34), (90, 64)), ((84, 70), (52, 70)), ((46, 64), (46, 52))):
+            L([p, q], 4.5)
+        for x, y in ((10, 28), (90, 28), (90, 70), (46, 70), (46, 46)):
+            d.rectangle([(x - 5.5) * f, (y - 5.5) * f, (x + 5.5) * f, (y + 5.5) * f], outline=c, width=max(1, int(3.5 * f)))
     elif name == "kreis":
         d.ellipse([18 * f, 18 * f, 82 * f, 82 * f], outline=c, width=int(w * f))
     elif name == "bogen":
