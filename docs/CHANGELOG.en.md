@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Change: **Window buttons (macOS):** the symbols in the close, minimise and maximise buttons are drawn slightly thinner.
 - Change: **Window shadow:** the shadow of dialog windows in the program is now tinted in the accent colour of the colour scheme (Violet, Black, Light), so the windows stand out better from the background.
 - Change: **German manual completely rewritten:** 17 chapters in the order in which one gets to know the program (quick start, window, drawing, editing, files, projects, layout and printing, blocks, electrical, lists, buildings, 3D, keys, troubleshooting), with short paragraphs and step-by-step instructions. Developer and version remarks are gone. The in-program guide shows commands in «quotes» and puts blank lines in long lists. The English, Spanish and French versions are newly translated as well. The word "simple" no longer appears next to 3D models anywhere.
 - Change: **Logo field:** the frame is drawn as a hairline on the screen and not output in print / PDF (only the picture).

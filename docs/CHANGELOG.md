@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Fenster-Knöpfe (macOS):** Die Symbole in den Knöpfen zum Schließen, Minimieren und Maximieren sind etwas dünner gezeichnet.
 - Änderung: **Fensterschatten:** Der Schatten der Dialogfenster im Programm ist jetzt in der Akzentfarbe des Farbschemas (Violett, Schwarz, Hell) eingefärbt, damit sich die Fenster besser vom Hintergrund abheben.
 - Änderung: **Handbuch (Deutsch) komplett neu geschrieben:** 17 Kapitel in der Reihenfolge, in der man das Programm kennenlernt (Schnellstart, Fenster, Zeichnen, Bearbeiten, Dateien, Projekte, Layout und Druck, Blöcke, Elektro, Listen, Gebäude, 3D, Tasten, Problemlösung), mit kurzen Absätzen und Schritt-für-Schritt-Anleitungen. Entwickler- und Versionshinweise sind entfernt. Die Anleitung im Programm zeigt Befehle in «Anführungszeichen» und setzt bei langen Listen Leerzeilen. Die englische, spanische und französische Fassung sind ebenfalls neu übersetzt. Bei 3D-Modellen steht nirgends mehr „einfache“.
 - Änderung: **Logo-Feld:** Der Rahmen wird auf dem Bildschirm haarfein gezeichnet und im Druck / PDF nicht ausgegeben (nur das Bild).

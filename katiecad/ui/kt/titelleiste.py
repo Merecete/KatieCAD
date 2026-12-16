@@ -673,13 +673,13 @@ class Titelleiste(Widget):
                     g.add(Color(0.28, 0.08, 0.08, 0.9))
                     cx, cy = (x0 + x1) / 2, y0 + HOEHE / 2
                     if name == "zu":
-                        g.add(Line(points=[cx - 3, cy - 3, cx + 3, cy + 3], width=1.25))
-                        g.add(Line(points=[cx - 3, cy + 3, cx + 3, cy - 3], width=1.25))
+                        g.add(Line(points=[cx - 3, cy - 3, cx + 3, cy + 3], width=0.95))
+                        g.add(Line(points=[cx - 3, cy + 3, cx + 3, cy - 3], width=0.95))
                     elif name == "min":
-                        g.add(Line(points=[cx - 3.5, cy, cx + 3.5, cy], width=1.25))
+                        g.add(Line(points=[cx - 3.5, cy, cx + 3.5, cy], width=0.95))
                     else:
-                        g.add(Line(points=[cx - 3, cy, cx + 3, cy], width=1.25))
-                        g.add(Line(points=[cx, cy - 3, cx, cy + 3], width=1.25))
+                        g.add(Line(points=[cx - 3, cy, cx + 3, cy], width=0.95))
+                        g.add(Line(points=[cx, cy - 3, cx, cy + 3], width=0.95))
             if tex is not None:
                 fontmod.text_zeichnen(g, tex, text, (int(W / 2 - tex.size[0] / 2),
                                                      int(y0 + HOEHE / 2 - tex.size[1] / 2)), tex.size)
