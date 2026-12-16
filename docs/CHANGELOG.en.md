@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Change: **Window frame:** dialog windows in the program now have a 3 pixel frame in the accent colour of the colour scheme (Violet, Black, Light) and a stronger shadow, so they stand out better from the background.
 - Change: **German manual completely rewritten:** 17 chapters in the order in which one gets to know the program (quick start, window, drawing, editing, files, projects, layout and printing, blocks, electrical, lists, buildings, 3D, keys, troubleshooting), with short paragraphs and step-by-step instructions. Developer and version remarks are gone. The in-program guide shows commands in «quotes» and puts blank lines in long lists. The English, Spanish and French versions are newly translated as well. The word "simple" no longer appears next to 3D models anywhere.
 - Change: **Logo field:** the frame is drawn as a hairline on the screen and not output in print / PDF (only the picture).
 - New: **Title block: company logo.** The supplied title blocks have a logo field in the “Company” cell; double click picks the image file (fitted in and stored in the drawing). In projects the logo is set in the *project properties* (“Company logo”) and applies to all sheets and report pages. New tool **Insert › Logo field** (command `LOGOFIELD`): the same frame independent of a title block, freely changeable in size and position.

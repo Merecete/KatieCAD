@@ -1295,6 +1295,18 @@ class _Interp:
 # Wm: methods of Tk and Toplevel
 # ============================================================
 TITEL_H = 28
+RAND_B = 3                      # width of the window frame of dialogs
+FENSTER_RAHMEN = {"farbe": None}   # frame colour (set by the program per colour scheme)
+
+
+def fensterrahmen_setzen(farbe):
+    """Sets the frame colour of the dialog windows (hex string) and redraws the open ones."""
+    FENSTER_RAHMEN["farbe"] = farbe
+    for w in list(_offene_toplevels):
+        w._kt_zeichnen_noetig = True
+
+
+_offene_toplevels = []
 
 
 class Wm:
@@ -2509,6 +2521,7 @@ class Toplevel(Wm, BaseWidget):
         self._kt_titel = r._kt_titel or "tk"
         self._kt_titel_drag = None
         r._kt_toplevels.append(self)
+        _offene_toplevels.append(self)
         self._kt_anhaengen()
         self._kt_layout_planen()
 
@@ -2555,16 +2568,16 @@ class Toplevel(Wm, BaseWidget):
                 self._kt_root_._kt_fokus_zurueck()
 
     def _kt_client_dx(self):
-        return 0 if self._kt_ohne_rahmen else 1
+        return 0 if self._kt_ohne_rahmen else RAND_B
 
     def _kt_client_dy(self):
         return 0 if self._kt_ohne_rahmen else TITEL_H
 
     def _kt_aussen_w(self):
-        return self._kt_w + (0 if self._kt_ohne_rahmen else 2)
+        return self._kt_w + (0 if self._kt_ohne_rahmen else 2 * RAND_B)
 
     def _kt_aussen_h(self):
-        return self._kt_h + (0 if self._kt_ohne_rahmen else TITEL_H + 1)
+        return self._kt_h + (0 if self._kt_ohne_rahmen else TITEL_H + RAND_B)
 
     def winfo_rootx(self):
         return int(self._kt_x + self._kt_client_dx())
@@ -2629,14 +2642,17 @@ class Toplevel(Wm, BaseWidget):
             bg = self._kt_farbe_opt("background", (0.94, 0.94, 0.94, 1))
             if not self._kt_ohne_rahmen:
                 # shadow, frame, title bar
-                g.add(Color(0, 0, 0, 0.35))
+                g.add(Color(0, 0, 0, 0.5))
                 g.add(Rectangle(pos=(kx + 4, ky - 4), size=(aw, ah)))
-                rand = _heller(bg, 1.9) if sum(bg[:3]) < 1.2 else _heller(bg, 0.6)
+                fc = FENSTER_RAHMEN["farbe"]
+                rand = _rgba(fc, None) if fc else None
+                if rand is None:
+                    rand = _heller(bg, 1.9) if sum(bg[:3]) < 1.2 else _heller(bg, 0.6)
                 g.add(Color(*rand))
                 g.add(Rectangle(pos=(kx, ky), size=(aw, ah)))
                 titel_bg = _heller(bg, 0.7) if sum(bg[:3]) < 1.2 else _heller(bg, 0.9)
                 g.add(Color(*titel_bg))
-                g.add(Rectangle(pos=(kx + 1, ky + ah - TITEL_H), size=(aw - 2, TITEL_H - 1)))
+                g.add(Rectangle(pos=(kx + RAND_B, ky + ah - TITEL_H), size=(aw - 2 * RAND_B, TITEL_H - RAND_B)))
                 vg = (0.95, 0.95, 0.95, 1) if sum(bg[:3]) < 1.2 else (0.1, 0.1, 0.1, 1)
                 tex = fontmod.text_textur(self._kt_titel, "TkDefaultFont")
                 if tex is not None:
@@ -2648,7 +2664,7 @@ class Toplevel(Wm, BaseWidget):
                 g.add(Line(points=[cx - 5, cy - 5, cx + 5, cy + 5], width=1.2))
                 g.add(Line(points=[cx - 5, cy + 5, cx + 5, cy - 5], width=1.2))
                 g.add(Color(*bg))
-                g.add(Rectangle(pos=(kx + 1, ky + 1), size=(self._kt_w, self._kt_h)))
+                g.add(Rectangle(pos=(kx + RAND_B, ky + RAND_B), size=(self._kt_w, self._kt_h)))
             else:
                 g.add(Color(*bg))
                 g.add(Rectangle(pos=(kx, ky), size=(self._kt_w, self._kt_h)))
@@ -2682,6 +2698,8 @@ class Toplevel(Wm, BaseWidget):
         r = self._kt_root_
         if r._kt_grab is not None and _ist_in(r._kt_grab, self):
             r._kt_grab = None
+        if self in _offene_toplevels:
+            _offene_toplevels.remove(self)
         BaseWidget.destroy(self)
 
 
