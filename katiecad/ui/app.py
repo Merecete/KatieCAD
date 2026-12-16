@@ -205,6 +205,7 @@ def _style_setup(root):
 
     st.configure("TCombobox",
                  fieldbackground=FARBEN["bg_hell"],
+                 insertcolor=FARBEN["cyan"],
                  background=FARBEN["bg_hell"],
                  foreground=FARBEN["cyan"],
                  arrowcolor=FARBEN["cyan"],
@@ -215,6 +216,7 @@ def _style_setup(root):
 
     st.configure("TSpinbox",
                  fieldbackground=FARBEN["bg_hell"],
+                 insertcolor=FARBEN["cyan"],
                  background=FARBEN["bg_hell"],
                  foreground=FARBEN["cyan"],
                  arrowcolor=FARBEN["cyan"],
