@@ -137,12 +137,55 @@ def _mac_dateidialog(funktion, kw):
         return _osascript(["POSIX path of (choose folder%s%s)" % (prompt, ort)]) or ""
     # asksaveasfilename
     name = kw.get("initialfile") or ""
+    ende = kw.get("defaultextension") or ""
+    ende = ("." + ende.lstrip(".")).lower() if ende else ""
+    alle = _mac_endungen(kw.get("filetypes"))
+    gruppen = _mac_gruppen(kw.get("filetypes"))
+    if len(gruppen) >= 2:
+        # The system save panel of osascript has no file type list: it is asked for first.
+        vorwahl = next((g for g in gruppen if ende and ende[1:] in g[1]), gruppen[0])
+        titel_w = _mac_text("dlg.dateityp", "File type")
+        wahl = _osascript(["choose from list {%s} with prompt %s default items {%s} "
+                           "OK button name %s" % (", ".join(_as_text(g[0]) for g in gruppen),
+                                                  _as_text(titel_w), _as_text(vorwahl[0]),
+                                                  _as_text("OK"))])
+        if not wahl or wahl == "false":
+            return ""
+        gewaehlt = next((g for g in gruppen if g[0] == wahl), vorwahl)
+        ende = "." + gewaehlt[1][0]
+        if name:
+            name = os.path.splitext(name)[0] + ende
     vorgabe = (" default name " + _as_text(name)) if name else ""
     erg = _osascript(["POSIX path of (choose file name%s%s%s)" % (prompt, vorgabe, ort)]) or ""
-    ende = kw.get("defaultextension") or ""
-    if erg and ende and not os.path.splitext(erg)[1]:
-        erg += ende if ende.startswith(".") else "." + ende
+    if erg and ende:
+        e = os.path.splitext(erg)[1].lower().lstrip(".")
+        if not e or (len(gruppen) >= 2 and e not in alle):
+            erg += ende                      # none typed (or an unknown one): the chosen type
     return erg
+
+
+def _mac_gruppen(filetypes):
+    """[(label shown, [extensions])] of the Tk filetypes (entries without a fixed extension skipped)."""
+    gruppen = []
+    try:
+        for eintrag in filetypes or []:
+            e = _mac_endungen([eintrag])
+            if e:
+                text = "%s (%s)" % (eintrag[0], ", ".join("*." + x for x in e))
+                if text not in [g[0] for g in gruppen]:
+                    gruppen.append((text, e))
+    except (TypeError, IndexError):
+        return []
+    return gruppen
+
+
+def _mac_text(schluessel, vorgabe):
+    try:
+        from katiecad.common.i18n import tr
+        t = tr(schluessel)
+        return t if t and t != schluessel else vorgabe
+    except Exception:
+        return vorgabe
 
 
 def _mac_farbe(kw):
@@ -228,52 +271,66 @@ messagebox = _modul(
 
 
 # ------------------------------------------------------------ simpledialog
+def _abfrage_pruefen(umwandeln, minvalue, maxvalue, fehlertext, text):
+    """-> (value, None) or (None, error text) like Tk's simpledialog."""
+    from katiecad.common.i18n import tr
+    try:
+        wert = umwandeln(text)
+    except ValueError:
+        return None, (fehlertext or tr("dlg.eingabe.ungueltig"))
+    if minvalue is not None and wert < minvalue:
+        return None, tr("dlg.eingabe.min", p0=minvalue)
+    if maxvalue is not None and wert > maxvalue:
+        return None, tr("dlg.eingabe.max", p0=maxvalue)
+    return wert, None
+
+
 class _Abfrage:
     """Like tkinter.simpledialog: Label, Entry, OK / Cancel - in the colours of the program
-    (ttk widgets, background of the other dialogs) and in the language of the interface."""
+    (built like the other dialogs: ttk widgets, background, fixed size) and in the language of the
+    interface. If that should fail for any reason, the plain version is used (never no window)."""
 
     def __init__(self, title, prompt, initialvalue=None, parent=None, umwandeln=str,
                  minvalue=None, maxvalue=None, fehlertext=""):
+        self.ergebnis = None
+        args = (title, prompt, initialvalue, parent, umwandeln, minvalue, maxvalue, fehlertext)
+        try:
+            self._themed(*args)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            self._einfach(*args)
+
+    def _themed(self, title, prompt, initialvalue, parent, umwandeln, minvalue, maxvalue, fehlertext):
         from katiecad.common.i18n import tr
         from katiecad.model.core import FARBEN
         from katiecad.ui.kt import ttkmod as TT
-        self.ergebnis = None
         root = T._base.ROOT[0]
         eltern = parent.winfo_toplevel() if parent is not None else root
         dlg = T.Toplevel(eltern)
         dlg.title(title or "")
         dlg.resizable(False, False)
-        try:
-            dlg.configure(bg=FARBEN["bg_mittel"])
-        except Exception:
-            pass
+        zeilen = 1 + len(str(prompt)) // 52 + str(prompt).count("\n")
+        dlg.geometry(f"400x{100 + 18 * zeilen}")
+        dlg.configure(bg=FARBEN["bg_mittel"])
         rahmen = TT.Frame(dlg, padding=12)
         rahmen.pack(fill=T.BOTH, expand=True)
-        TT.Label(rahmen, text=prompt, justify=T.LEFT, wraplength=420).pack(anchor=T.W)
-        e = TT.Entry(rahmen, width=34)
-        e.pack(fill=T.X, pady=(6, 8))
-        if initialvalue is not None:
-            e.insert(0, str(initialvalue))
-            e.select_range(0, T.END)
+        TT.Label(rahmen, text=prompt, wraplength=370).pack(anchor=T.W)
+        var = T.StringVar(value="" if initialvalue is None else str(initialvalue))
+        e = TT.Entry(rahmen, textvariable=var, width=40)
+        e.pack(fill=T.X, pady=6)
         box = TT.Frame(rahmen)
-        self._dlg, self._kt_e = dlg, e
+        box.pack(pady=4)
+
+        def schliessen():
+            dlg.grab_release()
+            dlg.destroy()
 
         def ok(_ev=None):
-            """OK / Return in the input dialog: converts and checks the value (type, minimum,
-            maximum like Tk's simpledialog); on an error the message is shown and the dialog
-            stays open.
-            """
-            s = e.get()
-            try:
-                wert = umwandeln(s)
-            except ValueError:
-                fehler(fehlertext or tr("dlg.eingabe.ungueltig"))
-                return "break"
-            if minvalue is not None and wert < minvalue:
-                fehler(tr("dlg.eingabe.min", p0=minvalue))
-                return "break"
-            if maxvalue is not None and wert > maxvalue:
-                fehler(tr("dlg.eingabe.max", p0=maxvalue))
+            wert, fehler = _abfrage_pruefen(umwandeln, minvalue, maxvalue, fehlertext, var.get())
+            if fehler:
+                messagebox.showwarning(tr("dlg.eingabe.titel"), fehler)
+                e.focus_set()
                 return "break"
             self.ergebnis = wert
             schliessen()
@@ -283,26 +340,59 @@ class _Abfrage:
             schliessen()
             return "break"
 
-        def fehler(text):
-            messagebox.showwarning(tr("dlg.eingabe.titel"), text)
-            e.focus_set()
-
-        def schliessen():
-            dlg.grab_release()
-            dlg.destroy()
-
         TT.Button(box, text=tr("dlg.ok"), command=ok).pack(side=T.LEFT, padx=4)
         TT.Button(box, text=tr("dlg.abbrechen"), command=abbruch).pack(side=T.LEFT, padx=4)
-        box.pack()
         dlg.bind("<Return>", ok)
         dlg.bind("<KP_Enter>", ok)
         dlg.bind("<Escape>", abbruch)
         dlg.protocol("WM_DELETE_WINDOW", abbruch)
         dlg.update_idletasks()
         if eltern is not None and eltern is not root:
-            x = eltern.winfo_rootx() + 50
-            y = eltern.winfo_rooty() + 50
-            dlg.geometry(f"+{x}+{y}")
+            dlg.geometry(f"+{eltern.winfo_rootx() + 50}+{eltern.winfo_rooty() + 50}")
+        e.focus_set()
+        e.select_range(0, T.END)
+        dlg.grab_set()
+        dlg.wait_window()
+
+    def _einfach(self, title, prompt, initialvalue, parent, umwandeln, minvalue, maxvalue, fehlertext):
+        """Plain Tk look (white) - only the fallback."""
+        root = T._base.ROOT[0]
+        eltern = parent.winfo_toplevel() if parent is not None else root
+        dlg = T.Toplevel(eltern)
+        dlg.title(title or "")
+        dlg.resizable(False, False)
+        T.Label(dlg, text=prompt, justify=T.LEFT).grid(row=0, padx=5, sticky=T.W)
+        e = T.Entry(dlg, name="entry")
+        e.grid(row=1, padx=5, sticky=T.W + T.E)
+        if initialvalue is not None:
+            e.insert(0, str(initialvalue))
+            e.select_range(0, T.END)
+        box = T.Frame(dlg)
+
+        def schliessen():
+            dlg.grab_release()
+            dlg.destroy()
+
+        def ok(_ev=None):
+            wert, fehler = _abfrage_pruefen(umwandeln, minvalue, maxvalue, fehlertext, e.get())
+            if fehler:
+                messagebox.showwarning("", fehler)
+                e.focus_set()
+                return "break"
+            self.ergebnis = wert
+            schliessen()
+            return "break"
+
+        def abbruch(_ev=None):
+            schliessen()
+            return "break"
+
+        T.Button(box, text="OK", width=10, command=ok, default=T.ACTIVE).pack(side=T.LEFT, padx=5, pady=5)
+        T.Button(box, text="Cancel", width=10, command=abbruch).pack(side=T.LEFT, padx=5, pady=5)
+        box.grid(row=2)
+        dlg.bind("<Return>", ok)
+        dlg.bind("<Escape>", abbruch)
+        dlg.protocol("WM_DELETE_WINDOW", abbruch)
         e.focus_set()
         dlg.grab_set()
         dlg.wait_window()
