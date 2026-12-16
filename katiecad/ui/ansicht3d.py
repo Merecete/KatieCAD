@@ -95,7 +95,7 @@ def koerper_bauen(art, par, x, y, z):
 
 class _BlockDialog(tk.Toplevel):
     """Base of the block dialogs (mounting plate, busbars): two columns (block data | insertion),
-    result = (par, (x, y, z), mit_klick) in mm. The insertion point is a defined corner of the
+    result = (par, (x, y, z)) in mm. The insertion point is a defined corner of the
     block; with 'place with click' it snaps onto a snap point and is then moved DOWN by the
     entered height ('ab'), so nobody has to know absolute 3D coordinates."""
     TITEL = ""
@@ -157,30 +157,17 @@ class _BlockDialog(tk.Toplevel):
         """Absolute position (only without click; with click the insertion point is clicked and
         the position relative to it is asked afterwards, see LageDialog)."""
         self.pos_felder = [self.feld(key, tr("d3.dlg." + key), wert) for key, wert in (
-            ("x", self.ort[0] / self.f), ("y", self.ort[1] / self.f), ("z", 0.0))]
+            ("x", self.ort[0] / self.f), ("y", self.ort[1] / self.f),
+            ("z", (self.ort[2] / self.f) if len(self.ort) > 2 else 0.0))]
 
     def abschluss(self):
-        self.klick = tk.BooleanVar(value=not self.werte)
-        if not self.werte:
-            ttk.Checkbutton(self.rahmen, text=tr("d3.dlg.klick"), variable=self.klick,
-                            command=self._klick_geaendert
-                            ).grid(row=self.zeile, column=0, columnspan=2, sticky=tk.W, pady=6)
         bt = ttk.Frame(self.aussen)
         bt.grid(row=1, column=0, columnspan=2, pady=(10, 0))
         ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
         ttk.Button(bt, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=6)
         self.bind("<Return>", lambda e: self._ok())
         self.bind("<Escape>", lambda e: self.destroy())
-        self._klick_geaendert()
         _modal(self)
-
-    def _klick_geaendert(self):
-        # with a click the X / Y fields are not needed; Z is the height of the click plane
-        for e in getattr(self, "pos_felder", [])[:2]:
-            try:
-                e.configure(state=("disabled" if self.klick.get() else "normal"))
-            except Exception:
-                pass
 
     def _zahl(self, key):
         return float(self.vars[key].get().strip().replace(",", "."))
@@ -195,7 +182,7 @@ class _BlockDialog(tk.Toplevel):
         except ValueError:
             messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
             return
-        self.result = (par, pos, bool(self.klick.get()))
+        self.result = (par, pos)
         self.destroy()
 
 
@@ -288,7 +275,6 @@ class SammelschienenDialog(_BlockDialog):
         self.vars["traeger"].set(bool(par["traeger"]))
         for k, v in zip(("x", "y", "z"), pos):
             self._setze(k, v)
-        self._klick_geaendert()
 
     def _gewaehlt(self):
         i = self._namen.index(self.auswahl.get())
@@ -330,53 +316,9 @@ class _Abbruch(Exception):
     pass
 
 
-class LageDialog(tk.Toplevel):
-    """Second step of placing a block: position relative to the clicked insertion point.
-    result = (dy, dz) in mm: + to the rear / + UP (the block stands on its insertion point)."""
-
-    def __init__(self, parent, faktor, einheit, vorgabe=(0.0, 0.0, 0.0)):
-        super().__init__(parent)
-        self.result = None
-        self.f = faktor
-        self.title(tr("d3.lage.titel"))
-        self.transient(parent)
-        self.configure(bg=FARBEN["bg_mittel"])
-        self.resizable(False, False)
-        f = ttk.Frame(self, padding=12)
-        f.pack(fill=tk.BOTH, expand=True)
-        ttk.Label(f, text=tr("d3.lage.hinweis"), wraplength=360, justify=tk.LEFT
-                  ).grid(row=0, column=0, columnspan=2, sticky=tk.W, pady=(0, 8))
-        self.vars = {}
-        for r, (key, text, wert) in enumerate((("tief", tr("d3.lage.tief"), vorgabe[1]),
-                                               ("hoehe", tr("d3.lage.hoehe"), vorgabe[2])), 1):
-            ttk.Label(f, text=f"{text} ({einheit})").grid(row=r, column=0, sticky=tk.W, pady=3)
-            v = tk.StringVar(value="%g" % (wert / faktor))
-            self.vars[key] = v
-            e = ttk.Entry(f, textvariable=v, width=12)
-            e.grid(row=r, column=1, sticky=tk.W, padx=8, pady=3)
-            if key == "hoehe":
-                e.focus_set()
-        bt = ttk.Frame(f)
-        bt.grid(row=5, column=0, columnspan=2, pady=(10, 0))
-        ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
-        ttk.Button(bt, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=6)
-        self.bind("<Return>", lambda e: self._ok())
-        self.bind("<Escape>", lambda e: self.destroy())
-        _modal(self)
-
-    def _ok(self):
-        try:
-            self.result = tuple(float(self.vars[k].get().strip().replace(",", ".")) * self.f
-                                for k in ("tief", "hoehe"))
-        except ValueError:
-            messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
-            return
-        self.destroy()
-
-
 class SchrankDialog(tk.Toplevel):
     """Standard control cabinet: pick a size or enter free dimensions. result as in
-    Koerper3DDialog = (par, (x, y, z), mit_klick) in mm."""
+    Koerper3DDialog = (par, (x, y, z)) in mm."""
 
     def __init__(self, parent, faktor, einheit, ort, werte=None):
         """werte = (par, pos) of an existing cabinet: edit mode (values preset, no click placement)."""
@@ -404,7 +346,7 @@ class SchrankDialog(tk.Toplevel):
                   ("tiefe", tr("d3.dlg.tiefe"), 300), ("pb", tr("d3.schrank.pb"), 499),
                   ("ph", tr("d3.schrank.ph"), 1696),
                   ("x", tr("d3.dlg.x"), ort[0] / faktor), ("y", tr("d3.dlg.y"), ort[1] / faktor),
-                  ("z", tr("d3.dlg.z"), 0.0)]
+                  ("z", tr("d3.dlg.z"), (ort[2] / faktor) if len(ort) > 2 else 0.0)]
         for key, text, wert in felder:
             ttk.Label(f, text=text + f" ({einheit})").grid(row=r, column=0, sticky=tk.W, pady=3)
             v = tk.StringVar(value="%g" % wert)
@@ -433,11 +375,6 @@ class SchrankDialog(tk.Toplevel):
                      values=[tr("d3.schrank.ohne")] + [f"{h} mm" for h in SCHR.SOCKEL_HOEHEN[1:]]
                      ).grid(row=r, column=1, sticky=tk.W, padx=8, pady=3)
         r += 1
-        self.klick = tk.BooleanVar(value=not werte)
-        if not werte:
-            ttk.Checkbutton(f, text=tr("d3.dlg.klick"), variable=self.klick
-                            ).grid(row=r, column=0, columnspan=2, sticky=tk.W, pady=6)
-            r += 1
         bt = ttk.Frame(f)
         bt.grid(row=r, column=0, columnspan=2, pady=(6, 0))
         ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
@@ -502,12 +439,12 @@ class SchrankDialog(tk.Toplevel):
         except ValueError:
             messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
             return
-        self.result = (par, pos, bool(self.klick.get()))
+        self.result = (par, pos)
         self.destroy()
 
 
 class Koerper3DDialog(tk.Toplevel):
-    """Parameters of a new 3D body. result = (par, (x, y, z), mit_klick) in mm."""
+    """Parameters of a new 3D body. result = (par, (x, y, z)) in mm."""
 
     def __init__(self, parent, art, faktor, einheit, ort):
         super().__init__(parent)
@@ -523,18 +460,15 @@ class Koerper3DDialog(tk.Toplevel):
         zeilen = list(PARAMETER[art])
         felder = [(k, tr("d3.dlg." + k), VORGABE[k]) for k in zeilen]
         felder += [("x", tr("d3.dlg.x"), ort[0] / faktor), ("y", tr("d3.dlg.y"), ort[1] / faktor),
-                   ("z", tr("d3.dlg.z"), 0.0)]
+                   ("z", tr("d3.dlg.z"), (ort[2] / faktor) if len(ort) > 2 else 0.0)]
         for r, (key, text, wert) in enumerate(felder):
             ttk.Label(f, text=text + (f" ({einheit})" if key != "ecken" else "")
                       ).grid(row=r, column=0, sticky=tk.W, pady=3)
             v = tk.StringVar(value=("%g" % wert))
             self.vars[key] = v
             ttk.Entry(f, textvariable=v, width=12).grid(row=r, column=1, padx=8, pady=3)
-        self.klick = tk.BooleanVar(value=True)
-        ttk.Checkbutton(f, text=tr("d3.dlg.klick"), variable=self.klick
-                        ).grid(row=len(felder), column=0, columnspan=2, sticky=tk.W, pady=6)
         bt = ttk.Frame(f)
-        bt.grid(row=len(felder) + 1, column=0, columnspan=2, pady=(6, 0))
+        bt.grid(row=len(felder), column=0, columnspan=2, pady=(6, 0))
         ttk.Button(bt, text="OK", command=self._ok).pack(side=tk.LEFT, padx=6)
         ttk.Button(bt, text=tr("dlg.abbrechen"),
             command=self.destroy).pack(side=tk.LEFT, padx=6)
@@ -559,7 +493,7 @@ class Koerper3DDialog(tk.Toplevel):
         except ValueError:
             messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)
             return
-        self.result = (par, pos, bool(self.klick.get()))
+        self.result = (par, pos)
         self.destroy()
 
 
@@ -2369,7 +2303,7 @@ class Ansicht3D(tk.Frame):
         vor = XrefElement(0.0, 0.0, pfad, pfad_abs=os.path.abspath(pfad))
         vor._laden(erzwingen=True)
         self._modus_ende()
-        self._platz = {"art": "xref", "par": None, "z": 0.0, "maus": self._maus, "lage": False,
+        self._platz = {"art": "xref", "par": None, "z": 0.0, "maus": self._maus,
                        "xref": vor}
         self.info_var.set(tr("d3.modus.xref"))
         self.zeichne()
@@ -2466,6 +2400,9 @@ class Ansicht3D(tk.Frame):
     def _skizze_abschliessen(self):
         """Enter: closes a polyline sketch / ends a spline."""
         sk = self._skiz
+        if self._platz is not None and self._platz.get("phase") == "mass":
+            self._masse_eingabe("")                      # Enter without sizes: the dialog
+            return
         if self._bau_abschliessen():
             return
         if sk and sk["form"] == "spline" and len(sk["pts"]) >= 2:
@@ -2497,9 +2434,11 @@ class Ansicht3D(tk.Frame):
                     koerper = []
                 elif pl.get("kopie"):
                     koerper = [b for b in self._kopie_bilden(pl, p) if hasattr(b, "netz") or hasattr(b, "netze")]
+                elif pl["par"] is None:                 # cabinet / plate / busbar: only the point
+                    koerper = []
                 else:
                     koerper = [koerper_bauen(pl["art"], pl["par"], p[0], p[1], p[2])]
-                if pl.get("lage"):                  # insertion point = mouse: mark it clearly
+                if pl.get("neu") and pl["par"] is None:                  # insertion point = mouse: mark it clearly
                     for d in ((60, 0, 0), (0, 60, 0), (0, 0, 60)):
                         self._linie(G.v_sub(p, d), G.v_add(p, d), FARBEN["orange"], 2, None, "vorschau")
                 for body in koerper:
@@ -2999,6 +2938,8 @@ class Ansicht3D(tk.Frame):
         'x,y' on the work plane; then circle: radius, rectangle: 'width,height' (or 'width x
         height'), line: 'length' or 'length<angle', polyline: 'x,y' or '@dx,dy'. -> True if used."""
         m = self._modus
+        if self._platz is not None and self._platz.get("phase") == "mass":
+            return self._masse_eingabe(text)
         if m in BAU_PUNKTE:
             return self._bau_eingabe(text)
         if m == "drehen":
@@ -3140,26 +3081,94 @@ class Ansicht3D(tk.Frame):
     # creating bodies
     # ------------------------------------------------------------------
     def neuer_koerper(self, art):
-        k = self.kamera
-        if art in ("schrank", "montageplatte", "sammelschiene"):
-            klasse = {"schrank": SchrankDialog, "montageplatte": MontageplatteDialog,
-                      "sammelschiene": SammelschienenDialog}[art]
-            dlg = klasse(self.app.root, self.app._einh_faktor(), self.app.einheit.get(),
-                         (k.ziel[0], k.ziel[1]))
-        else:
-            dlg = Koerper3DDialog(self.app.root, art, self.app._einh_faktor(),
-                                  self.app.einheit.get(), (k.ziel[0], k.ziel[1]))
-        self.app.root.wait_window(dlg)
-        if not dlg.result:
-            return
-        par, pos, mit_klick = dlg.result
+        """New body: like in 2D the FACE is clicked first (the horizontal face under the mouse,
+        else the ground plane). Then the sizes are typed in the input line of the main window
+        (box: length,width,height; cone: radius,height ...) -> Enter creates the body. Enter
+        without sizes or a wrong entry opens the dialog (position already filled in)."""
         self._modus_ende()
-        if mit_klick:
-            self._platz = {"art": art, "par": par, "z": pos[2], "maus": None,
-                           "lage": art in ("montageplatte", "sammelschiene")}
-            self.info_var.set(tr("d3.msg.platz_lage" if self._platz["lage"] else "d3.msg.platzieren"))
+        par = None
+        if art in PARAMETER:
+            f = self.app._einh_faktor()
+            par = {k: (VORGABE[k] if k == "ecken" else VORGABE[k] * f) for k in PARAMETER[art]}
+        self._platz = {"art": art, "par": par, "z": 0.0, "maus": None,
+                       "neu": True, "phase": "klick", "pos": None}
+        self.info_var.set(tr("d3.msg.flaeche_klick"))
+        self.zeichne()
+
+    def _neu_basis(self, e):
+        """Base point of a new body: on the horizontal face under the mouse, else on the ground
+        plane (z = 0). -> (x, y, z) or None"""
+        z = 0.0
+        fl = self._flaeche_unter(e) if self.zustand.get("auto", True) else None
+        if fl:
+            o = fl[0]
+            n = G.ebene_basis(o)[2]
+            ln = math.sqrt(sum(c * c for c in n)) or 1.0
+            if abs(n[2]) / ln > 0.999:
+                z = o[2]
+        return self._bodenpunkt(e, z)
+
+    def _masse_lesen(self, art, text):
+        """Typed sizes 'a,b,c' / 'a;b;c' / 'a b c' / 'axbxc' (decimal point, or comma if the
+        values are separated otherwise) -> parameter dict in mm, or None if wrong."""
+        keys = PARAMETER[art]
+        t = re.sub(r"\s*,\s*", ",", text.strip().lower())
+        if not t:
+            return None
+        if re.search(r"[;x\s]", t):
+            teile = [v.replace(",", ".") for v in re.split(r"[;x\s]+", t) if v]
         else:
+            teile = [v for v in t.split(",") if v]
+            if len(teile) != len(keys) and len(keys) == 1:
+                teile = [t.replace(",", ".")]
+        if len(teile) != len(keys):
+            return None
+        f = self.app._einh_faktor()
+        par = {}
+        try:
+            for k, v in zip(keys, teile):
+                z = float(v)
+                if not math.isfinite(z):
+                    return None
+                par[k] = z if k == "ecken" else z * f
+        except ValueError:
+            return None
+        if "ecken" in par:
+            par["ecken"] = max(3, min(12, int(par["ecken"])))
+        for k in ("breite", "tiefe", "hoehe", "radius"):
+            if k in par and (par[k] == 0 or (k != "hoehe" and par[k] < 0)):
+                return None
+        return par
+
+    def _masse_eingabe(self, text):
+        """Input line while a new body waits for its sizes. -> True (always used)."""
+        pl = self._platz
+        art, pos = pl["art"], pl["pos"]
+        par = self._masse_lesen(art, text) if text.strip() else None
+        if par is not None:
+            self._platz = None
             self._erzeuge(art, par, pos)
+            return True
+        self._koerper_dialog(art, pos)
+        return True
+
+    def _koerper_dialog(self, art, pos):
+        """The known dialog of the body, position of the clicked face filled in."""
+        f, einh = self.app._einh_faktor(), self.app.einheit.get()
+        klasse = {"schrank": SchrankDialog, "montageplatte": MontageplatteDialog,
+                  "sammelschiene": SammelschienenDialog}.get(art)
+        if klasse:
+            dlg = klasse(self.app.root, f, einh, pos)
+        else:
+            dlg = Koerper3DDialog(self.app.root, art, f, einh, pos)
+        self.app.root.wait_window(dlg)
+        if not dlg.result:                       # cancelled: stay in the "enter sizes" state
+            self.info_var.set(tr("d3.msg.masse"))
+            self.zeichne()
+            return
+        par, p = dlg.result
+        self._platz = None
+        self._erzeuge(art, par, p)
 
     def _erzeuge(self, art, par, pos):
         body = koerper_bauen(art, par, pos[0], pos[1], pos[2])
@@ -3174,11 +3183,13 @@ class Ansicht3D(tk.Frame):
         self.zeichne()
         self.info_var.set(tr("d3.msg.erzeugt", art=tr("d3.neu." + art)))
 
-    def _platz_pos(self, e, pl):
+    def _platz_pos(self, e, pl, wahl=False):
         """Base point of a body being placed: grid, then OSNAP: a corner/centre of the new body
         snaps onto a snap point of an existing object (to line bodies up or join them).
         -> (position or None, [(snap point, kind)])"""
-        p = self._bodenpunkt(e, pl["z"])
+        if pl.get("phase") == "mass" and not wahl:
+            return pl["pos"], []                     # position already clicked
+        p = self._neu_basis(e) if pl.get("neu") else self._bodenpunkt(e, pl["z"])
         if p is None:
             return None, []
         if not self.app.osnap.get():
@@ -3186,7 +3197,7 @@ class Ansicht3D(tk.Frame):
         mx, my = self._mitte()
         if pl.get("kopie"):
             eigene = self._ecken_von(self._kopie_bilden(pl, p))
-        elif pl["art"] in ("montageplatte", "sammelschiene", "xref"):
+        elif pl["art"] in ("montageplatte", "sammelschiene", "xref") or pl["par"] is None:
             eigene = [p]                       # defined insertion point (not corners / centres)
         else:
             eigene = self._ecken_von([koerper_bauen(pl["art"], pl["par"], p[0], p[1], p[2])])
@@ -3210,9 +3221,22 @@ class Ansicht3D(tk.Frame):
 
     def _platz_klick(self, e):
         pl = self._platz
-        pos, _f = self._platz_pos(e, pl)
+        pos, _f = self._platz_pos(e, pl, wahl=True)
         if pos is None:
             self.info_var.set(tr("d3.msg.keine_ebene"))
+            return
+        if pl.get("neu"):
+            pl["pos"] = pos
+            if pl["art"] not in PARAMETER:           # cabinet / plate / busbar: dialog right away
+                self._koerper_dialog(pl["art"], pos)
+                return
+            pl["phase"] = "mass"
+            self.info_var.set(tr("d3.msg.masse_" + pl["art"]))
+            try:
+                self.app.entry_eingabe.focus_set()
+            except Exception:
+                pass
+            self.zeichne()
             return
         self._platz = None
         if pl["art"] == "xref":
@@ -3228,16 +3252,7 @@ class Ansicht3D(tk.Frame):
             self.zeichne()
             self.info_var.set(tr("d3.msg.kopiert", n=len(neu)))
             return
-        par = pl["par"]
-        if pl.get("lage"):                          # step 2: position relative to the clicked point
-            dlg = LageDialog(self.app.root, self.app._einh_faktor(), self.app.einheit.get())
-            self.app.root.wait_window(dlg)
-            if not dlg.result:
-                self.info_var.set("")
-                self.zeichne()
-                return
-            par = dict(par, vorn=-dlg.result[0], ab=-dlg.result[1])      # + height = UP
-        self._erzeuge(pl["art"], par, pos)
+        self._erzeuge(pl["art"], pl["par"], pos)
 
     def abbrechen(self):
         if self._modus == "treppe" and self.app.letzter_punkt is not None:
@@ -3487,7 +3502,7 @@ class Ansicht3D(tk.Frame):
         self.app.root.wait_window(dlg)
         if not dlg.result:
             return False
-        par, pos, _k = dlg.result
+        par, pos = dlg.result
         alt_par, alt_pos = erg
         # what is already there stays where it is: a plinth is added DOWNWARDS (floor level moves down), a
         # different depth keeps the REAR (mounting side, plate, built-in parts) and moves the front -
@@ -3523,7 +3538,7 @@ class Ansicht3D(tk.Frame):
         self.app.root.wait_window(dlg)
         if not dlg.result:
             return False
-        par, pos, _k = dlg.result
+        par, pos = dlg.result
         alt_par, alt_pos = erg
         if (not par["senkrecht"] and not alt_par["senkrecht"] and abs(pos[0] - alt_pos[0]) < 0.01
                 and abs(par["laenge"] - alt_par["laenge"]) > 1e-9):
