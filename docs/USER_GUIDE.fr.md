@@ -96,6 +96,16 @@ De haut en bas, la fenêtre se compose de ces zones :
 - **Paramètres › Taille de l'interface :** Si tout paraît trop petit sur un écran haute résolution (4K), choisissez ici 150 % ou 200 %. Le changement prend effet après un redémarrage.
 - **Affichage › Plein écran** (touche F11) : Masque la barre de titre et la barre des tâches.
 
+### Connecter un assistant (MCP)
+
+Un assistant IA comme Claude peut travailler dans votre dessin ouvert : vous voyez en direct comment il dessine, déplace ou supprime des lignes, cercles, rectangles, textes et polylignes. Chaque modification peut être annulée avec **Ctrl+Z**.
+
+1. Cochez **Paramètres › Interface MCP**. KatieCAD vous affiche ensuite les données de connexion.
+2. Connectez votre assistant. Pour Claude Code, la commande toute prête se trouve dans le presse-papiers. Pour Claude Desktop, vous indiquez le pont `tools/katiecad_mcp_bridge.py` (le chemin figure dans les données de connexion).
+3. Vous pouvez rouvrir les données de connexion à tout moment sous **Paramètres › Données de connexion MCP…**.
+
+L'interface n'est accessible que depuis votre propre ordinateur et protégée par un jeton secret. Ne partagez pas le jeton, car quiconque le connaît peut modifier votre dessin. Si la case est décochée, rien ne fonctionne.
+
 ## 4. Affichage, accrochage et ligne de saisie
 
 ### Naviguer avec la souris

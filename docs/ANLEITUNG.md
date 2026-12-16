@@ -96,6 +96,16 @@ Von oben nach unten besteht das Fenster aus diesen Bereichen:
 - **Einstellungen › Oberflächengröße:** Wirkt auf einem hochauflösenden Bildschirm (4K) alles zu klein, wähle hier 150 % oder 200 %. Die Änderung wirkt nach einem Neustart.
 - **Ansicht › Vollbild** (Taste F11): Blendet Titelleiste und Taskleiste aus.
 
+### Einen Assistenten anbinden (MCP)
+
+Ein KI-Assistent wie Claude kann in deiner geöffneten Zeichnung mitarbeiten: Du siehst live, wie er Linien, Kreise, Rechtecke, Texte und Polylinien zeichnet, verschiebt oder löscht. Jede Änderung lässt sich mit **Strg+Z** zurücknehmen.
+
+1. Schalte unter **Einstellungen › MCP-Schnittstelle** den Haken ein. Danach zeigt dir KatieCAD die Verbindungsdaten.
+2. Verbinde deinen Assistenten damit. Für Claude Code liegt der fertige Befehl in der Zwischenablage. Für Claude Desktop trägst du die Brücke `tools/katiecad_mcp_bridge.py` ein (der Pfad steht in den Verbindungsdaten).
+3. Die Verbindungsdaten rufst du jederzeit unter **Einstellungen › MCP-Verbindungsdaten…** wieder auf.
+
+Die Schnittstelle ist nur auf deinem Computer erreichbar und durch ein geheimes Token geschützt. Gib das Token nicht weiter, denn wer es kennt, kann deine Zeichnung ändern. Ist der Haken aus, läuft nichts.
+
 ## 4. Ansicht, Fangen und Eingabezeile
 
 ### Mit der Maus navigieren

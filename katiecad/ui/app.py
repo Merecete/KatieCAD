@@ -57,6 +57,7 @@ from katiecad.model.blocks import (block_speichern, block_laden,
                               vorschlag_dateiname, BlockDateiFehler,
                               vorschau_geometrie, standard_ordner, symbol_ordner)
 from katiecad.ui.menuleiste import MenuLeiste
+from katiecad.ui.mcp_schnittstelle import McpSchnittstelle, KONFIG_SCHALTER
 from katiecad.ui import icons as ICONS
 from katiecad.ui.ansicht3d import Ansicht3DMixin
 from katiecad.ui.aendern import AendernMixin
@@ -511,6 +512,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         core.XREF_LADER = self._xref_datei_laden
         core.XREF_BASIS = self._xref_basis
         self.leistung_var = tk.BooleanVar(value=False)       # shows redraw times (not saved)
+        self.mcp_var = tk.BooleanVar(value=False)            # MCP interface (saved in the config)
         self.dxf_iso_var = tk.StringVar(
             value="linien" if lade_konfiguration().get("dxf_iso") == "linien" else "text")
         self._pts = []
@@ -575,6 +577,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._build_koord_bar()
 
         self.root.protocol("WM_DELETE_WINDOW", self.beenden)
+        self._mcp = McpSchnittstelle(self)
+        if lade_konfiguration().get(KONFIG_SCHALTER) is True:
+            try:
+                self._mcp.starten()
+                self.mcp_var.set(True)
+            except OSError as e:
+                print(f"[KatieCAD] MCP-Schnittstelle: {e}")
         self.root.bind("<Control-Tab>", lambda e: self.tab_wechsel_naechster(1))
         self.root.bind("<Control-Shift-Tab>", lambda e: self.tab_wechsel_naechster(-1))
         self.root.bind("<Control-ISO_Left_Tab>", lambda e: self.tab_wechsel_naechster(-1))
@@ -684,6 +693,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 if not self.speichern():
                     return
         SICH.loeschen(konfig_ordner(), os.getpid())      # normal exit: no recovery needed
+        self._mcp.stoppen()
         FENSTER.freigeben(getattr(self, "_gesperrtes_blatt", None))
         self.tabs_sperren_freigeben()
         self.root.destroy()
@@ -1739,6 +1749,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                     command=self.retina_setzen)
         m_einst.add_checkbutton(label=tr("menu.einst.leistung"), variable=self.leistung_var,
                                 command=self.redraw)
+        m_einst.add_separator()
+        m_einst.add_checkbutton(label=tr("menu.einst.mcp"), variable=self.mcp_var,
+                                command=self.mcp_umschalten)
+        m_einst.add_command(label=tr("menu.einst.mcp_daten"), command=self.mcp_daten_zeigen)
         menubar.add_cascade(label=tr("menu.einstellungen"), menu=m_einst)
 
         # Help
@@ -6018,6 +6032,43 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return int(min(300, max(100, round(v))))
         except (ValueError, TypeError):
             return 100
+
+    def mcp_umschalten(self):
+        """Settings > MCP interface: starts / stops the local server and remembers the choice."""
+        an = bool(self.mcp_var.get())
+        if an:
+            try:
+                self._mcp.starten()
+            except OSError as e:
+                self.mcp_var.set(False)
+                messagebox.showerror(tr("mcp.titel"), tr("mcp.fehler", fehler=e), parent=self.root)
+                return
+        else:
+            self._mcp.stoppen()
+        daten = lade_konfiguration()
+        daten[KONFIG_SCHALTER] = an
+        speichere_konfiguration(daten)
+        if an:
+            self.mcp_daten_zeigen()
+
+    def mcp_daten_zeigen(self):
+        """Settings > MCP connection details: address, token and the commands to connect."""
+        m = self._mcp
+        if not m.aktiv:
+            messagebox.showinfo(tr("mcp.titel"), tr("mcp.aus"), parent=self.root)
+            return
+        port, token = m.server.port, m.server.token
+        befehl = (f'claude mcp add --transport http katiecad http://127.0.0.1:{port}/mcp '
+                  f'--header "Authorization: Bearer {token}"')
+        bruecke = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__)))), "tools", "katiecad_mcp_bridge.py")
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(befehl)
+        except Exception:
+            pass
+        messagebox.showinfo(tr("mcp.titel"), tr("mcp.text", port=port, token=token,
+                                                befehl=befehl, bruecke=bruecke), parent=self.root)
 
     def retina_setzen(self):
         """Settings > Sharp display (macOS): high-dpi drawing on / off, applies after a restart."""
