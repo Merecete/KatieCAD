@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Schaltfläche „Blatt leeren“ im Layout entfernt.** Inhalte lassen sich markieren und löschen, oder du legst ein neues Layout an und löschst das alte.
 - Fix (Eingabefelder): **Textcursor in Auswahlfeldern (Combobox, z. B. Einbauort, Blattart) und Spinboxen unsichtbar.** Der Cursor war schwarz auf dunklem Grund, die Felder wirkten dadurch gesperrt. Er hat jetzt wie in den normalen Eingabefeldern die Akzentfarbe.
 - Fix (Vollbild, Issue #12): **F11 unter Windows 11: Fenster verschwindet.** Das Vollbild läuft unter Windows jetzt über reine Win32-Aufrufe (Fenster wiederherstellen/anzeigen, auf den ganzen Monitor spannen, „oberste Ebene“, in den Vordergrund) – ohne `Window.restore()` und ohne den SDL-Vollbild-Umweg, der das Fenster ausblenden konnte. Danach prüft das Programm nach 0,4 s, 1 s und 2 s, ob das Fenster sichtbar, nicht minimiert und auf dem Monitor ist, holt es sonst zurück und kehrt nach dem dritten Fehlversuch selbst zum normalen Fenster zurück – es kann nicht mehr dauerhaft verschwinden. Dazu: zweiter F11-Druck innerhalb von 0,8 s wird ignoriert, SDL minimiert das Fenster bei Fokusverlust nicht mehr, ein minimiertes Fenster wird in den ersten Sekunden sofort wiederhergestellt. Jeder Schritt steht im Log (Info › Log). Notfall-Schalter: Umgebungsvariable `KATIECAD_VOLLBILD=sdl`.
 - Änderung: **Mitgelieferte Schriftköpfe** im Ordner `title_blocks` heißen jetzt `.kdraw` (eigene `.cadjson`-Vorlagen werden weiter gefunden).

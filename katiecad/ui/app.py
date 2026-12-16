@@ -1917,10 +1917,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                      command=self.rahmen_einfuegen)
         self.btn_viewport = ttk.Button(tb3, text=tr("tb.viewport"),
                                        command=self.viewport_modus_starten)
-        self.btn_blatt_clear = ttk.Button(tb3, text=tr("tb.blatt_leeren"),
-                                          command=self.blatt_leeren)
         self.layout_widgets = [self.lbl_fmt, self.cb_fmt, self.btn_rahmen,
-                               self.btn_viewport, self.btn_blatt_clear]
+                               self.btn_viewport]
 
         self.lbl_bogen = ttk.Label(tb3, text="  " + tr("tb.bogen"), style="Title.TLabel")
         self.rb_b_mitte = ttk.Radiobutton(tb3, text=tr("tb.bogen.mitte"),
@@ -7301,16 +7299,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._viewport_modus = True
         self.letzter_punkt = None
         self.status.set((tr("txt.0026")))
-
-    def blatt_leeren(self):
-        if messagebox.askyesno(
-                (tr("txt.0027")),
-                (tr("txt.0028"))):
-            self._snapshot()
-            self.layouts[self.aktives_layout].elemente = []
-            self._aktiver_viewport = None
-            self.redraw()
-            self._viewport_modus_anzeige_aktualisieren()
 
     # --------------------------------------------------------
     # Info window
