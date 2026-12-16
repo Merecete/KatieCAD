@@ -18,6 +18,7 @@ import weakref
 
 from katiecad.common import config as CFG
 from katiecad.common.mcp_protokoll import McpServer, neues_token
+from katiecad.ui.mcp_elektro import ElektroWerkzeuge, TOOLS_ELEKTRO
 from katiecad.manifest import VERSION
 
 KONFIG_SCHALTER = "mcp_aktiv"
@@ -31,7 +32,10 @@ HINWEIS = (
     "KatieCAD is a 2D CAD program (electrical diagrams, building plans, 3D). Coordinates are in "
     "millimetres, the Y axis points up. All changes are made in the open drawing, can be undone "
     "with katiecad_undo and are visible for the user at once. Element types: linie, kreis, "
-    "rechteck, text, polylinie, bogen. Use katiecad_status first, then list_elements.")
+    "rechteck, text, polylinie, bogen. Use katiecad_status first, then list_elements. "
+    "Electrical diagrams: project_info, symbol_search / symbol_info / insert_symbol (wires between "
+    "aligned pins appear automatically), add_terminal, add_crossref, then project_check, "
+    "unconnected_pins and project_lists to verify your work.")
 
 _FELDER = (
     "linie: x1,y1,x2,y2 | kreis: cx,cy,r | rechteck: x1,y1,x2,y2 (opposite corners) | "
@@ -106,7 +110,10 @@ def _text(obj):
              else json.dumps(obj, ensure_ascii=False, default=str)}]
 
 
-class McpSchnittstelle:
+TOOLS = TOOLS + TOOLS_ELEKTRO
+
+
+class McpSchnittstelle(ElektroWerkzeuge):
     """Connects the app with the protocol server. All app access runs in the main thread."""
 
     def __init__(self, app):

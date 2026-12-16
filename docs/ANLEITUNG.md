@@ -98,7 +98,7 @@ Von oben nach unten besteht das Fenster aus diesen Bereichen:
 
 ### Einen Assistenten anbinden (MCP)
 
-Ein KI-Assistent wie Claude kann in deiner geöffneten Zeichnung mitarbeiten: Du siehst live, wie er Linien, Kreise, Rechtecke, Texte und Polylinien zeichnet, verschiebt oder löscht. Jede Änderung lässt sich mit **Strg+Z** zurücknehmen.
+Ein KI-Assistent wie Claude kann in deiner geöffneten Zeichnung mitarbeiten: Du siehst live, wie er zeichnet, verschiebt oder löscht, ein Projekt mit mehreren Blättern anlegt, Symbole aus der Bibliothek einfügt und Schaltpläne aufbaut. Er kann den Schaltplan auch selbst prüfen (Projektprüfung, offene Anschlüsse, Verbindungs-, Geräte- und Klemmenliste). Jede Änderung lässt sich mit **Strg+Z** zurücknehmen.
 
 1. Schalte unter **Einstellungen › MCP-Schnittstelle** den Haken ein. Danach zeigt dir KatieCAD die Verbindungsdaten.
 2. Verbinde deinen Assistenten damit. Für Claude Code liegt der fertige Befehl in der Zwischenablage. Für Claude Desktop trägst du die Brücke `tools/katiecad_mcp_bridge.py` ein (der Pfad steht in den Verbindungsdaten).

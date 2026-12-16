@@ -98,7 +98,7 @@ De haut en bas, la fenêtre se compose de ces zones :
 
 ### Connecter un assistant (MCP)
 
-Un assistant IA comme Claude peut travailler dans votre dessin ouvert : vous voyez en direct comment il dessine, déplace ou supprime des lignes, cercles, rectangles, textes et polylignes. Chaque modification peut être annulée avec **Ctrl+Z**.
+Un assistant IA comme Claude peut travailler dans votre dessin ouvert : vous voyez en direct comment il dessine, déplace ou supprime, crée un projet avec plusieurs feuilles, insère des symboles de la bibliothèque et construit des schémas. Il peut aussi contrôler lui-même le schéma (contrôle du projet, raccordements ouverts, listes de connexions, d'appareils et de bornes). Chaque modification peut être annulée avec **Ctrl+Z**.
 
 1. Cochez **Paramètres › Interface MCP**. KatieCAD vous affiche ensuite les données de connexion.
 2. Connectez votre assistant. Pour Claude Code, la commande toute prête se trouve dans le presse-papiers. Pour Claude Desktop, vous indiquez le pont `tools/katiecad_mcp_bridge.py` (le chemin figure dans les données de connexion).
