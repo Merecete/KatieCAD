@@ -13,7 +13,7 @@ from katiecad.reports.seiten import FORMAT
 
 
 def blatt_daten(basis, seite, bg_layout=None):
-    """Drawing data (dict for the .cadjson file) of a report sheet:
+    """Drawing data (dict for the .kdraw file) of a report sheet:
     empty model, one A4 layout with the content, view = layout."""
     d = dict(basis)
     fmt = getattr(seite, "format", FORMAT)

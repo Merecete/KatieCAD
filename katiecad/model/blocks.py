@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-katiecad/model/blocks.py - Block definitions as separate files (*.katieblock).
+katiecad/model/blocks.py - Block definitions as separate files (*.kdraw of type "block").
 Contains NO Tkinter.
 
-File format (JSON):
-    {"format": "katiecad-block", "version": 1, "block": {<BlockDefinition>}}
+File format (JSON, extension .kdraw like the drawings - the key "dateityp" tells them apart
+and stands first so that a look at the first bytes is enough, see project.datei_typ()):
+    {"dateityp": "block", "format": "katiecad-block", "version": 1, "block": {<BlockDefinition>}}
+Old block files (*.katieblock) are still read; saving writes the new name.
 
 The definition contains the elements in local coordinates incl.
 attribute definitions (AttributDefinition), see katiecad.model.core.
@@ -17,7 +19,8 @@ from katiecad.model.core import (
     BlockDefinition, BlockReferenz, ZUSAMMENGESETZT, Linie, Kreis, Bogen,
     Rechteck, Polylinie, Text, Schraffur, Verbindungspunkt, bogen_punkte,
     _FestMaske)
-from katiecad.model.project import _UNGUELTIG, BLOCK_ENDUNG
+from katiecad.model.project import (_UNGUELTIG, BLOCK_ENDUNG, BLOCK_ENDUNGEN, DATEITYP_BLOCK,
+                                     DATEITYP_ZEICHNUNG, datei_typ, neue_endung)
 
 FORMAT_KENNUNG = "katiecad-block"
 FORMAT_VERSION = 1
@@ -34,7 +37,12 @@ def vorschlag_dateiname(blockname):
 
 
 def block_speichern(pfad, definition):
-    daten = {"format": FORMAT_KENNUNG, "version": FORMAT_VERSION,
+    """Writes the block file. An old name (.katieblock) becomes .kdraw; the old file is kept as
+    '<name>.kdraw.bak'. -> the path that was written."""
+    alt = None
+    if neue_endung(pfad) != pfad:
+        alt, pfad = pfad, neue_endung(pfad)
+    daten = {"dateityp": DATEITYP_BLOCK, "format": FORMAT_KENNUNG, "version": FORMAT_VERSION,
              "block": definition.to_dict()}
     try:
         os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
@@ -42,8 +50,11 @@ def block_speichern(pfad, definition):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(daten, f, indent=2, ensure_ascii=False)
         os.replace(tmp, pfad)
+        if alt and os.path.isfile(alt):
+            os.replace(alt, pfad + ".bak")
     except OSError as e:
         raise BlockDateiFehler(str(e))
+    return pfad
 
 
 def block_laden(pfad, element_factory):
@@ -53,7 +64,7 @@ def block_laden(pfad, element_factory):
             daten = json.load(f)
     except (OSError, ValueError) as e:
         raise BlockDateiFehler(str(e))
-    if not isinstance(daten, dict):
+    if not isinstance(daten, dict) or daten.get("dateityp") in (DATEITYP_ZEICHNUNG, "projekt"):
         raise BlockDateiFehler("kein_block")
     if daten.get("format") == FORMAT_KENNUNG:
         bd = daten.get("block")
@@ -95,12 +106,24 @@ def unterordner(pfad):
 
 
 def blockdateien(pfad):
-    """Sorted block files of a folder: [(file_name, full_path)]."""
+    """Sorted block files of a folder: [(file_name, full_path)]. Old .katieblock files and
+    .kdraw files of type "block" (drawings with the same extension are left out); if a block
+    exists in both formats only the new one counts."""
     try:
-        return sorted(((n, os.path.join(pfad, n)) for n in os.listdir(pfad)
-                       if n.lower().endswith(BLOCK_ENDUNG)
-                       and os.path.isfile(os.path.join(pfad, n))),
-                      key=lambda t: t[0].lower())
+        namen = os.listdir(pfad)
+        klein = {n.lower() for n in namen}
+        erg = []
+        for n in namen:
+            voll = os.path.join(pfad, n)
+            if not n.lower().endswith(BLOCK_ENDUNGEN) or not os.path.isfile(voll):
+                continue
+            if n.lower().endswith(BLOCK_ENDUNG):
+                if datei_typ(voll) != DATEITYP_BLOCK:
+                    continue
+            elif neue_endung(n).lower() in klein:
+                continue
+            erg.append((n, voll))
+        return sorted(erg, key=lambda t: t[0].lower())
     except OSError:
         return []
 

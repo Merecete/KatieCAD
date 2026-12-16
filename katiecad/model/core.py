@@ -4014,15 +4014,23 @@ def xref_netzpfad(pfad):
 def xref_pfad_aufloesen(pfad, pfad_abs=""):
     """Absolute path of a reference: relative paths are taken from the folder of the drawing /
     project (or of the file that contains the reference); if that does not exist, the absolute
-    path stored last is tried."""
+    path stored last is tried. A reference to an old name (.cadjson) finds the file again after
+    it was saved as .kdraw (the same name with the new extension)."""
+    def vorhanden(p):
+        if p and not os.path.exists(p) and p.lower().endswith(".cadjson"):
+            q = p[:-len(".cadjson")] + ".kdraw"
+            if os.path.exists(q):
+                return q
+        return p
+
     if pfad and os.path.isabs(pfad):
-        return os.path.normpath(pfad)
+        return vorhanden(os.path.normpath(pfad))
     basis = XREF_BASIS_STACK[-1] if XREF_BASIS_STACK else (XREF_BASIS() if XREF_BASIS else None)
-    kand = os.path.normpath(os.path.join(basis, pfad)) if (basis and pfad) else None
+    kand = vorhanden(os.path.normpath(os.path.join(basis, pfad))) if (basis and pfad) else None
     if kand and os.path.exists(kand):
         return kand
-    if pfad_abs and os.path.exists(pfad_abs):
-        return os.path.normpath(pfad_abs)
+    if pfad_abs and os.path.exists(vorhanden(pfad_abs)):
+        return os.path.normpath(vorhanden(pfad_abs))
     return kand or os.path.normpath(pfad_abs or pfad or "")
 
 
@@ -4036,7 +4044,7 @@ def xref_cache_leeren(pfad=None):
 
 
 class XrefElement(BlockReferenz):
-    """A reference to another drawing (.cadjson, .dxf, .dwg). Inserted like a block (position,
+    """A reference to another drawing (.kdraw, old: .cadjson, .dxf, .dwg). Inserted like a block (position,
     rotation, scale) but READ-ONLY: only the path is saved, the content is read from the file
     when it is needed and is updated when the file changes. Hidden layers of the referenced file
     are left out. Takes no part in the electrical evaluation (device list, cross references, ...).

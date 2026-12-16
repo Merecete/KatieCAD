@@ -214,8 +214,10 @@ hachures** (menu Insertion), **calques** (bouton « Calques… ») et couleur, t
 
 ## 5. Projets et feuilles
 
-Un **projet** est un dossier avec un fichier de projet (`*.katieprj`), un fichier par feuille
-(`004_Gestellansicht Gesamt, außen.cadjson` …) et un dossier `Bloecke` pour les fichiers de blocs. **Les noms de fichiers suivent le projet :** ce sont toujours `<numéro de feuille>_<nom de la feuille>.cadjson`. Chaque fois que vous renommez, déplacez, supprimez, insérez ou dupliquez une feuille, ou générez la documentation (page de garde, sommaire, listes), les fichiers (y compris `.bak`) sont renommés automatiquement et les XREF vers ces feuilles dans le projet sont ajustées. Les feuilles générées (page de garde, sommaire, liste des appareils, plans de borniers et de câbles) sont aussi des fichiers ordinaires modifiables (elles sont reconstruites à la prochaine mise à jour de la documentation). Une feuille ouverte dans une autre fenêtre KatieCAD est ignorée. **Projet › Ajuster les noms de fichiers du projet** convertit à la main les anciens projets (`Blatt_001.cadjson` …). Les références de dessins *extérieurs* au projet ne peuvent pas être ajustées.
+Un **projet** est un dossier avec un fichier de projet (`*.kproj`), un fichier par feuille
+(`004_Gestellansicht Gesamt, außen.kdraw` …) et un dossier `Bloecke` pour les fichiers de blocs. **Les noms de fichiers suivent le projet :** ce sont toujours `<numéro de feuille>_<nom de la feuille>.kdraw`. Chaque fois que vous renommez, déplacez, supprimez, insérez ou dupliquez une feuille, ou générez la documentation (page de garde, sommaire, listes), les fichiers (y compris `.bak`) sont renommés automatiquement et les XREF vers ces feuilles dans le projet sont ajustées. Les feuilles générées (page de garde, sommaire, liste des appareils, plans de borniers et de câbles) sont aussi des fichiers ordinaires modifiables (elles sont reconstruites à la prochaine mise à jour de la documentation). Une feuille ouverte dans une autre fenêtre KatieCAD est ignorée. **Projet › Ajuster les noms de fichiers du projet** convertit à la main les anciens projets (`Blatt_001.kdraw` …). Les références de dessins *extérieurs* au projet ne peuvent pas être ajustées.
+
+**Formats de fichier (depuis 1.2.5) :** les dessins et feuilles sont des `*.kdraw`, les projets des `*.kproj`, les copies de sauvegarde des `*.kdraw.bak`. Les blocs et appareils sont aussi des `*.kdraw` (le même format, comme dans AutoCAD) mais portent en interne le type de fichier « block » : le navigateur de blocs n'affiche que des blocs et *Ouvrir un fichier* refuse un fichier de bloc. **Les anciens fichiers** (`*.cadjson`, `*.katieblock`, `*.katieprj`) peuvent toujours être ouverts, modifiés et utilisés comme XREF. À l'enregistrement ils sont écrits automatiquement dans le nouveau format ; l'ancien fichier est conservé sous `<nom>.kdraw.bak` ou `<nom>.kproj.bak`. Pour un projet, tous les fichiers de feuille sont renommés au premier enregistrement et les chemins XREF entre feuilles sont adaptés ; un XREF vers un `*.cadjson` retrouve tout seul le `*.kdraw` renommé. La bibliothèque de symboles fournie (`symbols/`) reste inchangée dans l'ancien format et est toujours lue.
 
 **Vue au changement de feuille :** sous la liste des feuilles, le panneau latéral permet de choisir ce qui apparaît quand vous changez de feuille : *Dernière utilisée (comme enregistrée)*, toujours la *zone du modèle* ou toujours la *zone de présentation*. Le réglage appartient au programme et est conservé.
 
@@ -241,7 +243,7 @@ Sans projet, vous travaillez sur un seul dessin (menu **Fichier** : Nouveau, Ouv
   et des **fenêtres de vue**, qui sont des fenêtres sur le modèle avec leur propre échelle.
   Créez une fenêtre de vue avec **Insertion > Placer une fenêtre de vue**.
 - **Insertion > Cadre + cartouche…** : place le bord de feuille et un cartouche d'après un
-  modèle. Vos propres cartouches sont des dessins ordinaires (`*.cadjson`) dans le dossier
+  modèle. Vos propres cartouches sont des dessins ordinaires (`*.kdraw`) dans le dossier
   `title_blocks/` ; leur origine est le coin inférieur droit du cadre de la feuille.
   Des champs comme `PAGE`, `PAGES`, `SHEET`, `PROJECT`, `DATE`, `SCALE`, `FORMAT` sont
   remplis automatiquement. Avec **Projet > Propriétés du projet…**, vous saisissez le client,
@@ -262,7 +264,7 @@ Un **bloc** est un groupe d'objets réutilisable (par exemple un symbole). Menu 
 - **Créer un bloc (B)** : sélectionnez des objets, appuyez sur `B`, cliquez le point de base, choisissez un
   nom et un emplacement d'enregistrement.
 - **Insérer un bloc/appareil (I)** ouvre le navigateur de blocs. Un double-clic sur un bloc le place
-  dans le dessin. Les blocs sont des fichiers ordinaires (`*.katieblock`) dans les dossiers affichés par
+  dans le dessin. Les blocs sont des fichiers ordinaires (`*.kdraw`) dans les dossiers affichés par
   le navigateur (dont le dossier de projet `Bloecke`).
 - **Décomposer le bloc (X)** sépare de nouveau un bloc ; les attributs restent des attributs (la valeur courante
   devient la valeur par défaut). Pendant le glissement d'une poignée d'extrémité de ligne, l'accrochage aux objets et Ortho fonctionnent.
@@ -281,7 +283,7 @@ Un **bloc** est un groupe d'objets réutilisable (par exemple un symbole). Menu 
 - **Variantes (comme EPLAN) :** un bloc / appareil peut avoir plusieurs variantes — par ex. une prise en quatre
   orientations, avec des textes de fonction bien placés. **Créer :** créez le bloc avec la première variante. Sélectionnez
   un autre dessin (même référence de point de base, avec des textes d'attribut comme `IND`) > *Blocs > Ajouter une variante au bloc...* >
-  cliquez le point de base > choisissez le **fichier de bloc** (`.katieblock`) auquel la variante appartient > saisissez le nom de la
+  cliquez le point de base > choisissez le **fichier de bloc** (`.kdraw`) auquel la variante appartient > saisissez le nom de la
   variante (suggestion A, B, C ...). Le même nom remplace la variante. KatieCAD l'ajoute au fichier lui-même — toutes les variantes sont
   alors réunies dans ce seul fichier. **Choisir :** lors de l'insertion et plus tard par double-clic ou *Modifier les attributs*, le champ
   **Variante** est en haut. Les valeurs d'attribut, les réglages d'appareil et les liens sont conservés lors du changement ; les positions de texte
@@ -295,7 +297,7 @@ Une **référence** place un autre dessin sous le dessin courant (par ex. un pla
 d'installation) sans le copier. Menu **Blocs > Références externes (XREF)...** ou la commande `XREF` ouvre
 la fenêtre avec toutes les références du dessin.
 
-- **Ajouter...** (ou `XATTACH`) : choisissez un fichier (`*.cadjson`, aussi `*.dxf` et `*.dwg`) et cliquez ou tapez
+- **Ajouter...** (ou `XATTACH`) : choisissez un fichier (`*.kdraw`, aussi `*.dxf` et `*.dwg`) et cliquez ou tapez
   le point d'insertion, comme pour un bloc. Tournez, mettez à l'échelle et déplacez l'objet pour ajuster position et
   échelle.
 - **On / Off** (ou double-clic sur la ligne) : active ou désactive la référence. Off = non dessinée et non
@@ -445,7 +447,7 @@ manuelles y sont perdues ; vos feuilles de dessin ne sont pas touchées.
 
 - **Fichier > Conserver une copie de sauvegarde (.bak)** (activé par défaut) : à l'enregistrement, la version précédente reste à côté du fichier sous le nom `<nom du fichier>.bak` (une génération, comme dans AutoCAD). Pour la récupérer, copiez le fichier `.bak` et supprimez l'extension `.bak` (ou chargez-le via Ouvrir › Tous les fichiers). **Fichier > Enregistrement automatique…** écrit une sauvegarde dans le dossier de configuration à intervalle réglable (10 minutes par défaut, 0 = désactivé) quand il y a des modifications non enregistrées — le fichier d'origine n'est jamais touché. Après un plantage, KatieCAD demande au prochain démarrage s'il faut restaurer la sauvegarde (comme dessin non enregistré, enregistrez-le ensuite). Elle est supprimée à la fermeture normale ou à l'enregistrement.
 - **Fichier > Importer…** lit des fichiers étrangers : DWG, DXF, PDF et images. Le programme reconnaît le format à l'extension du fichier, vous ne choisissez que le fichier. **Fichier > Exporter…** écrit le dessin en DXF ou DWG ; vous choisissez le type de fichier dans la boîte de dialogue d'enregistrement. (La sortie PDF et image se trouve sous *Imprimer*.)
-- **Ouvrir des fichiers par double-clic :** l'installeur Windows propose la tâche « Ouvrir les fichiers KatieCAD (.cadjson, .katieprj) avec KatieCAD » (activée par défaut) ; sous Linux (.deb) et macOS, l'association fait partie de l'installation. Un double-clic ouvre le fichier dans KatieCAD (`.katieprj` comme projet, `.cadjson` comme dessin unique). La ligne de commande fonctionne aussi : `katiecad dessin.cadjson`. Chaque double-clic lance sa propre fenêtre de programme.
+- **Ouvrir des fichiers par double-clic :** l'installeur Windows propose la tâche « Ouvrir les fichiers KatieCAD (.kdraw, .kproj) avec KatieCAD » (activée par défaut) ; sous Linux (.deb) et macOS, l'association fait partie de l'installation. Un double-clic ouvre le fichier dans KatieCAD (`.katieprj` comme projet, `.cadjson` comme dessin unique). La ligne de commande fonctionne aussi : `katiecad dessin.cadjson`. Chaque double-clic lance sa propre fenêtre de programme.
 - **DXF et DWG :** le DXF fonctionne directement. L'import DWG fonctionne sans logiciel supplémentaire (`ezdwg` intégré). Si un fichier DWG n'est pas lu proprement,
   enregistrez-le dans le programme d'origine en DXF ou en DWG plus récent (R2013/R2018). KatieCAD ne lance jamais de programme externe de lui-même. **Exporter en DWG** fonctionne aussi sans logiciel supplémentaire depuis 1.1.6 (écrivain intégré via `ezdwg`, licence MIT, format R2018, R2000 si nécessaire). L'écrivain ne connaît pas tous les types d'entités : ellipses, splines et polylignes à bombement sont écrites comme lignes ou arcs, les hachures seulement comme contour, les éléments non pris en charge sont omis — après l'export, KatieCAD indique ce qui a été concerné. Pour les livraisons importantes, exportez aussi en DXF et vérifiez dans le programme cible. Aucun programme de conversion externe n'est nécessaire ; seulement si vous avez installé LibreDWG (`dwg2dxf`) vous-même, KatieCAD l'utilise en secours à la lecture. **À l'import**, KatieCAD demande si le fichier doit être ouvert comme *nouveau dessin* ou *inséré dans le dessin courant* (la question est sautée quand le dessin est vide). Ensuite la vue zoome sur le dessin (Zoom étendu). Pour tester avec vos propres fichiers : `python tools/dwg_test.py`.
 - **Quelle zone est exportée ?** *Exporter…* prend la zone où vous vous trouvez : dans la vue **modèle**, la zone du modèle ; dans une vue **présentation**, la présentation active comme feuille en mm (comme le DXF de projet : cadre de feuille, cartouche, contenu des fenêtres de vue ; le nom de la feuille est placé au-dessus). La barre d'état indique la zone exportée.

@@ -9,7 +9,7 @@ NEW (step 7 - EXPLODE):
     child elements.
   - The context menu offers "Explode block" when a block is selected.
 NEW (electrical base): redo + sidebar, projects with sheets,
-  block attributes (ATTDEF/ATTEDIT) and block files (*.katieblock).
+  block attributes (ATTDEF/ATTEDIT) and block files (*.kdraw of type block).
 NEW (step 8 - HATCHING):
   - New element hatching (solid and lines).
   - Menu item "Hatch selection" under Insert.
@@ -50,7 +50,9 @@ from katiecad.fileio import sicherung as SICH
 from katiecad.common import fenster as FENSTER
 from katiecad.model import titleblock as TB
 from katiecad.model.project import (Projekt, ProjektFehler, PROJEKT_ENDUNG,
-                              BLOCK_ENDUNG)
+                              BLOCK_ENDUNG, PROJEKT_ENDUNGEN, BLATT_ENDUNG, hat_endung,
+                              ist_altformat, neue_endung, vorhandene_datei,
+                              DATEITYP_ZEICHNUNG, DATEITYP_BLOCK)
 from katiecad.model.blocks import (block_speichern, block_laden,
                               vorschlag_dateiname, BlockDateiFehler,
                               vorschau_geometrie, standard_ordner, symbol_ordner)
@@ -4280,9 +4282,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         core.XREF_BASIS_STACK.append(os.path.dirname(pfad))
         try:
             layers = {}
-            if ext == ".cadjson":
+            if ext in (".kdraw", ".cadjson"):
                 with open(pfad, "r", encoding="utf-8") as f:
                     daten = json.load(f)
+                if not isinstance(daten, dict) or daten.get("dateityp") == DATEITYP_BLOCK:
+                    raise ValueError(tr("msg.datei_keine_zeichnung"))
                 for ld in daten.get("layers", []):
                     try:
                         layers[ld["name"]] = Layer(ld["name"], ld.get("farbe", "#c29bff"),
@@ -4402,8 +4406,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             pfad = filedialog.askopenfilename(
                 parent=self.root,
                 **({"initialdir": start} if start and os.path.isdir(start) else {}),
-                filetypes=[(tr("dlg.xref.dateityp"), "*.cadjson *.dxf *.dwg"),
-                           ("KatieCAD", "*.cadjson"), ("DXF / DWG", "*.dxf *.dwg"),
+                filetypes=[(tr("dlg.xref.dateityp"), "*.kdraw *.cadjson *.dxf *.dwg"),
+                           ("KatieCAD", "*.kdraw *.cadjson"), ("DXF / DWG", "*.dxf *.dwg"),
                            (tr("txt.0198"), "*.*")])
         if not pfad:
             return False
@@ -4514,7 +4518,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def xref_pfad_aendern(self, ref):
         pfad = filedialog.askopenfilename(
             parent=self.root,
-            filetypes=[(tr("dlg.xref.dateityp"), "*.cadjson *.dxf *.dwg"), (tr("txt.0198"), "*.*")])
+            filetypes=[(tr("dlg.xref.dateityp"), "*.kdraw *.cadjson *.dxf *.dwg"), (tr("txt.0198"), "*.*")])
         if not pfad or ref not in self.elemente:
             return
         self._snapshot()
@@ -7251,8 +7255,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         except OSError:
             pass
         pfad = filedialog.asksaveasfilename(
-            parent=self.root, initialdir=ordner, defaultextension=".cadjson",
-            filetypes=[("CAD file", "*.cadjson")],
+            parent=self.root, initialdir=ordner, defaultextension=BLATT_ENDUNG,
+            filetypes=[("CAD file", "*" + BLATT_ENDUNG)],
             title=tr("menu.einfuegen.schriftkopf_speichern"))
         if not pfad:
             return
@@ -7581,17 +7585,37 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             start = dict(initialdir=os.path.dirname(self._datei_pfad),
                          initialfile=os.path.basename(self._datei_pfad))
         pfad = filedialog.asksaveasfilename(
-            defaultextension=".cadjson",
-            filetypes=[(tr("txt.0199"), "*.cadjson"),
+            defaultextension=BLATT_ENDUNG,
+            filetypes=[(tr("txt.0199"), "*" + BLATT_ENDUNG),
                        (tr("txt.0198"), "*.*")], **start)
         if not pfad:
             return False
         return self._einzeldatei_schreiben(pfad)
 
+    @staticmethod
+    def _zielpfad_neues_format(pfad):
+        """Path a single drawing is saved to: an old name (.cadjson) becomes .kdraw. If a different
+        file with the new name already exists, '<name> (2).kdraw' is used - it is not overwritten."""
+        if not ist_altformat(pfad):
+            return pfad
+        ziel = neue_endung(pfad)
+        if os.path.exists(ziel):
+            basis, ext = os.path.splitext(ziel)
+            k = 2
+            while os.path.exists(f"{basis} ({k}){ext}"):
+                k += 1
+            ziel = f"{basis} ({k}){ext}"
+        return ziel
+
     def _einzeldatei_schreiben(self, pfad):
         daten = self._zeichnung_daten()
+        alt = pfad if ist_altformat(pfad) else None
+        pfad = self._zielpfad_neues_format(pfad)
         try:
             self._json_atomar_schreiben(pfad, daten)       # atomic; keeps the .bak
+            if alt and os.path.isfile(alt):                # old file: kept as <name>.kdraw.bak
+                if lade_konfiguration().get("bak_anlegen") is not False:
+                    os.replace(alt, pfad + ".bak")
         except Exception as e:
             messagebox.showerror(tr("msg.speichern_fehlgeschlagen"), str(e))
             return False
@@ -7603,7 +7627,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def oeffnen(self):
         if self._tabs_da() and not self._tab_unberuehrt():
             pfad = filedialog.askopenfilename(
-                filetypes=[(tr("txt.0199"), "*.cadjson"),
+                filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson"),
                            (tr("txt.0198"), "*.*")])
             if not pfad:
                 return
@@ -7628,7 +7652,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 parent=self.root):
             return
         pfad = filedialog.askopenfilename(
-            filetypes=[(tr("txt.0199"), "*.cadjson"),
+            filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson"),
                        (tr("txt.0198"), "*.*")])
         if not pfad:
             return
@@ -7647,9 +7671,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                    for l in d.get("layers", []))
 
     def _einzeldatei_laden(self, pfad):
+        pfad = vorhandene_datei(pfad)           # renamed to .kdraw in the meantime
         try:
             with open(pfad, "r", encoding="utf-8") as f:
                 daten = json.load(f)
+            if isinstance(daten, dict) and daten.get("dateityp") == DATEITYP_BLOCK:
+                raise ValueError(tr("msg.datei_ist_block"))
             if not self._daten_gueltig(daten):
                 raise ValueError(tr("msg.datei_keine_zeichnung"))
         except Exception as e:
@@ -7666,13 +7693,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def datei_von_aussen_oeffnen(self, pfad, blatt=None, nur_seiten=False):
         """A file handed over by the system (double click in the file manager, 'Open with',
-        command line): .katieprj opens as project, anything else as a single drawing."""
-        pfad = os.path.abspath(str(pfad))
+        command line): .kproj (or old .katieprj) opens as project, anything else as a single drawing."""
+        pfad = vorhandene_datei(os.path.abspath(str(pfad)))
         if not os.path.isfile(pfad):
             messagebox.showerror(tr("msg.oeffnen_fehlgeschlagen"),
                                  tr("msg.datei_fehlt", pfad=pfad), parent=self.root)
             return
-        if pfad.lower().endswith(PROJEKT_ENDUNG):
+        if hat_endung(pfad, PROJEKT_ENDUNGEN):
             if self._tabs_da() and not self._tab_unberuehrt():
                 self.projekt_aus_datei_oeffnen(pfad, blatt, nur_seiten, neuer_tab=True)
             elif self._projekt_aenderungen_klaeren("wechseln"):
@@ -10666,12 +10693,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         Existing layers keep their settings unless the user chooses to overwrite them."""
         pfad = filedialog.askopenfilename(
             parent=self.root, title=tr("dlg.layer.aus_datei.titel"),
-            filetypes=[(tr("msg.layer.dateityp"), "*.cadjson *" + PROJEKT_ENDUNG),
+            filetypes=[(tr("msg.layer.dateityp"), "*.kdraw *.cadjson *.kproj *.katieprj"),
                        (tr("txt.0198"), "*.*")])
         if not pfad:
             return None
         try:
-            if pfad.lower().endswith(PROJEKT_ENDUNG):
+            if hat_endung(pfad, PROJEKT_ENDUNGEN):
                 prj = Projekt.laden(pfad)
                 quellen = [prj.blatt_pfad(i) for i in range(len(prj.blaetter))]
             else:
@@ -10713,6 +10740,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def _zeichnung_daten(self):
         return {
+            "dateityp": DATEITYP_ZEICHNUNG,     # first key: tells a drawing from a block (.kdraw)
             "einheit": self.einheit.get(),
             "massstab": self.massstab.get(),
             "bg_modell": "#120a1f",            # background is a program setting (not saved)
@@ -10744,6 +10772,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             fmt, bg_l = Layout.STANDARD_FORMAT, Layout.STANDARD_BG
             layers = [l.to_dict() for l in self._standard_layers(vorlage=True).values()]
         return {
+            "dateityp": DATEITYP_ZEICHNUNG,
             "einheit": self.einheit.get(),
             "massstab": self.massstab.get(),
             "bg_modell": "#120a1f",
@@ -11013,7 +11042,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         kw = {"initialdir": start} if start and os.path.isdir(start) else {}
         pfad = filedialog.askopenfilename(
             parent=self.root, title=tr("menu.projekt.oeffnen"),
-            filetypes=[(tr("dlg.projekt.dateityp"), "*" + PROJEKT_ENDUNG),
+            filetypes=[(tr("dlg.projekt.dateityp"), "*.kproj *.katieprj"),
                        ("*.*", "*.*")], **kw)
         if not pfad:
             return
@@ -11025,13 +11054,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             for i, dok in enumerate(self._dokumente):
                 q = self.projekt if i == self._dok_aktiv else dok.zustand.get("projekt")
                 if q is not None and os.path.normcase(os.path.abspath(q.projektdatei)) == \
-                        os.path.normcase(os.path.abspath(pfad)):
+                        os.path.normcase(os.path.abspath(neue_endung(pfad))):
                     self.tab_aktivieren(i)
                     if blatt is not None and blatt != self.projekt.aktiv:
                         self.blatt_wechseln(blatt)
                     return True
         try:
-            p = Projekt.laden(pfad)
+            p = Projekt.laden(vorhandene_datei(pfad))
         except ProjektFehler as e:
             code = str(e)
             msg = (tr("msg.projekt.keine_projektdatei") if code == "kein_projekt"
@@ -11082,6 +11111,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         try:
             self._zeichnung_in_datei(p.blatt_pfad(p.aktiv))
             p.speichern()
+            if any(ist_altformat(b.datei) for b in p.blaetter):
+                # project from an older version: sheet files get the new name (.kdraw), the old
+                # .katieprj stays as <name>.kproj.bak (see Projekt.speichern)
+                self._dateien_angleichen(sichern=False)
         except OSError as e:
             messagebox.showerror(tr("msg.speichern_fehlgeschlagen"), str(e),
                                  parent=self.root)
@@ -11316,7 +11349,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             kw = {"initialdir": start} if start and os.path.isdir(start) else {}
             pfad = filedialog.askopenfilename(
                 parent=self.root, title=tr("menu.projekt.loeschen"),
-                filetypes=[(tr("dlg.projekt.dateityp"), "*" + PROJEKT_ENDUNG)],
+                filetypes=[(tr("dlg.projekt.dateityp"), "*.kproj *.katieprj")],
                 **kw)
             if not pfad:
                 return
@@ -11366,7 +11399,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             messagebox.showinfo(tr("msg.projekt.titel"), tr("msg.fenster.gesperrt", name=name),
                                 parent=self.root)
             return
-        if FENSTER.neues_fenster(p.projektdatei, f"--blatt={index}", "--seitenfenster"):
+        if FENSTER.neues_fenster(p.datei_auf_platte, f"--blatt={index}", "--seitenfenster"):
             self.status.set(tr("msg.fenster.gestartet"))
 
     def _nur_seiten_hinweis(self):
@@ -11399,7 +11432,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         datei = p.blaetter[index].datei
         aktuell = p.blaetter[p.aktiv].datei
         try:
-            neu = Projekt.laden(p.projektdatei)
+            neu = Projekt.laden(p.datei_auf_platte)
         except ProjektFehler:
             return index
         p.blaetter, p.daten, p.doku = neu.blaetter, neu.daten, neu.doku
@@ -11841,7 +11874,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.status.set(tr("msg.attedit.fertig", name=ref.block_name))
 
     # ========================================================
-    # NEW: block files (*.katieblock)
+    # NEW: block files (*.kdraw of type block, old: *.katieblock)
     # ========================================================
     def _block_dateiordner(self):
         p = self.projekt
@@ -11879,7 +11912,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             parent=self.root, title=tr("dlg.block.speichern.titel"),
             defaultextension=BLOCK_ENDUNG,
             initialfile=vorschlag_dateiname(d.name),
-            filetypes=[(tr("msg.blockdatei.dateityp"), "*" + BLOCK_ENDUNG),
+            filetypes=[(tr("msg.blockdatei.dateityp"), "*.kdraw *.katieblock"),
                        ("*.*", "*.*")], **kw)
         if not pfad:
             return
@@ -11902,7 +11935,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             kw["initialdir"] = start
         pfade = filedialog.askopenfilenames(
             parent=self.root, title=tr("menu.bloecke.laden"),
-            filetypes=[(tr("msg.blockdatei.dateityp"), "*" + BLOCK_ENDUNG),
+            filetypes=[(tr("msg.blockdatei.dateityp"), "*.kdraw *.katieblock"),
                        ("*.*", "*.*")], **kw)
         if not pfade:
             return
@@ -13230,7 +13263,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         pfad = filedialog.askopenfilename(
             parent=self.root, title=tr("dlg.variante.datei.titel"),
             initialdir=self._block_speicherordner(),
-            filetypes=[(tr("msg.blockdatei.dateityp"), "*" + BLOCK_ENDUNG)])
+            filetypes=[(tr("msg.blockdatei.dateityp"), "*.kdraw *.katieblock")])
         if not pfad:
             self.status.set(tr("txt.0072"))
             self._update_eingabe_hinweis()

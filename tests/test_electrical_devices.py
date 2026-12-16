@@ -242,7 +242,7 @@ a._block_erzeugen_fertig((0, 0))
 refs_ = [e for e in a.elemente if isinstance(e, core.BlockReferenz)]
 check(len(refs_) == 1 and refs_[0].geraet_maske().rolle == "hilfs", "Gerät erstellt, Rolle Hilfsgerät in der Definition")
 import os as _os
-check(_os.path.isfile(_os.path.join(_bd, "Schuetz.katieblock")), "Block wurde direkt als Datei im gewaehlten Ordner gespeichert")
+check(_os.path.isfile(_os.path.join(_bd, "Schuetz.kdraw")), "Block wurde direkt als Datei im gewaehlten Ordner gespeichert")
 
 # Create device: errors are reported, not swallowed; mask in block -> separate hint
 a2 = make(); a2.view = {"zoom": 2.0, "ox": 0, "oy": 0}

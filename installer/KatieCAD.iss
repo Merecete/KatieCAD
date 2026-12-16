@@ -46,10 +46,10 @@ spanish.WelcomeLabel2=Este asistente instalará [name/ver] en su equipo.%n%nKati
 english.WelcomeLabel2=This wizard installs [name/ver] on your computer.%n%nKatieCAD is a 2D CAD program with electrical CAD, cabinet planning and simple 3D - free and open source (BSD 3-Clause license).%n%nPlease close all other applications before you continue.
 
 [CustomMessages]
-german.AssocFiles=KatieCAD-Dateien (.cadjson, .katieprj) mit KatieCAD öffnen (Doppelklick)
-english.AssocFiles=Open KatieCAD files (.cadjson, .katieprj) with KatieCAD (double click)
-spanish.AssocFiles=Abrir archivos de KatieCAD (.cadjson, .katieprj) con KatieCAD (doble clic)
-french.AssocFiles=Ouvrir les fichiers KatieCAD (.cadjson, .katieprj) avec KatieCAD (double-clic)
+german.AssocFiles=KatieCAD-Dateien (.kdraw, .kproj) mit KatieCAD öffnen (Doppelklick)
+english.AssocFiles=Open KatieCAD files (.kdraw, .kproj) with KatieCAD (double click)
+spanish.AssocFiles=Abrir archivos de KatieCAD (.kdraw, .kproj) con KatieCAD (doble clic)
+french.AssocFiles=Ouvrir les fichiers KatieCAD (.kdraw, .kproj) avec KatieCAD (double-clic)
 german.FileCadjson=KatieCAD-Zeichnung
 english.FileCadjson=KatieCAD drawing
 spanish.FileCadjson=Dibujo de KatieCAD
@@ -65,7 +65,9 @@ Name: "assoc"; Description: "{cm:AssocFiles}"
 
 [Registry]
 ; per-user or per-machine, depending on the install mode; removed again on uninstall
+Root: HKA; Subkey: "Software\Classes\.kdraw"; ValueType: string; ValueName: ""; ValueData: "KatieCAD.Zeichnung"; Flags: uninsdeletevalue; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\.cadjson"; ValueType: string; ValueName: ""; ValueData: "KatieCAD.Zeichnung"; Flags: uninsdeletevalue; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\.kproj"; ValueType: string; ValueName: ""; ValueData: "KatieCAD.Projekt"; Flags: uninsdeletevalue; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\.katieprj"; ValueType: string; ValueName: ""; ValueData: "KatieCAD.Projekt"; Flags: uninsdeletevalue; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\KatieCAD.Zeichnung"; ValueType: string; ValueName: ""; ValueData: "{cm:FileCadjson}"; Flags: uninsdeletekey; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\KatieCAD.Zeichnung\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\KatieCAD.exe,0"; Tasks: assoc

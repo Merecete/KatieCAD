@@ -38,13 +38,13 @@ check(A.CadApp._cursor_prozent_lesen.__func__ if hasattr(A.CadApp._cursor_prozen
 
 # file association
 iss = lies("installer/KatieCAD.iss")
-check("ChangesAssociations=yes" in iss and ".cadjson" in iss and ".katieprj" in iss, "Inno: Zuordnung")
+check("ChangesAssociations=yes" in iss and ".kdraw" in iss and ".kproj" in iss, "Inno: Zuordnung")
 check('Tasks: assoc' in iss and 'Name: "assoc"' in iss and '"%1"' in iss, "Inno: Aufgabe und Befehl mit %1")
 check(iss.count("uninsdeletekey") >= 2, "Inno: wird beim Deinstallieren entfernt")
 import xml.dom.minidom as md
 d = md.parseString(lies("installer/katiecad-mime.xml"))
 globs = [g.getAttribute("pattern") for g in d.getElementsByTagName("glob")]
-check(globs == ["*.cadjson", "*.katieprj"], "MIME: Endungen")
+check(globs == ["*.kdraw", "*.cadjson", "*.kproj", "*.katieprj"], "MIME: Endungen")
 for f in ("installer/build_deb.sh", "installer/build_appimage.sh"):
     t = lies(f)
     check("MimeType=application/x-katiecad;application/x-katiecad-project;" in t and "katiecad-mime.xml" in t, f)

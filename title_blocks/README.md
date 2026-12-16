@@ -1,6 +1,6 @@
 # Title block templates
 
-Every `*.cadjson` drawing in this folder (and in a `title_blocks` folder inside a
+Every `*.kdraw` (or old `*.cadjson`) drawing in this folder (and in a `title_blocks` folder inside a
 project folder) appears in **Insert > Frame + title block**.
 
 How to make your own:

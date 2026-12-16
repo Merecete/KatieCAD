@@ -26,7 +26,7 @@ check([n for n, _ in d.variante_liste()] == ["A", "B", "C"], "drei Varianten")
 d.variante_hinzufuegen("B", var((0, -8)))
 check(len(d.variante_liste()) == 3, "gleicher Name ersetzt")
 
-pfad = os.path.join(tempfile.mkdtemp(), "x.katieblock")
+pfad = os.path.join(tempfile.mkdtemp(), "x.kdraw")
 block_speichern(pfad, d)
 d2 = block_laden(pfad, a._dict_zu_element)
 check([n for n, _ in d2.variante_liste()] == ["A", "B", "C"], "Speichern/Laden: Varianten bleiben")

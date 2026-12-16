@@ -169,7 +169,7 @@ _p = Projekt.erstellen("Alt", _t); _p.blatt_hinzufuegen("B1")
 open(_p.blatt_pfad(0), "w").write("{}"); _p.speichern()
 _mit = _p.umbenennen("Neu1")
 _ok = (_mit and _p.name == "Neu1" and os.path.basename(_p.ordner) == "Neu1"
-       and os.path.isfile(os.path.join(_t, "Neu1", "Neu1.katieprj"))
+       and os.path.isfile(os.path.join(_t, "Neu1", "Neu1.kproj"))
        and not os.path.exists(os.path.join(_t, "Alt")) and os.path.isfile(_p.blatt_pfad(0)))
 assert _ok, "Projekt umbenennen (Datei+Ordner)"
 assert Projekt.laden(_p.projektdatei).name == "Neu1" and len(Projekt.laden(_p.projektdatei).blaetter) == 1
@@ -182,9 +182,9 @@ for _bad, _code in (("", "leer"), ("a/b", "zeichen"), ("Belegt", "existiert")):
 assert _p.name == "Neu1" and os.path.isdir(os.path.join(_t, "Neu1"))
 assert _p.umbenennen("Neu1") is False
 # Folder is named differently from the project: only the file is renamed
-_q = Projekt.erstellen("Q", _t); _q.ordner = os.path.join(_t, "Q"); os.rename(_q.projektdatei, os.path.join(_t, "Q", "Q.katieprj"))
+_q = Projekt.erstellen("Q", _t); _q.ordner = os.path.join(_t, "Q"); os.rename(_q.projektdatei, os.path.join(_t, "Q", "Q.kproj"))
 _os_ = os.path.join(_t, "Q"); os.rename(_os_, os.path.join(_t, "Sonstwie")); _q.ordner = os.path.join(_t, "Sonstwie")
-assert _q.umbenennen("Q2") is False and os.path.isfile(os.path.join(_t, "Sonstwie", "Q2.katieprj"))
+assert _q.umbenennen("Q2") is False and os.path.isfile(os.path.join(_t, "Sonstwie", "Q2.kproj"))
 print("Projekt umbenennen OK")
 
 # ---- Only one dialog at a time

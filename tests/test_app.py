@@ -160,7 +160,7 @@ check(os.path.isdir(folder) and b_app.projekt is not None, "Falsche Namensbestae
 A.simpledialog.askstring.return_value = "Anlage 1"
 b_app.projekt_loeschen()
 check(b_app.projekt is None, "Projekt geschlossen")
-check(not os.path.exists(os.path.join(folder, "Anlage 1.katieprj")), "Projektdatei weg")
+check(not os.path.exists(os.path.join(folder, "Anlage 1.kproj")), "Projektdatei weg")
 
 # Opening a single file closes the project
 c_app = make_app(); c_app.projekt_aus_datei_oeffnen(p.projektdatei) if os.path.exists(p.projektdatei) else None
@@ -172,6 +172,6 @@ mb.askyesnocancel.return_value = None
 d_app.projekt_schliessen(); check(d_app.projekt is not None, "Abbrechen bleibt im Projekt")
 mb.askyesnocancel.return_value = True
 d_app.projekt_schliessen(); check(d_app.projekt is None and d_app.elems == [], "Schliessen mit Speichern")
-check(json.load(open(os.path.join(tmp, "P2", "001_Blatt 1.cadjson")))["elemente"] == ["Q"], "Aenderung vor Schliessen gespeichert")
+check(json.load(open(os.path.join(tmp, "P2", "001_Blatt 1.kdraw")))["elemente"] == ["Q"], "Aenderung vor Schliessen gespeichert")
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"{ok} Checks bestanden")

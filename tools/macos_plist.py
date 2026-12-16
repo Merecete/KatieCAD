@@ -12,11 +12,11 @@ pl["CFBundleVersion"] = ver
 pl["CFBundleName"] = "KatieCAD"
 pl["CFBundleDisplayName"] = "KatieCAD"
 pl["NSHumanReadableCopyright"] = "BSD 3-Clause License - Merecete"
-pl["CFBundleDocumentTypes"] = [        # double click on .cadjson / .katieprj opens KatieCAD
+pl["CFBundleDocumentTypes"] = [        # double click on .kdraw / .kproj (and the old names) opens KatieCAD
     {"CFBundleTypeName": "KatieCAD drawing", "CFBundleTypeRole": "Editor",
-     "CFBundleTypeExtensions": ["cadjson"], "LSHandlerRank": "Owner"},
+     "CFBundleTypeExtensions": ["kdraw", "cadjson"], "LSHandlerRank": "Owner"},
     {"CFBundleTypeName": "KatieCAD project", "CFBundleTypeRole": "Editor",
-     "CFBundleTypeExtensions": ["katieprj"], "LSHandlerRank": "Owner"},
+     "CFBundleTypeExtensions": ["kproj", "katieprj"], "LSHandlerRank": "Owner"},
 ]
 with open(pfad, "wb") as f:
     plistlib.dump(pl, f)

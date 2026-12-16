@@ -3233,7 +3233,7 @@ class BlockBrowserBasis:
                     d = time.strftime("%d.%m.%Y", time.localtime(os.path.getmtime(pf)))
                 except OSError:
                     d = ""
-                self.liste.insert("", "end", iid=n, values=(n[:-len(".katieblock")], d))
+                self.liste.insert("", "end", iid=n, values=(os.path.splitext(n)[0], d))
         kids = self.liste.get_children()
         if kids:
             self.liste.selection_set(kids[0])

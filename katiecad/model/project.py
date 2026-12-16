@@ -3,24 +3,41 @@
 katiecad/model/project.py - Project management (NO Tkinter).
 
 A project is a folder containing
-    <project name>.katieprj    project file (JSON: name, sheet list)
-    Blatt_001.cadjson ...      one drawing file per sheet
-    Bloecke/                   block files (*.katieblock) of the project
+    <project name>.kproj       project file (JSON: name, sheet list)
+    Blatt_001.kdraw ...        one drawing file per sheet
+    Bloecke/                   block files (*.kdraw of type "block") of the project
 
 Each sheet is an ordinary KatieCAD drawing (model + layouts).
 The displayed sheet number results from the order in the list (001, 002, ...). The sheet files
-are named after it: "<number>_<sheet name>.cadjson" (e.g. "004_Gestellansicht Gesamt, außen.cadjson");
+are named after it: "<number>_<sheet name>.kdraw" (e.g. "004_Gestellansicht Gesamt, außen.kdraw");
 dateien_angleichen() renames them whenever the name or the order changes (references to them
 in other sheets are updated).
+
+File formats (since 1.2.5):
+    .kdraw   drawing AND block file; the JSON starts with "dateityp": "zeichnung" | "block"
+    .kproj   project file
+Older names are still read: .cadjson (drawing), .katieblock (block), .katieprj (project). They are
+converted to the new names when saved (single drawing: neue_endung(); project: speichern() and
+dateien_angleichen()).
 """
 
 import json
 import os
 import re
 
-PROJEKT_ENDUNG = ".katieprj"
-BLATT_ENDUNG = ".cadjson"
-BLOCK_ENDUNG = ".katieblock"
+PROJEKT_ENDUNG = ".kproj"
+BLATT_ENDUNG = ".kdraw"
+BLOCK_ENDUNG = ".kdraw"
+PROJEKT_ALT = (".katieprj",)                # old names, still readable
+BLATT_ALT = (".cadjson",)
+BLOCK_ALT = (".katieblock",)
+PROJEKT_ENDUNGEN = (PROJEKT_ENDUNG,) + PROJEKT_ALT
+BLATT_ENDUNGEN = (BLATT_ENDUNG,) + BLATT_ALT
+BLOCK_ENDUNGEN = (BLOCK_ENDUNG,) + BLOCK_ALT
+_UMSTELLUNG = {".cadjson": ".kdraw", ".katieblock": ".kdraw", ".katieprj": ".kproj"}
+DATEITYP_ZEICHNUNG = "zeichnung"
+DATEITYP_BLOCK = "block"
+DATEITYP_PROJEKT = "projekt"
 BLOCK_ORDNER = "Bloecke"
 FORMAT_KENNUNG = "katiecad-projekt"
 FORMAT_VERSION = 1
@@ -29,6 +46,56 @@ _UNGUELTIG = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVIERT = {"CON", "PRN", "AUX", "NUL",
                *{f"COM{i}" for i in range(1, 10)},
                *{f"LPT{i}" for i in range(1, 10)}}
+
+
+def hat_endung(name, endungen):
+    return str(name).lower().endswith(tuple(endungen))
+
+
+def ist_altformat(pfad):
+    """True for a file name with an old extension (.cadjson, .katieblock, .katieprj)."""
+    return os.path.splitext(str(pfad))[1].lower() in _UMSTELLUNG
+
+
+def neue_endung(pfad):
+    """Path with the new extension (.cadjson / .katieblock -> .kdraw, .katieprj -> .kproj);
+    everything else unchanged."""
+    b, e = os.path.splitext(str(pfad))
+    n = _UMSTELLUNG.get(e.lower())
+    return b + n if n else str(pfad)
+
+
+def vorhandene_datei(pfad):
+    """`pfad` if it exists; if not and it has an old extension: the same file under the new
+    extension (renamed when it was saved), otherwise `pfad` again."""
+    if os.path.exists(pfad) or not ist_altformat(pfad):
+        return pfad
+    neu = neue_endung(pfad)
+    return neu if os.path.exists(neu) else pfad
+
+
+def datei_typ(pfad):
+    """Kind of a KatieCAD file without reading all of it: 'zeichnung' | 'block' | 'projekt' |
+    None (unknown). The old extensions say it themselves; a .kdraw has "dateityp" as its first
+    key (so a look at the first bytes is enough, drawings can be large)."""
+    e = os.path.splitext(str(pfad))[1].lower()
+    if e == ".cadjson":
+        return DATEITYP_ZEICHNUNG
+    if e == ".katieblock":
+        return DATEITYP_BLOCK
+    if e in (".katieprj", ".kproj"):
+        return DATEITYP_PROJEKT
+    try:
+        with open(pfad, "rb") as f:
+            kopf = f.read(2048).decode("utf-8", "ignore")
+    except OSError:
+        return None
+    m = re.search(r'"dateityp"\s*:\s*"(\w+)"', kopf)
+    if m:
+        return m.group(1)
+    if e == ".kdraw":
+        return DATEITYP_ZEICHNUNG                   # a .kdraw without a mark = drawing
+    return None
 
 
 class ProjektFehler(Exception):
@@ -55,12 +122,12 @@ def blattdatei_sicher(datei):
     no '..'), otherwise a manipulated project file could make KatieCAD read, overwrite or
     delete files elsewhere."""
     return (isinstance(datei, str) and datei not in (".", "..")
-            and not _UNGUELTIG.search(datei) and datei.lower().endswith(BLATT_ENDUNG)
+            and not _UNGUELTIG.search(datei) and datei.lower().endswith(BLATT_ENDUNGEN)
             and len(datei) <= 200)
 
 
 def datei_name_fuer(index, name):
-    """File name of a sheet: '<number>_<name>.cadjson' ('004_Gestellansicht Gesamt, außen.cadjson').
+    """File name of a sheet: '<number>_<name>.kdraw' ('004_Gestellansicht Gesamt, außen.kdraw').
     Characters that are not allowed in file names become '_'."""
     n = _UNGUELTIG.sub("_", str(name or "")).strip().rstrip(". ")
     n = re.sub(r"\s+", " ", n)[:120].rstrip(". ") or "Blatt"
@@ -115,6 +182,7 @@ class Projekt:
         self.daten = dict(daten) if isinstance(daten, dict) else {}
         # Documentation settings (selected reports, template, ...)
         self.doku = dict(doku) if isinstance(doku, dict) else {}
+        self.alt_projektdatei = None     # file name of a project in the old format (.katieprj)
         # Sheet window (second KatieCAD window on the project, see common/fenster.py): it edits
         # sheet contents only and never writes the project file - the main window owns it.
         self.nur_seiten = False
@@ -123,6 +191,11 @@ class Projekt:
     @property
     def projektdatei(self):
         return os.path.join(self.ordner, self.name + PROJEKT_ENDUNG)
+
+    @property
+    def datei_auf_platte(self):
+        """The project file as it exists now (the old .katieprj until the first save)."""
+        return self.alt_projektdatei or self.projektdatei
 
     @property
     def bloecke_ordner(self):
@@ -190,6 +263,8 @@ class Projekt:
         # The project file may be named differently than in the JSON (copied):
         # the file name takes precedence so that speichern() writes to the same place.
         p.name = os.path.splitext(os.path.basename(pfad))[0]
+        if ist_altformat(pfad):                 # converted to .kproj when saved
+            p.alt_projektdatei = os.path.abspath(pfad)
         if not (0 <= p.aktiv < len(p.blaetter)):
             p.aktiv = 0
         return p
@@ -199,6 +274,7 @@ class Projekt:
             return
         os.makedirs(self.ordner, exist_ok=True)
         _json_schreiben(self.projektdatei, {
+            "dateityp": DATEITYP_PROJEKT,
             "format": FORMAT_KENNUNG,
             "version": FORMAT_VERSION,
             "name": self.name,
@@ -208,6 +284,19 @@ class Projekt:
             "daten": self.daten,
             "doku": self.doku,
         })
+        alt = self.alt_projektdatei
+        if alt:                                  # old .katieprj: kept as <name>.kproj.bak
+            self.alt_projektdatei = None
+            try:
+                if os.path.isfile(alt) and os.path.normcase(alt) != os.path.normcase(
+                        os.path.abspath(self.projektdatei)):
+                    os.replace(alt, self.projektdatei + ".bak")
+            except OSError:
+                pass
+
+    def altformat(self):
+        """True if the project still has files in the old format (project file or sheets)."""
+        return bool(self.alt_projektdatei) or any(ist_altformat(b.datei) for b in self.blaetter)
 
     def umbenennen(self, neuer_name):
         """Renames the project: project file and - if the folder was previously
@@ -334,7 +423,7 @@ class Projekt:
 
     # ---- File names follow number and name --------------------
     def dateien_angleichen(self, gesperrt=None):
-        """Renames the sheet files (and their .bak) to '<number>_<name>.cadjson' according to the current
+        """Renames the sheet files (and their .bak) to '<number>_<name>.kdraw' according to the current
         order and names, and updates references (XREF) to them in the sheets of the project.
         gesperrt(path) -> True for a sheet that another window has open: it is left alone.
         -> list of (old path, new path). Raises ProjektFehler if a file cannot be renamed (everything
@@ -358,7 +447,7 @@ class Projekt:
             if gesperrt and gesperrt(self.blatt_pfad(b)):
                 belegt.add(b.datei.lower())
                 continue
-            k, basis = 2, ziel[:-len(BLATT_ENDUNG)]
+            k, basis = 2, os.path.splitext(ziel)[0]
             while ziel.lower() in belegt:
                 ziel = f"{basis} ({k}){BLATT_ENDUNG}"
                 k += 1
@@ -468,9 +557,12 @@ class Projekt:
         Foreign files in the folder are left untouched. The folder is only
         removed if it is empty afterwards.
         Returns: (folder_removed: bool, remaining: list[str])"""
-        ziele = [self.projektdatei, self.projektdatei + ".tmp"]
+        ziele = [self.projektdatei, self.projektdatei + ".tmp", self.projektdatei + ".bak"]
+        if self.alt_projektdatei:
+            ziele.append(self.alt_projektdatei)
+        n0 = len(ziele)
         ziele += [self.blatt_pfad(b) for b in self.blaetter]
-        ziele += [z + ".bak" for z in ziele[2:]]          # backup files of the sheets
+        ziele += [z + ".bak" for z in ziele[n0:]]         # backup files of the sheets
         for z in ziele:
             try:
                 os.remove(z)
@@ -479,7 +571,7 @@ class Projekt:
         bo = self.bloecke_ordner
         if os.path.isdir(bo):
             for fn in os.listdir(bo):
-                if fn.lower().endswith(BLOCK_ENDUNG):
+                if fn.lower().endswith(BLOCK_ENDUNGEN):
                     try:
                         os.remove(os.path.join(bo, fn))
                     except OSError:

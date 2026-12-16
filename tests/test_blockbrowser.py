@@ -22,10 +22,10 @@ check(B.vorschau_geometrie(core.BlockDefinition("x", (0, 0), []))["bbox"] is Non
 tmp = tempfile.mkdtemp()
 os.makedirs(os.path.join(tmp, "Schuetze", "Haupt")); os.makedirs(os.path.join(tmp, ".versteckt"))
 B.block_speichern(os.path.join(tmp, "Schuetze", B.vorschlag_dateiname("Schuetz")), d)
-B.block_speichern(os.path.join(tmp, "Schuetze", "Haupt", "b.katieblock"), d)
+B.block_speichern(os.path.join(tmp, "Schuetze", "Haupt", "b.kdraw"), d)
 open(os.path.join(tmp, "Schuetze", "notiz.txt"), "w").write("x")
 check(B.unterordner(tmp) == ["Schuetze"], "Unterordner ohne versteckte")
-check([n for n, _ in B.blockdateien(os.path.join(tmp, "Schuetze"))] == ["Schuetz.katieblock"], "nur Blockdateien")
+check([n for n, _ in B.blockdateien(os.path.join(tmp, "Schuetze"))] == ["Schuetz.kdraw"], "nur Blockdateien")
 check(B.unterordner(os.path.join(tmp, "gibts-nicht")) == [] and B.blockdateien("/nix") == [], "fehlende Ordner ok")
 fac = lambda dd: core.Rechteck(**{k: v for k, v in dd.items() if k in ("x1", "y1", "x2", "y2")}) if dd.get("typ") == "rechteck" else None
 check(B.standard_ordner().endswith(os.path.join("KatieCAD", "Blocks")), "Standardordner")

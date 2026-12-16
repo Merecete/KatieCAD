@@ -2,7 +2,7 @@
 """
 katiecad/model/titleblock.py - Title block templates (no Tkinter).
 
-A title block template is an ordinary KatieCAD drawing (*.cadjson) that is
+A title block template is an ordinary KatieCAD drawing (*.kdraw, old: *.cadjson) that is
 stored in the folder ``title_blocks/`` (next to main.py, and/or in a folder
 ``title_blocks/`` inside the project folder).
 
@@ -225,9 +225,10 @@ def list_templates(folders):
             names = sorted(os.listdir(folder))
         except OSError:
             continue
-        for n in names:
-            if n.lower().endswith(".cadjson"):
-                found[os.path.splitext(n)[0]] = os.path.join(folder, n)
+        for ext in (".cadjson", ".kdraw"):          # the new format wins over an old one
+            for n in names:
+                if n.lower().endswith(ext):
+                    found[os.path.splitext(n)[0]] = os.path.join(folder, n)
     return sorted(found.items(), key=lambda kv: kv[0].lower())
 
 
