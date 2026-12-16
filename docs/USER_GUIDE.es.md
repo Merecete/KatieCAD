@@ -246,7 +246,7 @@ Sin un proyecto trabajas en un único dibujo (menú **Archivo**: Nuevo, Abrir, G
   plantilla. Tus propios cajetines son dibujos normales (`*.kdraw`) en la carpeta
   `title_blocks/`; su origen es la esquina inferior derecha del marco de la hoja.
   Campos como `PAGE`, `PAGES`, `SHEET`, `PROJECT`, `DATE`, `SCALE`, `FORMAT` se
-  rellenan automáticamente. Con **Proyecto > Propiedades del proyecto…** introduces una sola vez cliente,
+  rellenan automáticamente. **Cajetín sin proyecto (desde 1.2.5):** una hoja abierta sola (no a través de un proyecto) permite **rellenar todos los campos a mano** (doble clic en el cajetín); solo el formato y la escala siguen siendo automáticos. Si luego abres la hoja a través del proyecto, los campos del proyecto se sobrescriben de nuevo con los valores del proyecto. **Logotipo de la empresa:** los cajetines suministrados tienen un marco para el logotipo en el campo *Empresa*; **doble clic** en el marco: elegir el archivo de imagen (se ajusta al marco, proporción conservada). En un **proyecto** el logotipo se define en **Proyecto > Propiedades del proyecto… › Logotipo de la empresa** y vale para todas las hojas. **Insertar > Campo de logotipo** (comando `LOGOFIELD`) dibuja un marco así independiente del cajetín (tamaño y posición como un rectángulo). Con **Proyecto > Propiedades del proyecto…** introduces una sola vez cliente,
   dibujado por / comprobado por, número de dibujo y la tabla de revisiones (4 filas: índice, cambio,
   nombre, fecha); aparecen en los cajetines de todas las hojas. El título se compone de
   cliente, nombre del proyecto y nombre de la hoja; el formato de papel sigue al formato de la presentación.

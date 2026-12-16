@@ -851,6 +851,7 @@ BEFEHLE = {
     "KANALVERBINDEN": "tool:kanalverb", "DUCTJOIN": "tool:kanalverb",
     "KANALSCHRANK": "tool:kanal_sk", "DUCTCABINET": "tool:kanal_sk",
     "RECHTECK": "tool:rechteck", "REC": "tool:rechteck", "RECTANG": "tool:rechteck",
+    "LOGOFELD": "tool:logofeld", "LOGOFIELD": "tool:logofeld", "LOGO": "tool:logofeld",
     "TEXT": "tool:text", "T": "tool:text",
     "BEMASSUNG": "tool:bemassung", "BEM": "tool:bemassung", "DIM": "tool:bemassung",
     # NEW: special dimensioning radius / diameter
@@ -3417,13 +3418,14 @@ class Bild(Element):
     The picture data is stored in the element (base64, `format` = jpeg|png)."""
 
     def __init__(self, x, y, breite, hoehe, daten="", format="jpeg",
-                 pw=1, ph=1, **kw):
+                 pw=1, ph=1, ohne_rahmen=False, **kw):
         super().__init__("bild", **kw)
         self.x, self.y = float(x), float(y)
         self.breite, self.hoehe = float(breite), float(hoehe)
         self.daten = daten
         self.format = format
         self.pw, self.ph = int(pw), int(ph)
+        self.ohne_rahmen = bool(ohne_rahmen)      # picture inside a logo field: no own frame
 
     def bbox(self):
         return (self.x, self.y, self.x + self.breite, self.y + self.hoehe)
@@ -3448,6 +3450,42 @@ class Bild(Element):
         elif griff_id == "mitte":
             self.x = x - self.breite / 2
             self.y = y - self.hoehe / 2
+
+
+class LogoFeld(Rechteck):
+    """Logo field: a rectangle (size and position freely changeable like any rectangle) with an
+    optional picture (company logo) that is fitted into it, aspect ratio kept. `bild` is None or
+    {daten, format, pw, ph} as in Bild. Used on its own and in title block templates (there the
+    picture of the sheet / of the project is stored in the copy of the field of the title block)."""
+    RAND = 1.0                        # mm between frame and picture
+
+    def __init__(self, x1, y1, x2, y2, bild=None, **kw):
+        super().__init__(x1, y1, x2, y2, **kw)
+        self.typ = "logofeld"
+        self.bild = dict(bild) if isinstance(bild, dict) and bild.get("daten") else None
+
+    def bild_element(self):
+        """The picture fitted into the field as a Bild (or None without a picture)."""
+        b = self.bild
+        if not b:
+            return None
+        x1, y1, x2, y2 = self.bbox()
+        aw, ah = (x2 - x1) - 2 * self.RAND, (y2 - y1) - 2 * self.RAND
+        pw, ph = max(1, int(b.get("pw", 1))), max(1, int(b.get("ph", 1)))
+        if aw <= 0.1 or ah <= 0.1:
+            return None
+        f = min(aw / pw, ah / ph)
+        w, h = pw * f, ph * f
+        return Bild((x1 + x2) / 2 - w / 2, (y1 + y2) / 2 - h / 2, w, h, b["daten"],
+                    b.get("format", "png"), pw, ph, ohne_rahmen=True, layer=self.layer,
+                    farbe=self.farbe, linientyp=self.linientyp, eig_farbe=self.eig_farbe,
+                    staerke=self.staerke)
+
+    def aufgeloest(self):
+        rahmen = Rechteck(self.x1, self.y1, self.x2, self.y2, layer=self.layer, farbe=self.farbe,
+                          linientyp=self.linientyp, eig_farbe=self.eig_farbe, staerke=self.staerke)
+        bild = self.bild_element()
+        return [rahmen] + ([bild] if bild is not None else [])
 
 
 class Viewport(Element):
@@ -3776,6 +3814,9 @@ class BlockReferenz(Element):
             el.r *= self.skalierung
             el.start = (el.start + self.winkel) % 360.0
             el.ende = (el.ende + self.winkel) % 360.0
+        elif isinstance(el, LogoFeld) and abs(self.winkel / 90.0 - round(self.winkel / 90.0)) < 1e-9:
+            el.x1, el.y1 = self._welt_pts(el.x1, el.y1)       # stays a logo field (quarter turns)
+            el.x2, el.y2 = self._welt_pts(el.x2, el.y2)
         elif isinstance(el, Rechteck):
             # Rotated rectangle -> polyline (an axis-parallel rectangle
             # can no longer be represented as a rectangle after rotation)
@@ -6719,7 +6760,7 @@ def ist_einpolig(el):
 
 
 ZUSAMMENGESETZT = (BlockReferenz, Querverweis, Verbindung, ElektroMaske, Klemme,
-                   Kabel, Koordinatenfeld, Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D)
+                   Kabel, Koordinatenfeld, LogoFeld, Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D)
 
 
 # ============================================================

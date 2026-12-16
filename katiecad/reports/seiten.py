@@ -248,7 +248,8 @@ def _seite(typ, name, titel1, inhalt, ctx, nr, gesamt):
                                         ctx["heute"], ctx["sprache"]))
         info = TB.info_values(nr, gesamt, name, ctx["projekt"], ctx["sprache"],
                               fmt, ctx["heute"], ctx["daten"], "")
-        TB.refresh_fields([ref], info, "")
+        logo = ctx["daten"].get("logo") if isinstance(ctx["daten"], dict) else None
+        TB.refresh_fields([ref], info, "", logo=logo if logo else None)
         el.append(ref)
     return BerichtSeite(typ, name, el, fmt)
 

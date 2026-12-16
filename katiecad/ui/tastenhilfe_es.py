@@ -142,6 +142,7 @@ BESCHREIBUNG = {
     "tool:kanal_sk": "Canaleta de armario (sin solapamiento)",
     "tool:kanalverb": "Unir canaletas",
     "tool:rechteck": "Rectángulo",
+    "tool:logofeld": "Campo de logotipo (marco con imagen)",
     "tool:spline": "Spline",
     "tool:stutzen": "Recortar",
     "tool:text": "Texto",

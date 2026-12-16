@@ -155,6 +155,7 @@ BESCHREIBUNG = {
     "tool:kanal_sk": ("Kabelkanal Schaltschrank (ohne Überlappung)", "Cable duct, cabinet (no overlap)"),
     "tool:kanalverb": ("Kabelkanäle verbinden", "Join cable ducts"),
     "tool:rechteck": ("Rechteck", "Rectangle"),
+    "tool:logofeld": ("Logo-Feld (Rahmen mit Bild)", "Logo field (frame with picture)"),
     "tool:spline": ("Spline", "Spline"),
     "tool:stutzen": ("Stutzen (Trim)", "Trim"),
     "tool:text": ("Text", "Text"),

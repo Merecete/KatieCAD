@@ -252,6 +252,20 @@ Without a project you work on a single drawing (**File** menu: New, Open, Save �
   customer, project name and sheet name; the paper format follows the layout format.
   The field names (e.g. `CUSTOMER`, `DRAWN`, `REV1_INDEX`) are listed in
   `title_blocks/README.md`.
+  **Title block without a project (since 1.2.5):** If a sheet is opened on its own (not through a project) you can
+  **fill in every field by hand** (double click on the title block or right click › *Edit attributes*); only paper
+  format and scale stay automatic. If you later open the same sheet through the project, the project fields
+  (customer, drawn by, page, title, revisions ...) are overwritten with the project values again; fields that do
+  not come from the project stay.
+  **Company logo:** The supplied title blocks have a frame for the logo in the *Company* field. **Double click**
+  the frame to open the file dialog; the picture (PNG, JPG ...) is fitted in (aspect ratio kept) and stored in the
+  drawing. In a **project** you set the logo under **Project > Project properties… › Company logo**; it applies
+  automatically to all sheets and report pages with such a title block (a double click on the frame then opens the
+  project properties). Right click on the title block: *Choose logo / Remove logo*.
+- **Insert > Logo field** (toolbar button, command `LOGOFIELD`): draws a frame with two corner points, independent
+  of a title block. Change size and position like a rectangle (grips, move, scale); **double click** (or right
+  click › *Choose logo …*) picks the picture file. In title block templates (`title_blocks/*.kdraw`) the logo field
+  is saved with the template.
 - **Insert > Save drawing as title block template…** turns a drawing into a new
   template.
 - **File > Print** (Ctrl+P) and **Project > Print project…** create a PDF

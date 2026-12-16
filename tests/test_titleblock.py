@@ -68,7 +68,7 @@ a = make()
 alt = core.Rechteck(10, 5, 415, 292)       # old frame with 10 mm on the left
 a.layouts[0].elemente.append(alt)
 asked = []
-a._attribute_abfragen = lambda r: asked.append(r)
+a._attribute_abfragen = lambda r, einfuegen=False: asked.append(r)
 A.TitleBlockDialog = lambda *x, **k: NS(result=lst[0][1])
 A.TB.template_folders = lambda f=None: [os.path.join(tmp, "prog")]
 a.rahmen_einfuegen()
@@ -79,7 +79,14 @@ check(alt not in le, "alter 10-mm-Rahmen entfernt")
 check(any(isinstance(e, core.Rechteck) and abs(e.x1 - 20) < 1e-6 for e in le), "neuer Rahmen mit 20 mm links")
 check(blocks[0].attribute["PAGE"] == "1" and blocks[0].attribute["PAGES"] == "1" and blocks[0].attribute["DATE"], "automatische Felder gefuellt")
 check(asked == [blocks[0]], "uebrige Felder werden abgefragt")
-check(a._attr_ausschluss(blocks[0]) == {ad.tag for ad in blocks[0].attribut_definitionen() if ad.tag in TB.RESERVED} and a._attr_ausschluss(core.BlockReferenz(0, 0, "X", [])) == (), "reservierte Tags nicht abgefragt")
+check(a._attr_ausschluss(blocks[0], True) == {ad.tag for ad in blocks[0].attribut_definitionen() if ad.tag in TB.RESERVED} and a._attr_ausschluss(core.BlockReferenz(0, 0, "X", [])) == (), "reservierte Tags beim Einfuegen nicht abgefragt")
+# without a project everything except format / scale can be edited by hand
+auto0 = {ad.tag for ad in blocks[0].attribut_definitionen() if TB.norm_tag(ad.tag) in {TB.norm_tag(t) for t in TB.standalone_auto_tags()}}
+check(a._attr_ausschluss(blocks[0]) == auto0, "ohne Projekt: nur Format/Massstab automatisch")
+tag0 = [ad.tag for ad in blocks[0].attribut_definitionen() if ad.tag in TB.RESERVED and ad.tag not in auto0][0]
+blocks[0].attribute[tag0] = "von Hand"
+a._titelfelder_aktualisieren()
+check(blocks[0].attribute[tag0] == "von Hand", "ohne Projekt: Handeingabe bleibt")
 n_rect = sum(isinstance(e, core.Rechteck) for e in le)
 A.TitleBlockDialog = lambda *x, **k: NS(result=os.path.join(tmp, "prog", "A.cadjson"))
 a.rahmen_einfuegen()
@@ -98,7 +105,7 @@ check(a.status.set.called, "im Modell: nur Hinweis")
 a = make(); a.layouts[0].format = "A4 (297x210)"
 a.layouts[0].elemente += [core.Rechteck(20, 5, 292, 205), core.Rechteck(10, 5, 292, 205)]
 A.TitleBlockDialog = lambda *x, **k: NS(result=os.path.join(tmp, "prog", "A.cadjson"))
-a._attribute_abfragen = lambda r: None
+a._attribute_abfragen = lambda r, einfuegen=False: None
 a.rahmen_einfuegen()
 le = a.layouts[0].elemente
 rs = sorted((round(e.x1), round(e.y1), round(e.x2), round(e.y2)) for e in le if isinstance(e, core.Rechteck))
@@ -210,4 +217,32 @@ for t, erw in (("AENDERUNG_NAME1", (1, "name")), ("AendDatum2", (2, "datum")), (
     check(TB.parse_rev_tag(t) == erw, "Tag %s -> %s" % (t, TB.parse_rev_tag(t)))
 check(TB.parse_rev_tag("NAME") is None and TB.parse_rev_tag("TEXT3") is None, "keine falschen Treffer")
 check(inf["TITLE1"] == "Stadtwerke" and inf["TITLE3"] == "Antriebe", "Englische Titel-Tags TITLE1..3")
+# ---- logo field (frame + company logo)
+logo = {"daten": "WFg=", "format": "png", "pw": 50, "ph": 50}
+lf = core.LogoFeld(-50, 4, 0, 16, bild={"daten": "QQ==", "format": "png", "pw": 200, "ph": 100})
+tl = core.BlockReferenz(100, 10, TB.PREFIX + "L", [lf])
+check(isinstance(tl.aufgeloest()[0], core.LogoFeld) and tl.aufgeloest()[0].x2 == 100.0, "Logo-Feld im Block bleibt Logo-Feld")
+TB.refresh_fields([tl], {}, "", logo=logo)
+check(tl.elemente[0].bild == logo and tl.aufgeloest()[0].bild_element().daten == "WFg=", "Projektlogo wird uebernommen")
+TB.refresh_fields([tl], {}, "", logo=None)
+check(tl.elemente[0].bild is None and len(tl.aufgeloest()[0].aufgeloest()) == 1, "kein Projektlogo: Feld leer")
+tl.elemente[0].bild = logo
+TB.refresh_fields([tl], {}, "")
+check(tl.elemente[0].bild == logo, "ohne Projekt bleibt das gewaehlte Logo")
+fl = core.LogoFeld(0, 0, 40, 10, bild=logo)
+be = fl.bild_element()
+check(abs(be.breite - 8.0) < 1e-9 and abs(be.hoehe - 8.0) < 1e-9 and be.ohne_rahmen, "Bild einpassen (Seitenverhaeltnis, Rand)")
+check(core.LogoFeld(0, 0, 1, 1, bild=logo).bild_element() is None, "zu kleines Feld: kein Bild")
+back = a._dict_zu_element(fl.to_dict())
+check(isinstance(back, core.LogoFeld) and back.bild == logo, "Logo-Feld speichern / laden")
+mk = TB.make_logo(NS(daten={"logo": logo})); check(mk == logo and TB.make_logo(None) is TB.KEIN_PROJEKT and TB.make_logo(NS(daten={})) is None, "make_logo")
+from katiecad.fileio import pdf as _pdf
+class _Seite:
+    ebene = None
+    def __init__(self): self.bilder = []
+    def __getattr__(self, n): return lambda *a, **k: None
+    def bild(self, *a): self.bilder.append(a)
+for _el in (fl, core.BlockReferenz(5, 5, "T", [fl])):
+    _s = _Seite(); _pdf._pdf_element(_s, _el, lambda x, y: (x, y), 1.0, True, {}, 1.0, False)
+    check(len(_s.bilder) == 1, "PDF: Logo wird ausgegeben (%s)" % type(_el).__name__)
 print(ok, "Checks bestanden")

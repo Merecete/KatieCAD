@@ -65,6 +65,10 @@ def _zeichne(name, d, c, f):
             P(x, y, 4.5)
     elif name == "rechteck":
         d.rectangle([18 * f, 26 * f, 82 * f, 74 * f], outline=c, width=int(w * f))
+    elif name == "logofeld":                           # frame with a small picture (hill + sun)
+        d.rectangle([12 * f, 26 * f, 88 * f, 74 * f], outline=c, width=int(w * f))
+        L([(24, 64), (40, 44), (52, 58), (62, 48), (76, 64)])
+        d.ellipse([66 * f, 33 * f, 76 * f, 43 * f], outline=c, width=int(w * f))
     elif name == "text":
         L([(20, 24), (80, 24)]); L([(50, 24), (50, 84)])
     elif name == "bemassung":
@@ -339,7 +343,7 @@ def _zeichne(name, d, c, f):
 
 
 NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
-         "rechteck", "text", "bemassung", "stutzen", "brechen", "wand", "tuer", "fenster", "durchbruch", "wandverb", "raum", "decke", "dach", "treppe", "kanal", "kanal_sk", "kanalverb",
+         "rechteck", "logofeld", "text", "bemassung", "stutzen", "brechen", "wand", "tuer", "fenster", "durchbruch", "wandverb", "raum", "decke", "dach", "treppe", "kanal", "kanal_sk", "kanalverb",
          "vpunkt", "verbindung", "querverweis", "maske", "klemme", "kabel",
          "koordinatenfeld", "suchen", "zoom_plus", "zoom_minus",
          "zoom_grenzen", "reset", "ftext", "laenge", "manip",

@@ -253,6 +253,20 @@ Ohne Projekt arbeitest du in einer einzelnen Zeichnung (Menü **Datei**: Neu,
   ein; sie erscheinen in den Schriftköpfen aller Blätter. Der Titel besteht aus Kunde,
   Projektname und Blattname; das Blattformat folgt dem gewählten Layout-Format. Die
   Feldnamen (z. B. `KUNDE`, `GEZEICHNET`, `REV1_STAND`) stehen in `title_blocks/README.md`.
+  **Schriftkopf ohne Projekt (ab 1.2.5):** Wird ein Blatt einzeln geöffnet (nicht über ein Projekt), kannst du **alle
+  Felder von Hand ausfüllen** (Doppelklick auf den Schriftkopf oder Rechtsklick › *Attribute bearbeiten*); nur
+  Blattformat und Maßstab bleiben automatisch. Öffnest du dasselbe Blatt später über das Projekt, werden die
+  Projektfelder (Kunde, Gezeichnet, Seite, Titel, Revisionen …) automatisch wieder mit den Projektwerten
+  überschrieben; Felder, die nicht aus dem Projekt kommen, bleiben.
+  **Firmen-Logo:** Die mitgelieferten Schriftköpfe haben im Feld *Firma* einen Rahmen für das Logo. **Doppelklick**
+  auf den Rahmen öffnet den Dateidialog; das Bild (PNG, JPG …) wird eingepasst (Seitenverhältnis bleibt) und in der
+  Zeichnung gespeichert. In einem **Projekt** stellst du das Logo unter **Projekt > Projekteigenschaften… › Firmen-Logo**
+  ein; es gilt automatisch für alle Blätter und Berichtsseiten mit einem solchen Schriftkopf (ein Doppelklick auf
+  den Rahmen öffnet dann die Projekteigenschaften). Rechtsklick auf den Schriftkopf: *Logo wählen / Logo entfernen*.
+- **Einfügen > Logo-Feld** (Knopf in der Werkzeugleiste, Befehl `LOGOFELD`): zeichnet einen Rahmen mit zwei
+  Eckpunkten, unabhängig von einem Schriftkopf. Größe und Lage änderst du wie bei einem Rechteck (Griffe,
+  Verschieben, Skalieren); **Doppelklick** (oder Rechtsklick › *Logo wählen …*) wählt die Bilddatei. In Vorlagen für
+  Schriftköpfe (`title_blocks/*.kdraw`) wird das Logo-Feld mitgespeichert.
 - **Einfügen > Zeichnung als Schriftkopf-Vorlage speichern…** legt aus einer
   Zeichnung eine neue Vorlage an.
 - **Datei > Drucken** (Strg+P) und **Projekt > Projekt drucken…**

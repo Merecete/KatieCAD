@@ -1040,6 +1040,19 @@
       "prompt": "Einbauort",
       "wert": "",
       "sichtbar": true
+    },
+    {
+      "typ": "logofeld",
+      "layer": "0",
+      "farbe": "#c29bff",
+      "linientyp": "Volllinie (schmal)",
+      "eig_farbe": true,
+      "staerke": 0.35,
+      "x1": -287.12,
+      "y1": 5.51,
+      "x2": -217.98,
+      "y2": 22.71,
+      "bild": null
     }
   ],
   "layouts": [

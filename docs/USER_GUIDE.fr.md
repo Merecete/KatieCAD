@@ -246,7 +246,7 @@ Sans projet, vous travaillez sur un seul dessin (menu **Fichier** : Nouveau, Ouv
   modèle. Vos propres cartouches sont des dessins ordinaires (`*.kdraw`) dans le dossier
   `title_blocks/` ; leur origine est le coin inférieur droit du cadre de la feuille.
   Des champs comme `PAGE`, `PAGES`, `SHEET`, `PROJECT`, `DATE`, `SCALE`, `FORMAT` sont
-  remplis automatiquement. Avec **Projet > Propriétés du projet…**, vous saisissez le client,
+  remplis automatiquement. **Cartouche sans projet (depuis 1.2.5) :** une feuille ouverte seule (pas via un projet) permet de **remplir tous les champs à la main** (double-clic sur le cartouche) ; seuls le format et l'échelle restent automatiques. Si vous rouvrez la feuille via le projet, les champs du projet sont de nouveau remplacés par les valeurs du projet. **Logo de l'entreprise :** les cartouches fournis ont un cadre pour le logo dans le champ *Société* ; **double-clic** sur le cadre : choix du fichier image (adapté au cadre, proportions conservées). Dans un **projet**, le logo se règle sous **Projet > Propriétés du projet… › Logo de l'entreprise** et vaut pour toutes les feuilles. **Insertion > Champ de logo** (commande `LOGOFIELD`) dessine un tel cadre indépendamment d'un cartouche (taille et position modifiables comme un rectangle). Avec **Projet > Propriétés du projet…**, vous saisissez le client,
   dessiné par / vérifié par, le numéro de dessin et le tableau des révisions (4 lignes : indice, modification,
   nom, date) une fois ; ils apparaissent dans les cartouches de toutes les feuilles. Le titre est composé du
   client, du nom du projet et du nom de la feuille ; le format papier suit le format de la présentation.

@@ -53,6 +53,10 @@ How to make your own:
    later with the attribute editor.
 4. Save the drawing here, or use **Insert > Save drawing as title block template**.
 
+   **Logo field:** a `LOGOFELD` (Insert > Logo field) inside the template is the frame for the company logo.
+   Double click chooses the picture; in a project the logo of Project > Project properties fills it on every
+   sheet. The supplied templates have one in the company cell.
+
 The frame has a 20 mm margin on the left and 5 mm on the other sides.
 On A4 the punched margin is at the top: 5 mm left, 15 mm top, 5 mm right and bottom.
 Inserting a title block again replaces the existing one.

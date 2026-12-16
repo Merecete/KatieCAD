@@ -16,7 +16,7 @@ from katiecad.model.core import (
     Text, Bemassung, Viewport, etage_ausgeblendet, schrift_fett, schrift_name,
     Linie, Rechteck, Polylinie, Kreis, Bogen, Wand, Oeffnung, Kabelkanal, Raum, wand_verknuepfen,
     BlockReferenz, Schraffur, Bild, Querverweis, Verbindungspunkt,
-    Verbindung, ElektroMaske, Klemme, Koordinatenfeld, Kabel,
+    Verbindung, ElektroMaske, Klemme, Koordinatenfeld, LogoFeld, Kabel,
     pdf_mehrseitig,
     bogen_sweep, bogen_punkte,
     normmassstab_unter, massstab_text,
@@ -107,7 +107,7 @@ def _pdf_element_roh(seite, el, tf, zs, farbig, layers, einh_faktor, dezimalkomm
             _pdf_element(seite, kind, tf, zs, farbig, layers,
                          einh_faktor, dezimalkomma)
         return
-    if isinstance(el, (BlockReferenz, Querverweis, Verbindung, Koordinatenfeld)):
+    if isinstance(el, (BlockReferenz, Querverweis, Verbindung, Koordinatenfeld, LogoFeld)):
         for kind in el.aufgeloest():
             _pdf_element(seite, kind, tf, zs, farbig, layers,
                          einh_faktor, dezimalkomma)

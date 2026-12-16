@@ -3066,6 +3066,19 @@ class ProjektEigenschaftenDialog(tk.Toplevel):
             ttk.Entry(g, textvariable=self.v_f[k], width=40).grid(
                 row=i, column=1, sticky=tk.EW, pady=1)
 
+        # company logo: valid for every sheet with a title block that has a logo field
+        ttk.Label(f, text=tr("dlg.pe.logo"), style="Title.TLabel").pack(anchor=tk.W, pady=(12, 2))
+        lg = ttk.Frame(f)
+        lg.pack(fill=tk.X, padx=(10, 0))
+        self._logo = self._daten.get("logo") if isinstance(self._daten.get("logo"), dict) \
+            and self._daten["logo"].get("daten") else None
+        self._logo_vorschau = None
+        self._lbl_logo = ttk.Label(lg, text="", style="Hint.TLabel")
+        self._lbl_logo.pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Button(lg, text=tr("dlg.pe.logo.waehlen"), command=self._logo_waehlen).pack(side=tk.LEFT, padx=2)
+        ttk.Button(lg, text=tr("dlg.pe.logo.entfernen"), command=self._logo_entfernen).pack(side=tk.LEFT, padx=2)
+        self._logo_anzeigen()
+
         ttk.Label(f, text=tr("dlg.pe.rev"), style="Title.TLabel").pack(
             anchor=tk.W, pady=(12, 2))
         r = ttk.Frame(f)
@@ -3095,11 +3108,57 @@ class ProjektEigenschaftenDialog(tk.Toplevel):
         _zentrieren(self, parent)
         self.wait_window(self)
 
+    def _logo_anzeigen(self):
+        b = self._logo
+        if not b:
+            self._lbl_logo.configure(text=tr("dlg.pe.logo.keins"), image="")
+            self._logo_vorschau = None
+            return
+        text = tr("dlg.pe.logo.vorhanden", b=b.get("pw", 0), h=b.get("ph", 0))
+        try:                                            # small preview
+            import base64
+            import io
+            from PIL import Image
+            from katiecad.fileio.bild_import import pil_bild
+            im = pil_bild(b["daten"]).convert("RGBA")
+            im.thumbnail((140, 50))
+            hg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+            hg.alpha_composite(im)
+            buf = io.BytesIO()
+            hg.convert("RGB").save(buf, "PNG")
+            self._logo_vorschau = tk.PhotoImage(data=base64.b64encode(buf.getvalue()))
+            self._lbl_logo.configure(text=text, image=self._logo_vorschau, compound=tk.LEFT)
+        except Exception:
+            self._logo_vorschau = None
+            self._lbl_logo.configure(text=text, image="")
+
+    def _logo_waehlen(self):
+        from katiecad.fileio import bild_import
+        pfad = filedialog.askopenfilename(
+            parent=self, title=tr("dlg.pe.logo"),
+            filetypes=[(tr("txt.0197"), bild_import.ENDUNGEN), (tr("txt.0198"), "*.*")])
+        if not pfad:
+            return
+        try:
+            self._logo = bild_import.lade_logo(pfad)
+        except RuntimeError as e:
+            messagebox.showerror(tr("dlg.pe.logo"), str(e), parent=self)
+            return
+        self._logo_anzeigen()
+
+    def _logo_entfernen(self):
+        self._logo = None
+        self._logo_anzeigen()
+
     def _ok(self):
         d = dict(self._daten)
         d.update({k: v.get().strip() for k, v in self.v_f.items()})
         d["rev"] = [{k: v.get().strip() for k, v in zeile.items()}
                     for zeile in self.v_rev]
+        if self._logo:
+            d["logo"] = self._logo
+        else:
+            d.pop("logo", None)
         self.result = d
         self.destroy()
 

@@ -82,7 +82,7 @@ from katiecad.model.core import (
     Layer, Layout, Element, Linie, Kreis, Bogen, Rechteck, Polylinie, Text,
     Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
     wand_verknuepfen, wand_in_linien, wand_verbinden, wand_schliessen,
-    Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, konturen_aus_elementen, bereich_an_punkt,
+    Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, LogoFeld, konturen_aus_elementen, bereich_an_punkt,
     AttributDefinition, Leitung, Verbindungspunkt, Querverweis,
     Verbindung, ElektroMaske, Klemme, Kabel, Koordinatenfeld, ZUSAMMENGESETZT,
     Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D,
@@ -288,7 +288,8 @@ def _retina_aktiv():
 _EINFACHE_TYPEN = frozenset((
     "linie", "kreis", "bogen", "rechteck", "polylinie", "ellipse", "spline", "text", "wand",
     "oeffnung", "kabelkanal", "raum", "decke", "treppe", "bemassung", "schraffur", "solid", "linien",
-    "attdef", "vpunkt", "klemme", "kabel", "leitung", "querverweis", "verbindung", "maske", "koordinatenfeld"))
+    "attdef", "vpunkt", "klemme", "kabel", "leitung", "querverweis", "verbindung", "maske", "koordinatenfeld",
+    "logofeld"))
 
 # 3D elements are checked like the simple ones (NaN / infinity / absurd sizes of a damaged or manipulated
 # file would crash the 3D view or freeze it while it calculates)
@@ -1463,6 +1464,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                            command=lambda: self._werkzeug_aus_menue("spline"))
         m_einf.add_command(label=tr("menu.einfuegen.rechteck"),
                            command=lambda: self._werkzeug_aus_menue("rechteck"))
+        m_einf.add_command(label=tr("menu.einfuegen.logofeld"),
+                           command=lambda: self._werkzeug_aus_menue("logofeld"))
         m_einf.add_separator()
         m_einf.add_command(label=tr("menu.einfuegen.wand"),
                            command=lambda: self._werkzeug_aus_menue("wand"))
@@ -1818,7 +1821,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._leisten_griff(tb, "werkzeug")
         ttk.Label(tb, text=tr("tb.werkzeug"), style="Title.TLabel").pack(side=tk.LEFT, padx=(0, 4))
         for key in ("auswahl", "linie", "polylinie", "kreis", "bogen",
-                    "ellipse", "spline", "rechteck", "text", "bemassung",
+                    "ellipse", "spline", "rechteck", "logofeld", "text", "bemassung",
                     "stutzen", "brechen"):
             self._werkzeug_knopf(tb, key, FARBEN["cyan"])
         self._befehl_knopf(tb, "laenge", FARBEN["cyan"], self.laenge_start)
@@ -5057,7 +5060,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     self._ziel_liste().append(self._neuer_kreis(lp[0], lp[1], r))
                     self.letzter_punkt = None
                     self.redraw()
-        elif werkzeug == "rechteck":
+        elif werkzeug in ("rechteck", "logofeld"):
             if lp is None:
                 self.letzter_punkt = pt
             elif abs(x_mm - lp[0]) > 1e-9 and abs(y_mm - lp[1]) > 1e-9:
@@ -5551,6 +5554,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 self._vp_aktivieren(ziel)
             return
         x_mm, y_mm = self.px_to_mm(event.x, event.y)
+        if self._logofeld_doppelklick(x_mm, y_mm):
+            return
         el = self._element_unter_maus(x_mm, y_mm, 8 / self.view["zoom"])
         if isinstance(el, Viewport):
             self._vp_aktivieren(el)
@@ -5559,8 +5564,76 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return
         self._element_bearbeiten(el)
 
+    # ---- logo fields (frame with the company logo; also in the title block) ------------
+    def _logofeld_unter_maus(self, x_mm, y_mm):
+        """-> (field, title block or None) whose area contains the point, or None. Fields of a
+        title block are found in the copy of the template that the title block holds."""
+        for el in reversed(self._ziel_liste()):
+            if isinstance(el, LogoFeld):
+                x1, y1, x2, y2 = el.bbox()
+                if x1 <= x_mm <= x2 and y1 <= y_mm <= y2:
+                    return el, None
+            elif isinstance(el, BlockReferenz) and TB.is_title_block(el):
+                for c in el.elemente:
+                    if isinstance(c, LogoFeld):
+                        pts = [el._welt_pts(c.x1, c.y1), el._welt_pts(c.x2, c.y2)]
+                        if (min(p[0] for p in pts) <= x_mm <= max(p[0] for p in pts)
+                                and min(p[1] for p in pts) <= y_mm <= max(p[1] for p in pts)):
+                            return c, el
+        return None
+
+    def _logofeld_doppelklick(self, x_mm, y_mm):
+        """Double click on a logo field: choose the picture. True if it was one."""
+        treffer = self._logofeld_unter_maus(x_mm, y_mm)
+        if treffer is None:
+            return False
+        feld, block = treffer
+        if block is not None and self.projekt is not None:
+            # the logo of the title blocks comes from the project (Project properties)
+            if messagebox.askyesno(tr("dlg.pe.logo"), tr("msg.logo.im_projekt"), parent=self.root):
+                self.projekt_eigenschaften()
+            return True
+        self.logo_waehlen(feld, block)
+        return True
+
+    def logo_waehlen(self, feld, block=None):
+        """Picture file for a logo field (the picture is stored in the drawing)."""
+        from katiecad.fileio import bild_import
+        titel = tr("dlg.pe.logo")
+        if not bild_import.PIL_OK:
+            messagebox.showwarning(titel, tr("txt.0094"), parent=self.root)
+            return
+        pfad = filedialog.askopenfilename(
+            parent=self.root, title=titel,
+            filetypes=[(tr("txt.0197"), bild_import.ENDUNGEN), (tr("txt.0198"), "*.*")])
+        if not pfad:
+            return
+        try:
+            logo = bild_import.lade_logo(pfad)
+        except RuntimeError as ex:
+            messagebox.showerror(titel, str(ex), parent=self.root)
+            return
+        self._snapshot()
+        feld.bild = logo
+        if block is not None:
+            block._cache = None
+        self._mark_dirty()
+        self.redraw()
+        self.status.set(tr("msg.logo.gesetzt", pfad=os.path.basename(pfad)))
+
+    def logo_entfernen(self, feld, block=None):
+        self._snapshot()
+        feld.bild = None
+        if block is not None:
+            block._cache = None
+        self._mark_dirty()
+        self.redraw()
+
     def _element_bearbeiten(self, el):
         """Edit dialog of an element (double click in 2D and 3D)."""
+        if isinstance(el, LogoFeld):
+            self.logo_waehlen(el)
+            return
         if isinstance(el, BlockReferenz) and el.attribut_definitionen():
             self.attribute_bearbeiten(el)
             return
@@ -6810,7 +6883,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             xa, xb = xb, xa
         if yb < ya:
             ya, yb = yb, ya
-        c.create_rectangle(xa, ya, xb, yb, outline=farbe, tags=tags)
+        if not el.ohne_rahmen:
+            c.create_rectangle(xa, ya, xb, yb, outline=farbe, tags=tags)
         w, h = xb - xa, yb - ya
         if w < 2 or h < 2 or not el.daten:
             return
@@ -7221,12 +7295,26 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         vp.ansicht3d = None
         self.redraw()
 
-    def _attr_ausschluss(self, ref):
-        """Tags that are not prompted for (title block: automatic fields)."""
+    def _attr_ausschluss(self, ref, einfuegen=False):
+        """Tags that are not prompted for (title block: automatic fields). Without a project (a
+        sheet opened alone) only format and scale are automatic: everything else can be edited by
+        hand (and is overwritten from the project when the sheet is opened through a project).
+        On insertion the automatic fields are not asked for either way."""
         if not TB.is_title_block(ref):
             return ()
+        if self.projekt is None and not einfuegen:
+            auto = {TB.norm_tag(t) for t in TB.standalone_auto_tags()}
+            return {ad.tag for ad in ref.attribut_definitionen() if TB.norm_tag(ad.tag) in auto}
         return {ad.tag for ad in ref.attribut_definitionen()
                 if TB.is_auto_tag(ad.tag)}
+
+    def _tb_aktualisieren(self, elemente, idx, fmt, vorbelegen=False):
+        """Automatic fields and the company logo of the title blocks in `elemente`."""
+        p = self.projekt
+        info = TB.make_info(p, idx, SPRACHE["aktuell"], fmt)
+        TB.refresh_fields(elemente, info, self.massstab.get(), logo=TB.make_logo(p),
+                          vorbelegen=TB.standalone_defaults(SPRACHE["aktuell"])
+                          if (vorbelegen and p is None) else None)
 
     def _titelfelder_aktualisieren(self):
         """Automatic title block fields (page, date, ...) of all layouts."""
@@ -7236,8 +7324,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         p = self.projekt
         idx = p.aktiv if p is not None else 0
         for lay in layouts:
-            info = TB.make_info(p, idx, SPRACHE["aktuell"], lay.format)
-            TB.refresh_fields(lay.elemente, info, self.massstab.get())
+            self._tb_aktualisieren(lay.elemente, idx, lay.format)
 
     @staticmethod
     def _ordner_oeffnen(pfad):
@@ -7310,10 +7397,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             liste.append(Rechteck(*innen, **basis2))
         if elemente:
             ref = TB.make_block(name, elemente, b, h, layer="0")
-            info = TB.make_info(p, p.aktiv if p is not None else 0,
-                                SPRACHE["aktuell"], self.layout_format)
-            TB.refresh_fields(liste + [ref], info, self.massstab.get())
-            self._attribute_abfragen(ref)
+            self._tb_aktualisieren(liste + [ref], p.aktiv if p is not None else 0,
+                                   self.layout_format, vorbelegen=True)
+            self._attribute_abfragen(ref, einfuegen=True)
             liste.append(ref)
             self.auswahl = [ref]
             self.status.set(tr("msg.tb.eingefuegt", name=name))
@@ -8072,6 +8158,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             if typ == "kreis":      return Kreis(**d)
             if typ == "bogen":      return Bogen(**d)
             if typ == "rechteck":   return Rechteck(**d)
+            if typ == "logofeld":   return LogoFeld(**d)
             if typ == "polylinie":  return Polylinie(**d)
             if typ == "ellipse":    return Ellipse(**d)
             if typ == "spline":     return Spline(**d)
@@ -8540,7 +8627,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             h(text=tr("msg.dach.hinweis"))
         elif w == "treppe":
             h(text=tr("msg.treppe.start" if self.letzter_punkt is None else "msg.treppe.richtung"))
-        elif w == "rechteck":
+        elif w in ("rechteck", "logofeld"):
             h(text=((tr("txt.0289") if self.letzter_punkt is None else tr("txt.0290"))))
         elif w == "bogen":
             if self.bogen_modus.get() == "mitte":
@@ -8634,7 +8721,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 self._eingabe_linie(text, einh)
             elif w == "kreis":
                 self._eingabe_kreis(text, einh)
-            elif w == "rechteck":
+            elif w in ("rechteck", "logofeld"):
                 self._eingabe_rechteck(text, einh)
             elif w in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk"):
                 self._eingabe_polylinie(text, einh)
@@ -8938,6 +9025,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return Kreis(cx, cy, r, **self._layer_daten())
 
     def _neues_rechteck(self, x1, y1, x2, y2):
+        if self.aktives_werkzeug.get() == "logofeld":
+            return LogoFeld(x1, y1, x2, y2, **self._layer_daten())
         return Rechteck(x1, y1, x2, y2, **self._layer_daten())
 
     def _neuer_bogen(self, cx, cy, r, s, e):
@@ -9611,7 +9700,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             zeige(Treppe(lp[0], lp[1], math.degrees(math.atan2(pt[1] - lp[1], pt[0] - lp[0])),
                          **self._treppe_vorgabe()))
             label((lp[0] + pt[0]) / 2, (lp[1] + pt[1]) / 2, f"{math.degrees(math.atan2(pt[1] - lp[1], pt[0] - lp[0])) % 360.0:.1f}°")
-        elif w == "rechteck" and lp is not None:
+        elif w in ("rechteck", "logofeld") and lp is not None:
             zeige(Rechteck(lp[0], lp[1], pt[0], pt[1]))
             label((lp[0] + pt[0]) / 2, (lp[1] + pt[1]) / 2,
                   f"{abs(pt[0] - lp[0]) / einh:.1f} x {abs(pt[1] - lp[1]) / einh:.1f}", 0)
@@ -10687,6 +10776,22 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 if any(isinstance(e, Oeffnung) and e.art == "tuer" for e in self.auswahl):
                     m.add_command(label=tr("menu.wand.umkehren"),
                                   command=lambda: self._oeffnung_umschalten("umkehren"))
+            lf, lbk = None, None
+            for e in self.auswahl:
+                if isinstance(e, LogoFeld):
+                    lf, lbk = e, None
+                    break
+                if isinstance(e, BlockReferenz) and TB.is_title_block(e) and self.projekt is None:
+                    lf = next((c for c in e.elemente if isinstance(c, LogoFeld)), None)
+                    lbk = e if lf is not None else None
+                    if lf is not None:
+                        break
+            if lf is not None:
+                m.add_command(label=tr("menu.logo.waehlen"),
+                              command=lambda: self.logo_waehlen(lf, lbk))
+                if lf.bild:
+                    m.add_command(label=tr("menu.logo.entfernen"),
+                                  command=lambda: self.logo_entfernen(lf, lbk))
             if any(hasattr(e, "texte_zuruecksetzen") for e in self.auswahl):
                 m.add_command(label=tr("menu.bearbeiten.texte_zuruecksetzen"),
                               command=self.texte_zuruecksetzen)
@@ -12105,11 +12210,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         el.inhalt = "<" + el.tag + ">"
         self.redraw()
 
-    def _attribute_abfragen(self, ref):
+    def _attribute_abfragen(self, ref, einfuegen=False):
         """Prompts for the attribute values on insertion (if any).
         Cancelling keeps the default values."""
         self._varianten_abgleichen(ref)
-        aus = self._attr_ausschluss(ref)
+        aus = self._attr_ausschluss(ref, einfuegen)
         if not [ad for ad in ref.attribut_definitionen() if ad.tag not in aus] \
                 and not ref.varianten:
             return
@@ -12998,8 +13103,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 {j + 1: (geraete_aus_blattdaten_liste(self, j))
                  for j in range(len(p.blaetter)) if j != i})
             for lay in getattr(ctx, "layouts", []):
-                TB.refresh_fields(lay.elemente,
-                                  TB.make_info(p, i, SPRACHE["aktuell"], lay.format))
+                TB.refresh_fields(lay.elemente, TB.make_info(p, i, SPRACHE["aktuell"], lay.format),
+                                  logo=TB.make_logo(p))
         return kontexte, nicht_lesbar
 
     @staticmethod

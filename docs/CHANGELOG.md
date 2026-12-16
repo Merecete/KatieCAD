@@ -1,6 +1,8 @@
 # Änderungen
 
 ## 1.2.5
+- Neu: **Schriftkopf: Firmen-Logo.** Die mitgelieferten Schriftköpfe haben im Feld „Firma“ ein Logo-Feld; Doppelklick wählt die Bilddatei (wird eingepasst und in der Zeichnung gespeichert). In Projekten wird das Logo in den *Projekteigenschaften* („Firmen-Logo“) eingestellt und gilt für alle Blätter und Berichtsseiten. Neues Werkzeug **Einfügen › Logo-Feld** (Befehl `LOGOFELD`): derselbe Rahmen unabhängig vom Schriftkopf, in Größe und Lage frei änderbar.
+- Änderung: **Schriftkopf ohne Projekt:** Bei einzeln geöffneten Blättern lassen sich alle Felder von Hand ausfüllen (nur Format und Maßstab sind automatisch). Über das Projekt geöffnet, werden die Projektfelder wieder mit den Projektwerten überschrieben.
 - Neu: **Eigener Datei-Dialog (Öffnen, Speichern unter, Import, Export, Ordner wählen)** im Design des Programms, auf allen Systemen gleich: Orte links, Ordnerliste mit Datum und Größe, Pfadzeile, Dateiname, **Dateityp-Auswahl** (auch auf dem Mac, wo der Systemdialog keine hat), Neuer Ordner, Rückfrage beim Überschreiben. Die Endung des gewählten Typs wird beim Speichern angehängt; eine getippte bekannte Endung bleibt.
 - Neu: **DWG und DXF als richtige Dateiformate:** *Datei › Öffnen* öffnet auch .dwg und .dxf als eigene Zeichnung, *Speichern unter* bietet zusätzlich .dxf und .dwg an (Strg+S speichert danach in diesem Format). *Import* nimmt jetzt auch **.kdraw** in die aktuelle Zeichnung auf, mit Layern und **Blockdefinitionen samt Attributen**. *Export* schreibt zusätzlich .kdraw (normal gespeichert, die geöffnete Zeichnung behält ihre Datei).
 - Änderung: **Schaltschrank-Dialog:** Die Sockelhöhe lässt sich jetzt frei eintippen (z. B. 120 oder 85,5 mm); die Liste (ohne, 100, 150, 200 mm) bleibt als Vorschlag.

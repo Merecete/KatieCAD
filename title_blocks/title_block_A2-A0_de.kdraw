@@ -1112,6 +1112,19 @@
       "y1": 82.57839721254355,
       "x2": 0.0,
       "y2": 82.57839721254355
+    },
+    {
+      "typ": "logofeld",
+      "layer": "0",
+      "farbe": "#c29bff",
+      "linientyp": "Volllinie (schmal)",
+      "eig_farbe": true,
+      "staerke": 0.35,
+      "x1": -208.62,
+      "y1": 5.51,
+      "x2": -149.18,
+      "y2": 22.71,
+      "bild": null
     }
   ],
   "layouts": [

@@ -142,6 +142,7 @@ BESCHREIBUNG = {
     "tool:kanal_sk": "Chemin de câbles d'armoire (sans chevauchement)",
     "tool:kanalverb": "Assembler des chemins de câbles",
     "tool:rechteck": "Rectangle",
+    "tool:logofeld": "Champ de logo (cadre avec image)",
     "tool:spline": "Spline",
     "tool:stutzen": "Ajuster",
     "tool:text": "Texte",

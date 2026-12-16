@@ -58,6 +58,14 @@ def lade_bild(pfad, max_seite=MAX_SEITE):
             "format": fmt, "pw": im.size[0], "ph": im.size[1]}
 
 
+LOGO_SEITE = 800                # company logos are reduced to this size (kept in every sheet / project)
+
+
+def lade_logo(pfad):
+    """Company logo from a picture file -> dict(daten, format, pw, ph). Raises RuntimeError."""
+    return lade_bild(pfad, LOGO_SEITE)
+
+
 def pil_bild(daten):
     """Decoded PIL image (RGB/RGBA) of the stored data."""
     im = Image.open(io.BytesIO(base64.b64decode(daten)))

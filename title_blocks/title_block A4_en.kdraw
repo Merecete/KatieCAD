@@ -1040,6 +1040,19 @@
       "prompt": "Installation location",
       "wert": "",
       "sichtbar": true
+    },
+    {
+      "typ": "logofeld",
+      "layer": "0",
+      "farbe": "#c29bff",
+      "linientyp": "Volllinie (schmal)",
+      "eig_farbe": true,
+      "staerke": 0.35,
+      "x1": -208.6,
+      "y1": 4.0,
+      "x2": -158.4,
+      "y2": 16.5,
+      "bild": null
     }
   ],
   "layouts": [

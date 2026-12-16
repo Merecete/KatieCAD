@@ -1,6 +1,8 @@
 # Changes
 
 ## 1.2.5
+- New: **Title block: company logo.** The supplied title blocks have a logo field in the “Company” cell; double click picks the image file (fitted in and stored in the drawing). In projects the logo is set in the *project properties* (“Company logo”) and applies to all sheets and report pages. New tool **Insert › Logo field** (command `LOGOFIELD`): the same frame independent of a title block, freely changeable in size and position.
+- Change: **Title block without a project:** on sheets opened on their own every field can be filled in by hand (only format and scale are automatic). Opened through the project, the project fields are overwritten with the project values again.
 - New: **KatieCAD's own file dialog (Open, Save as, Import, Export, Choose folder)** in the design of the program, the same on every system: places on the left, folder list with date and size, path line, file name, **file type list** (also on the Mac, whose system dialog has none), New folder, confirmation before overwriting. The extension of the chosen type is appended when saving; a known extension typed by hand is kept.
 - New: **DWG and DXF as real file formats:** *File › Open* also opens .dwg and .dxf as a drawing of their own, *Save as* additionally offers .dxf and .dwg (Ctrl+S then saves in that format). *Import* now also takes **.kdraw** into the current drawing, with layers and **block definitions including attributes**. *Export* additionally writes .kdraw (saved normally, the open drawing keeps its own file).
 - Change: **Cabinet dialog:** the plinth height can now be typed freely (e.g. 120 or 85.5 mm); the list (none, 100, 150, 200 mm) stays as a suggestion.
