@@ -1,7 +1,7 @@
 # Änderungen
 
 ## 1.2.5
-- Änderung (3D-Ansicht): **Esc wie in 2D:** Esc verwirft nur, was gerade gezeichnet wird (z. B. den ersten Punkt einer Linie, die Wand- oder Treppenpunkte, eine Kanalkette) und das **Werkzeug bleibt aktiv**. Erst ein weiteres Esc ohne laufenden Vorgang wechselt zur Auswahl. Das gilt auch, wenn der Cursor in der Eingabezeile steht. (Polylinie: Esc beendet sie wie bisher.)
+- Fix (3D-Ansicht): **Esc führt mit einem Druck zur Auswahl:** Esc verwirft den laufenden Zeichenvorgang und verlässt das 3D-Werkzeug sofort (z. B. Linie, Wand, Treppe, Kanal, Körper-Platzierung). Das gilt auch, wenn der Cursor in der Eingabezeile steht (dort wurde die 3D-Ansicht bisher nicht zurückgesetzt).
 - Änderung: **Info-Fenster:** Beschreibung nennt jetzt „umfangreiche 3D-Modellierung“ statt „einfacher“ (alle vier Sprachen).
 - Änderung (3D): **Körper wie in 2D erzeugen:** Quader, Zylinder, Kegel, Pyramide und Kugel: erst die Fläche anklicken, auf der der Körper stehen soll (Boden oder Oberseite eines Körpers), dann die Maße in die Eingabezeile tippen (Quader `Länge,Breite,Höhe`, Zylinder/Kegel `Radius,Höhe`, Pyramide `Ecken,Breite,Tiefe,Höhe`, Kugel `Radius`; Trenner `,` `;` Leerzeichen oder `x`) und Enter drücken. Enter ohne Maße oder eine falsche Eingabe öffnet das bekannte Fenster mit der angeklickten Position; erneutes Klicken ändert die Position. Schaltschrank, Montageplatte und Sammelschiene: Fläche anklicken, dann öffnet sich ihr Fenster. Die Option „Position mit Klick wählen“ und der zweite Schritt „Lage“ entfallen (nicht mehr nötig).
 

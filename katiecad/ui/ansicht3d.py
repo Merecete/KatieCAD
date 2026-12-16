@@ -3254,18 +3254,17 @@ class Ansicht3D(tk.Frame):
         self._erzeuge(pl["art"], pl["par"], pos)
 
     def abbrechen(self):
-        """ESC (called by the main window). Like in 2D: what is just being drawn is discarded
-        and the drawing tool STAYS active -> True (the main window then does nothing more); a
-        second ESC with nothing in progress leaves the tool / the selection -> False."""
+        """ESC (called by the main window, also when the input line has the focus): discards what
+        is being drawn and ALWAYS leaves the tool -> back to Selection with ONE press."""
         if self._modus == "treppe" and self.app.letzter_punkt is not None:
             self.app.letzter_punkt = None
-            self._werkzeug_bleibt()
-            return True
+            self._modus_ende()
+            self.zeichne()
         elif self._modus in BAU_PUNKTE and self.app.aktuelle_polylinie:
             self.app.aktuelle_polylinie = []
             self.app.letzter_punkt = None
-            self._werkzeug_bleibt()
-            return True
+            self._modus_ende()
+            self.zeichne()
         elif self._modus == "verschieben" and getattr(self, "_verschiebe_kopie", False) \
                 and getattr(self, "_kopie_n", 0) > 0:
             self.app.auswahl = list(self._kopie_letzte)        # end of the multiple copy
@@ -3281,9 +3280,7 @@ class Ansicht3D(tk.Frame):
             self.zeichne()
         elif self._skiz is not None:
             self._skiz = None
-            if self._modus in WERKZEUG_3D.values():
-                self._werkzeug_bleibt()
-                return True
+            self._modus_ende()
             self.zeichne()
         elif self._modus is not None:
             self._modus_ende()
@@ -3303,16 +3300,6 @@ class Ansicht3D(tk.Frame):
             self.zustand["plane"] = None
             self.info_var.set(tr("d3.msg.ebene_boden"))
             self.zeichne()
-        return False
-
-    def _werkzeug_bleibt(self):
-        """After ESC inside a drawing tool: redraw and show the prompt of the tool again."""
-        try:
-            self.app._eingabe_zuruecksetzen()
-        except Exception:
-            pass
-        self.info_var.set(tr("d3.modus." + self._modus))
-        self.zeichne()
 
     # ------------------------------------------------------------------
     # bore, extrude, size, block

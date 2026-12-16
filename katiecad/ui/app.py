@@ -3092,8 +3092,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def _escape(self, event=None):
         w3 = self._ansicht3d if (self.ansicht3d_aktiv() and not self._ist_layout()) else None
-        if w3 is not None and w3.abbrechen():       # 3D: drawing in progress discarded, tool stays
-            return
+        if w3 is not None:
+            w3.abbrechen()                          # 3D: discard drawing, leave the 3D tool
         if self._paste_aktiv:
             self._paste_abbrechen()
         if self._attdef_wartend is not None:

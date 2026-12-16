@@ -1,7 +1,7 @@
 # Changes
 
 ## 1.2.5
-- Change (3D view): **Esc as in 2D:** Esc discards only what is being drawn right now (e.g. the first point of a line, wall or stair points, a duct chain) and the **tool stays active**. Only another Esc with nothing in progress switches to Selection. This also works when the cursor is in the input line. (Polyline: Esc ends it as before.)
+- Fix (3D view): **One Esc returns to Selection:** Esc discards the drawing in progress and leaves the 3D tool at once (e.g. line, wall, stairs, duct, body placement). This also works when the cursor is in the input line (there the 3D view was not reset before).
 - Change: **About window:** the description now says "extensive 3D modelling" instead of "simple" (all four languages).
 - Change (3D): **Create bodies as in 2D:** box, cylinder, cone, pyramid and sphere: first click the face the body should stand on (ground or top of a body), then type the sizes in the input line (box `length,width,height`, cylinder/cone `radius,height`, pyramid `corners,width,depth,height`, sphere `radius`; separators `,` `;` space or `x`) and press Enter. Enter without sizes or a wrong entry opens the known dialog with the clicked position; clicking again changes the position. Control cabinet, mounting plate and busbar: click the face, then their dialog opens. The option "place with click" and the second "position" step are gone (no longer needed).
 
