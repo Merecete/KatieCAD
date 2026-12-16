@@ -1472,11 +1472,14 @@ class LayerEditDialog(tk.Toplevel):
 # Text, array and print dialogs
 # ============================================================
 class TextDialog(tk.Toplevel):
-    def __init__(self, parent, app):
+    """result = (text, height, angle, font, insertion point, colour, own colour?) or None.
+    The colour starts as in the toolbar ("By layer" = the colour of `layer_farbe`)."""
+
+    def __init__(self, parent, app, layer_farbe=None):
         super().__init__(parent)
         self.result = None
         self.title(tr("dlg.text.titel"))
-        self.geometry("500x360")
+        self.geometry("500x400")
         self.transient(parent)
         _modal(self)
         self.configure(bg=FARBEN["bg_mittel"])
@@ -1513,8 +1516,20 @@ class TextDialog(tk.Toplevel):
         ttk.Spinbox(f, textvariable=self.winkel_var, from_=-180, to=180,
                     increment=15, width=8).grid(row=3, column=1, sticky=tk.W)
 
+        ttk.Label(f, text=tr("tb.farbe")).grid(row=4, column=0, sticky=tk.W, pady=4)
+        self.eig_farbe = bool(app.eigene_farbe.get())
+        self.farbe = app.zeichenfarbe
+        self.layer_farbe = layer_farbe or app.zeichenfarbe
+        ff = ttk.Frame(f)
+        ff.grid(row=4, column=1, sticky=tk.W, pady=4)
+        self.farbe_btn = farb_swatch(ff, self.farbe if self.eig_farbe else self.layer_farbe,
+                                     self._farbe_waehlen, width=6)
+        self.farbe_btn.pack(side=tk.LEFT)
+        self.farbe_text = tk.StringVar(value=self.farbe if self.eig_farbe else tr("tb.von_layer"))
+        ttk.Label(ff, textvariable=self.farbe_text).pack(side=tk.LEFT, padx=6)
+
         ttk.Label(f, text=tr("dlg.text.einfuegepunkt")).grid(
-            row=4, column=0, sticky=tk.W, pady=4)
+            row=5, column=0, sticky=tk.W, pady=4)
         self.einfuegepunkt_var = tk.StringVar(value=Text.STANDARD_EINFUEGEPUNKT)
         self._punkt_anzeige = [tr(f"tx.punkt.{k}") for k in Text.EINFUEGEPUNKTE]
         self._punkt_werte = list(Text.EINFUEGEPUNKTE)
@@ -1522,14 +1537,26 @@ class TextDialog(tk.Toplevel):
             f, values=self._punkt_anzeige, state="readonly", width=22)
         aktueller = Text.STANDARD_EINFUEGEPUNKT
         self.punkt_cb.set(tr(f"tx.punkt.{aktueller}"))
-        self.punkt_cb.grid(row=4, column=1, sticky=tk.W)
+        self.punkt_cb.grid(row=5, column=1, sticky=tk.W)
 
         bf = ttk.Frame(f)
-        bf.grid(row=5, column=0, columnspan=2, pady=12)
+        bf.grid(row=6, column=0, columnspan=2, pady=12)
         ttk.Button(bf, text=tr("dlg.ok"), command=self._ok).pack(side=tk.LEFT, padx=6)
         ttk.Button(bf, text=tr("dlg.abbrechen"),
                    command=self.destroy).pack(side=tk.LEFT, padx=6)
         self.wait_window(self)
+
+    def _farbe_waehlen(self):
+        hexc = farbe_waehlen(self, self.farbe if self.eig_farbe else self.layer_farbe, von_layer=True)
+        if hexc == VON_LAYER:
+            self.eig_farbe = False
+            self.farbe_btn.config(bg=self.layer_farbe)
+            self.farbe_text.set(tr("tb.von_layer"))
+        elif hexc:
+            self.eig_farbe = True
+            self.farbe = hexc
+            self.farbe_btn.config(bg=hexc)
+            self.farbe_text.set(hexc)
 
     def _aktueller_punkt(self):
         anzeige = self.punkt_cb.get()
@@ -1546,7 +1573,7 @@ class TextDialog(tk.Toplevel):
         self.result = (inhalt, float(self.hoehe_var.get()),
                        float(self.winkel_var.get()),
                        schrift_setzen(self.schrift_var.get(), self.fett_var.get()),
-                       self._aktueller_punkt())
+                       self._aktueller_punkt(), self.farbe, self.eig_farbe)
         self.destroy()
 
 

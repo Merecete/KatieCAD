@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Fix: **Colour "By layer" by default:** texts, dimensions, attribute definitions and lines, bodies and texts drawn in the 3D view used to get a fixed colour code and no longer followed the layer. They now follow the layer as long as "By layer" is set in the toolbar; if an own colour is chosen there, it applies. **Text dialog:** new *Colour* field (By layer or own colour, starts with the toolbar setting).
 - Change: **"Polyline" icon** now shows a right-angled path with hollow square corner markers, so it can no longer be mistaken for the spline.
 - Change: **Icons reworked:** *Roof* (house with overhanging roof, no centre line), *Room definition* (room with text field, no longer like the electrical mask), *Cylinder* (wireframe), *Bore* (section with hatching and centre line), *Manipulator* (axes with arrows), *Change body size* (box with a line upwards and double arrow). **Work plane:** "Work plane = ground plane" is removed; "Pick face (work plane)" is now a toggle: while on, the picked work plane stays fixed (also after Esc and with other tools); clicking again switches it off and returns to the ground plane.
 - New: **Cable duct, cabinet:** the cable duct tool is now also in the *Control cabinet* bar (red icon, command `DUCTCABINET`). Same objects, but corners and branches **do not overlap**: at corners the longer duct runs through and the other stops at its edge; a new duct starting/ending inside an existing one is shortened to its edge. Editable afterwards as usual.

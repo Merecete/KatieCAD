@@ -1956,8 +1956,7 @@ class Ansicht3D(tk.Frame):
     def _stil(self):
         try:
             kw = self.app._layer_daten()
-            kw["staerke"] = None
-            kw["eig_farbe"] = True
+            kw["staerke"] = None              # colour: as in the toolbar (default "By layer")
             return kw
         except Exception:
             return {}

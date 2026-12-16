@@ -5636,10 +5636,16 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return None
 
     def _text_einfuegen(self, x_mm, y_mm, ftext=False):
-        dlg = TextDialog(self.root, self)
+        if ftext:
+            vorschau = self.layers[FTEXT_LAYER] if FTEXT_LAYER in self.layers else None
+            layer_farbe = vorschau.farbe if vorschau else ELEKTRO_LAYER.get(FTEXT_LAYER, ("#c29bff", 0.35))[0]
+        else:
+            l = self.layers.get("Schrift") or self.layers.get(self.aktiver_layer.get())
+            layer_farbe = l.farbe if l else self.zeichenfarbe
+        dlg = TextDialog(self.root, self, layer_farbe)
         if not dlg.result:
             return
-        inhalt, hoehe, winkel, schriftart, einfuegepunkt = dlg.result
+        inhalt, hoehe, winkel, schriftart, einfuegepunkt, t_farbe, t_eigen = dlg.result
         self.text_hoehe.set(hoehe)
         self.text_winkel.set(winkel)
         self.text_schriftart.set(schrift_name(schriftart))
@@ -5653,7 +5659,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._elektro_layer(FTEXT_LAYER)
             daten["layer"] = FTEXT_LAYER
             daten["farbe"] = self.layers[FTEXT_LAYER].farbe
-        daten["eig_farbe"] = True
+        daten["eig_farbe"] = bool(t_eigen)           # default "By layer": the colour follows the layer
+        if t_eigen:
+            daten["farbe"] = t_farbe
         daten["staerke"] = None
         self._ziel_liste().append(
             Text(x_mm, y_mm, inhalt, hoehe, winkel, schriftart,
@@ -9153,8 +9161,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         daten = self._layer_daten()
         if "Bemaßung" in self.layers:
             daten["layer"] = "Bemaßung"
-            daten["farbe"] = self.layers["Bemaßung"].farbe
-        daten["eig_farbe"] = True
+            if not daten.get("eig_farbe"):
+                daten["farbe"] = self.layers["Bemaßung"].farbe      # "By layer": follows the layer
         daten["staerke"] = None
         daten["linientyp"] = "Volllinie (schmal)"
         if self._ctx()[0] == "layout" and art not in ("winkel", "winkel_linien"):
@@ -11902,8 +11910,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         daten = self._layer_daten()
         if "Schrift" in self.layers:
             daten["layer"] = "Schrift"
-            daten["farbe"] = self.layers["Schrift"].farbe
-        daten["eig_farbe"] = True
+            if not daten.get("eig_farbe"):
+                daten["farbe"] = self.layers["Schrift"].farbe       # "By layer": follows the layer
         daten["staerke"] = None
         el = AttributDefinition(
             x, y, None, d["hoehe"], 0.0, self.text_schriftart.get(),
