@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Change: **Lower 3D bar tidied up:** "Move from point to point" and "Round edges" are removed there (rounding stays in the upper 3D toolbar, move with base point via Edit, command `V`/`M` and right-click), as in 2D.
 - Change: **The bar in the 3D area** is now called "3D model" (instead of "KatieCAD – 3D wireframe"); "Move manipulator" and "Rotate 3D object" are only in the upper 3D toolbar, no longer duplicated.
 - Change: **"Clear sheet" button removed from the layout toolbar.** Select and delete the contents, or create a new layout and delete the old one.
 - Fix (input fields): **Text cursor invisible in drop-down fields (combobox, e.g. installation location, sheet kind) and spinboxes.** It was black on a dark background, so the fields looked locked. It now uses the accent colour like the normal entry fields.

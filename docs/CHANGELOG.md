@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Untere 3D-Leiste aufgeräumt:** „Verschieben von Punkt zu Punkt“ und „Abrunden“ sind dort entfernt („Abrunden“ gibt es weiter in der oberen 3D-Werkzeugleiste, Verschieben mit Basispunkt über Bearbeiten, Befehl `V`/`M` und Rechtsklick), wie in 2D.
 - Änderung: **3D-Leiste im 3D-Bereich** heißt jetzt „3D-Modell“ (statt „KatieCAD – 3D-Drahtmodell“); „Manipulator versetzen“ und „3D-Objekt drehen“ stehen nur noch in der oberen 3D-Werkzeugleiste, nicht mehr doppelt.
 - Änderung: **Schaltfläche „Blatt leeren“ im Layout entfernt.** Inhalte lassen sich markieren und löschen, oder du legst ein neues Layout an und löschst das alte.
 - Fix (Eingabefelder): **Textcursor in Auswahlfeldern (Combobox, z. B. Einbauort, Blattart) und Spinboxen unsichtbar.** Der Cursor war schwarz auf dunklem Grund, die Felder wirkten dadurch gesperrt. Er hat jetzt wie in den normalen Eingabefeldern die Akzentfarbe.
