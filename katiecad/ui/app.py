@@ -1821,7 +1821,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._leisten_griff(tb, "werkzeug")
         ttk.Label(tb, text=tr("tb.werkzeug"), style="Title.TLabel").pack(side=tk.LEFT, padx=(0, 4))
         for key in ("auswahl", "linie", "polylinie", "kreis", "bogen",
-                    "ellipse", "spline", "rechteck", "logofeld", "text", "bemassung",
+                    "ellipse", "spline", "rechteck", "text", "bemassung",
                     "stutzen", "brechen"):
             self._werkzeug_knopf(tb, key, FARBEN["cyan"])
         self._befehl_knopf(tb, "laenge", FARBEN["cyan"], self.laenge_start)

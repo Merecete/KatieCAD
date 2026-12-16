@@ -262,7 +262,7 @@ Without a project you work on a single drawing (**File** menu: New, Open, Save �
   drawing. In a **project** you set the logo under **Project > Project properties… › Company logo**; it applies
   automatically to all sheets and report pages with such a title block (a double click on the frame then opens the
   project properties). Right click on the title block: *Choose logo / Remove logo*.
-- **Insert > Logo field** (toolbar button, command `LOGOFIELD`): draws a frame with two corner points, independent
+- **Insert > Logo field** (menu, command `LOGOFIELD`): draws a frame with two corner points, independent
   of a title block. Change size and position like a rectangle (grips, move, scale); **double click** (or right
   click › *Choose logo …*) picks the picture file. In title block templates (`title_blocks/*.kdraw`) the logo field
   is saved with the template.

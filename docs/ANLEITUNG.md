@@ -263,7 +263,7 @@ Ohne Projekt arbeitest du in einer einzelnen Zeichnung (Menü **Datei**: Neu,
   Zeichnung gespeichert. In einem **Projekt** stellst du das Logo unter **Projekt > Projekteigenschaften… › Firmen-Logo**
   ein; es gilt automatisch für alle Blätter und Berichtsseiten mit einem solchen Schriftkopf (ein Doppelklick auf
   den Rahmen öffnet dann die Projekteigenschaften). Rechtsklick auf den Schriftkopf: *Logo wählen / Logo entfernen*.
-- **Einfügen > Logo-Feld** (Knopf in der Werkzeugleiste, Befehl `LOGOFELD`): zeichnet einen Rahmen mit zwei
+- **Einfügen > Logo-Feld** (Menü, Befehl `LOGOFELD`): zeichnet einen Rahmen mit zwei
   Eckpunkten, unabhängig von einem Schriftkopf. Größe und Lage änderst du wie bei einem Rechteck (Griffe,
   Verschieben, Skalieren); **Doppelklick** (oder Rechtsklick › *Logo wählen …*) wählt die Bilddatei. In Vorlagen für
   Schriftköpfe (`title_blocks/*.kdraw`) wird das Logo-Feld mitgespeichert.
