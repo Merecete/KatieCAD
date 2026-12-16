@@ -175,9 +175,9 @@ function run(argv) {
   v.addSubview(pop);
   p.accessoryView = v;
   if (p.runModal() == 1) {
-    return String(pop.indexOfSelectedItem) + "\t" + ObjC.unwrap(p.URL.path);
+    return "KC_OK\t" + String(pop.indexOfSelectedItem) + "\t" + ObjC.unwrap(p.URL.path);
   }
-  return "";
+  return "KC_ABBRUCH";
 }
 """
 
@@ -200,14 +200,18 @@ def _mac_speichern_mit_typ(kw, gruppen, ende, name, ordner):
                             json.dumps(daten)], capture_output=True, text=True, timeout=None)
     except (OSError, ValueError):
         return None
-    if r.returncode != 0:
+    # osascript prints the result of a JavaScript script to stdout or stderr, depending on version
+    ausgabe = (r.stdout or "") + "\n" + (r.stderr or "")
+    if "KC_ABBRUCH" in ausgabe:
+        return ""                                  # cancelled: no second dialog
+    treffer = [z for z in ausgabe.split("\n") if z.startswith("KC_OK\t")]
+    if not treffer:
+        if r.returncode == 0 or not (r.stderr or "").strip():
+            return ""                              # no answer and no error: treated as cancelled
         print("[KatieCAD] Speichern-Dialog mit Dateityp nicht moeglich:", r.stderr.strip()[:300])
-        return None
-    antwort = r.stdout.rstrip("\n")
-    if not antwort:
-        return ""
+        return None                                # real error: the plain dialog is used
     try:
-        nr, pfad = antwort.split("\t", 1)
+        _, nr, pfad = treffer[0].split("\t", 2)
         gewaehlt = gruppen[int(nr)]
     except (ValueError, IndexError):
         return None
