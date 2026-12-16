@@ -56,4 +56,4 @@ How to make your own:
 The frame has a 20 mm margin on the left and 5 mm on the other sides.
 On A4 the punched margin is at the top: 5 mm left, 15 mm top, 5 mm right and bottom.
 Inserting a title block again replaces the existing one.
-`Example_A3.cadjson` shows how a template is built.
+`Example_A3.kdraw` shows how a template is built.

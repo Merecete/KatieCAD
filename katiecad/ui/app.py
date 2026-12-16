@@ -492,6 +492,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.bem_dez = tk.IntVar(value=2)
         self.dezimalkomma = tk.BooleanVar(value=(SPRACHE["aktuell"] != "en"))
         self._datei_pfad = None            # file of the open single drawing (base of relative paths)
+        self._block_def = None             # block file opened for editing (see _block_oeffnen)
         self.cursor_prozent = self._cursor_prozent_lesen()
         self.bak_var = tk.BooleanVar(
             value=lade_konfiguration().get("bak_anlegen") is not False)
@@ -7590,7 +7591,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                        (tr("txt.0198"), "*.*")], **start)
         if not pfad:
             return False
-        return self._einzeldatei_schreiben(pfad)
+        return self._einzeldatei_schreiben(pfad, als_block=self._block_gueltig())
 
     @staticmethod
     def _zielpfad_neues_format(pfad):
@@ -7607,7 +7608,17 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             ziel = f"{basis} ({k}){ext}"
         return ziel
 
-    def _einzeldatei_schreiben(self, pfad):
+    def _einzeldatei_schreiben(self, pfad, als_block=None):
+        if als_block is None:
+            als_block = self._block_gueltig()
+        if als_block:
+            ziel = self._block_schreiben(pfad)
+            if ziel is None:
+                return False
+            self._mark_clean()
+            self._datei_pfad = ziel
+            self.status.set((tr("txt.0029", p0=ziel)))
+            return True
         daten = self._zeichnung_daten()
         alt = pfad if ist_altformat(pfad) else None
         pfad = self._zielpfad_neues_format(pfad)
@@ -7627,7 +7638,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def oeffnen(self):
         if self._tabs_da() and not self._tab_unberuehrt():
             pfad = filedialog.askopenfilename(
-                filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson"),
+                filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson *.katieblock"),
                            (tr("txt.0198"), "*.*")])
             if not pfad:
                 return
@@ -7652,7 +7663,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 parent=self.root):
             return
         pfad = filedialog.askopenfilename(
-            filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson"),
+            filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson *.katieblock"),
                        (tr("txt.0198"), "*.*")])
         if not pfad:
             return
@@ -7670,13 +7681,73 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return all(isinstance(l, dict) and isinstance(l.get("name"), str)
                    for l in d.get("layers", []))
 
+    @staticmethod
+    def _ist_blockdaten(daten):
+        return isinstance(daten, dict) and (daten.get("dateityp") == DATEITYP_BLOCK
+                                            or daten.get("format") == "katiecad-block")
+
+    def _block_gueltig(self):
+        """True if the drawing shown is a block file opened for editing."""
+        bd = getattr(self, "_block_def", None)
+        return bool(bd and self._datei_pfad
+                    and os.path.normcase(os.path.abspath(self._datei_pfad)) == bd["pfad"])
+
+    def _block_oeffnen(self, pfad):
+        """Opens a block file as a drawing: the origin of the drawing is the insertion point of the
+        block. Saving writes the block file again (the other variants stay as they are)."""
+        try:
+            d = block_laden(pfad, self._dict_zu_element)
+        except Exception as e:
+            messagebox.showerror(tr("msg.oeffnen_fehlgeschlagen"), str(e), parent=self.root)
+            return
+        self._projekt_fuer_einzeldatei_schliessen()
+        self._datei_pfad = pfad
+        self._zeichnung_anwenden(self._leere_zeichnung_daten(einstellungen_uebernehmen=False),
+                                 layer_zuruecksetzen=True)
+        self.elemente = list(d.elemente)
+        for el in self.elemente:                      # layers of the block that do not exist here yet
+            n = getattr(el, "layer", None)
+            if n and n not in self.layers:
+                self.layers[n] = Layer(n, "#c29bff", 0.35, True)
+        self.layer_cb.config(values=list(self.layers.keys()))
+        vl = d.variante_liste()
+        self._block_def = {"pfad": os.path.normcase(os.path.abspath(pfad)), "name": d.name,
+                           "erste": vl[0][0], "weitere": [(n, list(e)) for n, e in vl[1:]]}
+        self._undo_reset()
+        self._mark_clean()
+        try:
+            self.zoom_grenzen()
+        except Exception:
+            pass
+        self.redraw()
+        self.status.set(tr("msg.block.geoeffnet", name=d.name, pfad=pfad)
+                        + (" " + tr("msg.block.geoeffnet_var", v=vl[0][0]) if len(vl) > 1 else ""))
+
+    def _block_schreiben(self, pfad):
+        """Writes the drawing shown as the block file `pfad` (insertion point = origin).
+        -> the path written, or None (message shown)."""
+        bd = self._block_def
+        if not self.elemente:
+            messagebox.showerror(tr("msg.speichern_fehlgeschlagen"), tr("msg.block.leer"), parent=self.root)
+            return None
+        varianten = [(bd["erste"], list(self.elemente))] + bd["weitere"] if bd["weitere"] else None
+        d = BlockDefinition(bd["name"], (0.0, 0.0), self.elemente, varianten)
+        try:
+            ziel = block_speichern(pfad, d)
+        except BlockDateiFehler as e:
+            messagebox.showerror(tr("msg.speichern_fehlgeschlagen"), str(e), parent=self.root)
+            return None
+        bd["pfad"] = os.path.normcase(os.path.abspath(ziel))
+        return ziel
+
     def _einzeldatei_laden(self, pfad):
         pfad = vorhandene_datei(pfad)           # renamed to .kdraw in the meantime
         try:
             with open(pfad, "r", encoding="utf-8") as f:
                 daten = json.load(f)
-            if isinstance(daten, dict) and daten.get("dateityp") == DATEITYP_BLOCK:
-                raise ValueError(tr("msg.datei_ist_block"))
+            if self._ist_blockdaten(daten):
+                self._block_oeffnen(pfad)               # block file: edit it like a drawing
+                return
             if not self._daten_gueltig(daten):
                 raise ValueError(tr("msg.datei_keine_zeichnung"))
         except Exception as e:

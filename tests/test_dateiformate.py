@@ -153,12 +153,40 @@ a._einzeldatei_schreiben(os.path.join(ed, "b.cadjson"))
 check(a._datei_pfad == os.path.join(ed, "b (2).kdraw") and json.load(open(os.path.join(ed, "b.kdraw")))["elemente"] == ["fremd"],
       "vorhandene .kdraw bleibt unberuehrt")
 check(A.CadApp._zielpfad_neues_format(os.path.join(ed, "neu.kdraw")) == os.path.join(ed, "neu.kdraw"), "neuer Name bleibt")
-# opening: a block file is not a drawing
+# a block file is opened as a drawing (origin = insertion point) and saved as a block again
 meldung = []
 A.messagebox = MagicMock(); A.messagebox.showerror = lambda *x, **k: meldung.append(x)
-a2 = app()
-a2._einzeldatei_laden(os.path.join(bd, "Schuetz.kdraw"))
-check(meldung and i18n.tr("msg.datei_ist_block") in meldung[0], "Blockdatei wird nicht als Zeichnung geoeffnet")
+blk = os.path.join(bd, "Schuetz.kdraw")
+a3 = app()
+a3.elemente = [C.Linie(0, 0, 10, 0), C.Linie(0, 0, 0, 10)]
+a3._datei_pfad = blk
+a3._block_def = {"pfad": os.path.normcase(os.path.abspath(blk)), "name": "Schuetz", "erste": "A", "weitere": []}
+check(a3._block_gueltig() and A.CadApp._ist_blockdaten({"dateityp": "block"})
+      and A.CadApp._ist_blockdaten({"format": "katiecad-block"}) and not A.CadApp._ist_blockdaten({"elemente": []}),
+      "Blockdokument erkannt")
+check(a3._einzeldatei_schreiben(blk), "Block speichern")
+d3 = B.block_laden(blk, fac)
+check(d3.name == "Schuetz" and len(d3.elemente) == 2 and P.datei_typ(blk) == "block", "bleibt Block mit geaenderten Elementen")
+a3.elemente = []
+check(a3._einzeldatei_schreiben(blk) is False and meldung, "leerer Block wird nicht gespeichert")
+# variants: the first one is edited, the others are kept
+a4 = app()
+a4.elemente = [C.Linie(0, 0, 5, 0)]
+vp = os.path.join(bd, "Var.kdraw")
+a4._datei_pfad = vp
+a4._block_def = {"pfad": os.path.normcase(os.path.abspath(vp)), "name": "Var", "erste": "A",
+                 "weitere": [("B", [C.Linie(0, 0, 0, 5)])]}
+check(a4._einzeldatei_schreiben(vp), "Block mit Varianten speichern")
+dv = B.block_laden(vp, fac)
+check([n for n, _ in dv.variante_liste()] == ["A", "B"], "Varianten bleiben erhalten")
+# an ordinary drawing is not saved as a block
+a5 = app()
+a5._datei_pfad = os.path.join(ed, "gewoehnlich.kdraw")
+a5._block_def = None
+check(not a5._block_gueltig(), "Zeichnung ist kein Blockdokument")
+a5._block_def = {"pfad": "anderer/pfad", "name": "x", "erste": "A", "weitere": []}
+check(not a5._block_gueltig(), "anderer Pfad: kein Blockdokument")
 for sp in ("de", "en", "es", "fr"):
-    check(i18n.TEXTE[sp].get("msg.datei_ist_block"), f"i18n {sp}")
+    for k in ("msg.block.geoeffnet", "msg.block.geoeffnet_var", "msg.block.leer"):
+        check(i18n.TEXTE[sp].get(k), f"i18n {sp} {k}")
 print(f"test_dateiformate OK ({ok} Pruefungen)")

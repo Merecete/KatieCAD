@@ -3,7 +3,7 @@
 ones KatieCAD fills in automatically.
 
 Usage (inside the repository folder):
-    python tools/titelblock_tags.py title_blocks/MeinSchriftkopf.cadjson
+    python tools/titelblock_tags.py title_blocks/MeinSchriftkopf.kdraw
 """
 import json
 import os

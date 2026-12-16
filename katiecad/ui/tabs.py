@@ -22,7 +22,7 @@ from katiecad.ui.kacheln import KachelnMixin
 
 # attributes of the program that belong to the drawing shown (taken along by the tab)
 DOK_ATTRIBUTE = ("elemente", "layers", "layouts", "aktives_layout", "view_modell", "auswahl",
-                 "_undo_stack", "_redo_stack", "_undo_pro_blatt", "_dirty", "_datei_pfad",
+                 "_undo_stack", "_redo_stack", "_undo_pro_blatt", "_dirty", "_datei_pfad", "_block_def",
                  "projekt", "_gesperrtes_blatt", "_aktiver_viewport", "_3d_state",
                  "_qv_cache", "_ge_cache")
 # tk variables of the drawing (their values are taken along)
@@ -174,6 +174,7 @@ class TabsMixin(KachelnMixin):
         self._undo_pro_blatt = {}
         self._gesperrtes_blatt = None
         self._datei_pfad = None
+        self._block_def = None
         self._aktiver_viewport = None
         self._3d_state = None
         self._qv_cache, self._ge_cache = {}, {}
