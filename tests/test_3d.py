@@ -47,7 +47,7 @@ for n in ("raster3d", "flaeche3d", "skizze_kreis", "skizze_rechteck", "skizze_po
           "bem3d", "mass3d"):
     check(n in IC.NAMEN and (not IC.PIL_OK or IC.icon_png(n, "#c29bff")), "Icon " + n)
 for n in ("ansicht3d", "k_quader", "k_zylinder", "k_kegel", "k_pyramide", "k_kugel", "extrudieren",
-          "loch", "block3d", "aufloesen3d", "wuerfel", "persp", "einpassen3d", "iso3d", "hoehe3d"):
+          "loch", "block3d", "aufloesen3d", "wuerfel", "persp", "iso3d", "hoehe3d"):
     check(n in IC.NAMEN and (not IC.PIL_OK or IC.icon_png(n, "#c29bff")), "Icon " + n)
 # holes
 z = core.zylinder(0, 0, 10, 0, 20)
@@ -141,7 +141,7 @@ for spr in ("de", "en"):
         for p in W.PARAMETER[art]:
             check("d3.dlg." + p in T, p)
     for n in ("ansicht3d", "k_quader", "k_zylinder", "k_kegel", "k_pyramide", "k_kugel", "extrudieren",
-              "loch", "block3d", "aufloesen3d", "wuerfel", "persp", "einpassen3d", "iso3d", "hoehe3d"):
+              "loch", "block3d", "aufloesen3d", "wuerfel", "persp", "iso3d", "hoehe3d"):
         check("tb.wz." + n in T, "tooltip " + n)
     for f in G.WUERFEL_FLAECHEN:
         check("d3.ansicht." + f in T, f)

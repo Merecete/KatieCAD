@@ -321,11 +321,6 @@ def _zeichne(name, d, c, f):
         d.rectangle([36 * f, 38 * f, 64 * f, 62 * f], outline=c, width=int(5 * f))
         L([(6, 14), (36, 38)], 4); L([(94, 14), (64, 38)], 4)
         L([(6, 86), (36, 62)], 4); L([(94, 86), (64, 62)], 4)
-    elif name == "einpassen3d":
-        for pts in (((10, 34), (10, 10), (34, 10)), ((66, 10), (90, 10), (90, 34)),
-                    ((10, 66), (10, 90), (34, 90)), ((66, 90), (90, 90), (90, 66))):
-            L(list(pts), 6)
-        d.rectangle([34 * f, 34 * f, 66 * f, 66 * f], outline=c, width=int(5 * f))
     elif name == "iso3d":
         L([(50, 58), (50, 10)], 6); L([(50, 58), (12, 82)], 6); L([(50, 58), (88, 82)], 6)
         P(50, 58, 8)
@@ -345,7 +340,7 @@ NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
          "zoom_grenzen", "reset", "ftext", "laenge", "manip",
          "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_montageplatte", "k_sammelschiene", "k_hutschiene", "k_zylinder", "k_kegel", "k_pyramide",
          "k_kugel", "extrudieren", "loch", "block3d", "aufloesen3d", "persp",
-         "einpassen3d", "iso3d", "hoehe3d", "raster3d", "verdeckt3d", "flaeche3d", "skizze_kreis",
+         "iso3d", "hoehe3d", "raster3d", "verdeckt3d", "flaeche3d", "skizze_kreis",
          "skizze_rechteck", "skizze_linie", "skizze_poly", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot", "undo", "redo")
 
 

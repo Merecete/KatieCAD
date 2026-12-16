@@ -2983,6 +2983,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         LayerDialog(self.root, self)
 
     def zoom_grenzen(self, event=None):
+        if getattr(self, "_ansicht3d", None) is not None and not self._ist_layout():
+            self._ansicht3d.einpassen()               # 3D view: show everything
+            return
         liste = self.elemente if not self._ist_layout() else self.layout_elemente
         cw = self.canvas.winfo_width() or 1200
         ch = self.canvas.winfo_height() or 700
@@ -3480,6 +3483,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._ansicht_planen()
 
     def _zoom(self, faktor):
+        if getattr(self, "_ansicht3d", None) is not None and not self._ist_layout():
+            self._ansicht3d._zoom(faktor)             # 3D view: the camera zooms
+            return
         v = self.view
         cw = self.canvas.winfo_width() or 1000
         ch = self.canvas.winfo_height() or 700
@@ -3492,6 +3498,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._ansicht_neuzeichnen()
 
     def _reset_view(self):
+        if getattr(self, "_ansicht3d", None) is not None and not self._ist_layout():
+            self._ansicht3d.ansicht("iso_so")        # 3D view: isometric view, then show everything
+            self._ansicht3d.einpassen()
+            return
         cw = self.canvas.winfo_width() or 1000
         ch = self.canvas.winfo_height() or 700
         if not self._ist_layout():

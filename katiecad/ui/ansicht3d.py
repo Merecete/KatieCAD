@@ -774,7 +774,6 @@ class Ansicht3D(tk.Frame):
         a._umschalt_knopf(bar, "raster3d", farbe, self.raster_var, self.zeichne)
         a._umschalt_knopf(bar, "verdeckt3d", farbe, self.verdeckt_var, self.zeichne)
         a._befehl_knopf(bar, "iso3d", farbe, lambda: self.ansicht("iso_so"))
-        a._befehl_knopf(bar, "einpassen3d", farbe, self.einpassen)
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         a._umschalt_knopf(bar, "hoehe3d", farbe, self.hoehe_var, lambda: None)
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)

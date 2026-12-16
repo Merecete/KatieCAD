@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Zoom in 3D:** Die Zoom-Knöpfe der Werkzeugleiste (Vergrößern, Verkleinern, Alles zeigen, Ansicht zurücksetzen) sowie die Taste G funktionieren jetzt auch in der 3D-Ansicht. Der Knopf „Alles zeigen“ in der 3D-Leiste entfällt, weil er doppelt war.
 - Neu: **MCP-Schnittstelle (live):** Unter Einstellungen › MCP-Schnittstelle lässt sich ein lokaler Server einschalten (nur 127.0.0.1, geheimes Token), über den ein KI-Assistent wie Claude die geöffnete Zeichnung liest und ändert: Layer anlegen, Linien, Kreise, Rechtecke, Texte und Polylinien zeichnen, ändern, verschieben, löschen, auswählen, Screenshot, Speichern. Außerdem Projekte und Blätter anlegen, Symbole aus der Bibliothek mit Attributen einfügen (mit Pin-Koordinaten), Klemmen, Querverweise, Verbindungen und Kabel setzen sowie den Schaltplan prüfen (Projektprüfung, offene Anschlüsse, Verbindungs-, Geräte-, Klemmen- und weitere Listen). Änderungen laufen im Hauptthread, sind sofort sichtbar und mit Strg+Z rückgängig. Ohne Zusatzpaket (nur Python-Standardbibliothek). Für Programme, die nur lokale Programme starten (Claude Desktop), liegt die Brücke `tools/katiecad_mcp_bridge.py` bei.
 - Änderung: **Fenster-Knöpfe (macOS):** Die Symbole in den Knöpfen zum Schließen, Minimieren und Maximieren sind etwas dünner gezeichnet.
 - Änderung: **Fensterschatten:** Der Schatten der Dialogfenster im Programm ist jetzt in der Akzentfarbe des Farbschemas (Violett, Schwarz, Hell) eingefärbt, damit sich die Fenster besser vom Hintergrund abheben.
