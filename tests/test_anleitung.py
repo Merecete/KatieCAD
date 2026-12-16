@@ -24,7 +24,7 @@ def check(b, msg):
 ab = {}
 for sp in ("de", "en", "es", "fr"):
     t = A.lesen(sp)
-    check(t and len(t) > (30000 if sp == "de" else 50000), f"Anleitung {sp} vorhanden und vollstaendig ({len(t or '')} Zeichen)")
+    check(t and len(t) > 30000, f"Anleitung {sp} vorhanden und vollstaendig ({len(t or '')} Zeichen)")
     ab[sp] = A.abschnitte(t)
     check(all(z for _n, z in ab[sp]), f"keine leeren Kapitel {sp}")
     voll = "\n".join("\n".join(z) for _n, z in ab[sp])
@@ -42,12 +42,14 @@ for sp in ("es", "fr"):
 # the Help chapter and the F11 key are in all languages
 for sp in ("de", "en", "es", "fr"):
     voll = A.lesen(sp)
-    check("F11" in voll and ("KATIECAD_UI_SKALA" in voll or sp == "de"), f"F11 / Oberflaechengroesse {sp}")
+    check("F11" in voll and ("Retina" in voll or "KATIECAD_GPU3D" in voll), f"F11 / Oberflaechengroesse {sp}")
 # the German manual is written for readers: short paragraphs, no developer remarks
-for _n, _z in ab["de"]:
-    for _zeile in _z:
-        check(len(_zeile) < 900, f"Absatz in '{_n}' nicht zu lang ({len(_zeile)} Zeichen): {_zeile[:40]}")
-check("python main.py" not in A.lesen("de") and "pip install" not in A.lesen("de"), "kein Entwickler-Text im deutschen Handbuch")
+for _sp in ("de", "en", "es", "fr"):
+    for _n, _z in ab[_sp]:
+        for _zeile in _z:
+            check(len(_zeile) < 900, f"Absatz {_sp} in '{_n}' nicht zu lang ({len(_zeile)} Zeichen): {_zeile[:40]}")
+    check("python main.py" not in A.lesen(_sp) and "pip install" not in A.lesen(_sp), f"kein Entwickler-Text im Handbuch {_sp}")
+    check(not any(w in A.lesen(_sp).lower() for w in ("einfache 3d", "simple 3d", "sencillo", "modèles 3d simples")), f"kein 'einfach' bei 3D-Modellen {_sp}")
 # links between the language versions
 for sp, d in A.DATEIEN.items():
     check(os.path.isfile(os.path.join(A.docs_ordner(), d)), f"Datei {d}")

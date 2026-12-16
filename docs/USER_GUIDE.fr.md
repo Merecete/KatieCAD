@@ -1,465 +1,648 @@
-# KatieCAD – Guide rapide (français)
+# KatieCAD – Manuel (français)
 
 > Version allemande : [ANLEITUNG.md](ANLEITUNG.md) · Version anglaise originale : [USER_GUIDE.md](USER_GUIDE.md) · Versión en español : [USER_GUIDE.es.md](USER_GUIDE.es.md)
 
-KatieCAD est un programme de CAO 2D avec une extension d'électrotechnique. Ce guide
-montre où trouver les fonctions de base. Il sert de rappel si vous n'avez pas utilisé
-le programme depuis un moment, ou si vous le découvrez.
+Ce manuel vous explique pas à pas comment travailler avec KatieCAD. Vous pouvez le lire depuis le début ou ouvrir un chapitre lorsque vous cherchez une fonction précise. Dans le programme, vous le trouvez sous **Aide › Guide de l'utilisateur** ; vous pouvez aussi y rechercher des termes.
 
 ## Sommaire
 
-1. [Démarrage](#1-démarrage)
-2. [La fenêtre en un coup d'œil](#2-la-fenêtre-en-un-coup-dœil)
-3. [Navigation, accrochage, ligne de commande](#3-navigation-accrochage-ligne-de-commande)
-4. [Dessin et édition](#4-dessin-et-édition)
-5. [Projets et feuilles](#5-projets-et-feuilles)
-6. [Modèle, présentation, cadre, impression](#6-modèle-présentation-cadre-impression)
-7. [Blocs et attributs](#7-blocs-et-attributs)
-8. [Électricité : dessiner un schéma](#8-électricité--dessiner-un-schéma)
-9. [Générer la documentation](#9-générer-la-documentation)
-10. [Import et export](#10-import-et-export)
-11. [Raccourcis clavier](#11-raccourcis-clavier)
-12. [Astuces et questions fréquentes](#12-astuces-et-questions-fréquentes)
+1. [Bienvenue dans KatieCAD](#1-bienvenue-dans-katiecad)
+2. [Démarrage rapide : votre premier dessin](#2-démarrage-rapide-votre-premier-dessin)
+3. [La fenêtre du programme](#3-la-fenêtre-du-programme)
+4. [Affichage, accrochage et ligne de saisie](#4-affichage-accrochage-et-ligne-de-saisie)
+5. [Dessiner](#5-dessiner)
+6. [Sélectionner et modifier](#6-sélectionner-et-modifier)
+7. [Calques, couleurs, lignes et polices](#7-calques-couleurs-lignes-et-polices)
+8. [Fichiers : enregistrer, importer et exporter](#8-fichiers-enregistrer-importer-et-exporter)
+9. [Projets et feuilles](#9-projets-et-feuilles)
+10. [Présentation, cartouche et impression](#10-présentation-cartouche-et-impression)
+11. [Blocs, attributs et références externes](#11-blocs-attributs-et-références-externes)
+12. [Électrique : dessiner des schémas](#12-électrique-dessiner-des-schémas)
+13. [Créer des listes et la documentation](#13-créer-des-listes-et-la-documentation)
+14. [Planifier des bâtiments](#14-planifier-des-bâtiments)
+15. [Vue 3D et armoire électrique](#15-vue-3d-et-armoire-électrique)
+16. [Touches, actions de la souris et commandes](#16-touches-actions-de-la-souris-et-commandes)
+17. [Résoudre des problèmes et questions fréquentes](#17-résoudre-des-problèmes-et-questions-fréquentes)
 
 ---
 
-## 1. Démarrage
+## 1. Bienvenue dans KatieCAD
 
-```
-python main.py
-```
+KatieCAD est un programme de CAO pour dessiner des plans techniques. Vous pouvez par exemple y dessiner :
 
-ou `python -m katiecad`. Installez éventuellement les paquets supplémentaires avec
-`pip install -r requirements.txt` (nécessaires pour l'import DXF/DWG et l'export DXF). Sous Linux,
-il faut en plus `python3-tk`.
+- des dessins 2D généraux avec des lignes, des cercles, des textes et des cotations,
+- des schémas électriques avec fils automatiques, plans de bornes, listes d'appareils et nomenclatures,
+- des plans de bâtiments avec murs, portes, fenêtres, locaux, toit et escaliers,
+- des modèles 3D, par exemple une armoire électrique avec plaque de montage et barres omnibus.
 
-Changez la langue dans le menu **Paramètres > Langue** (Deutsch / English / Español). Elle est mémorisée.
+### Les termes les plus importants
 
-## 2. La fenêtre en un coup d'œil
+- **Dessin :** Un fichier avec l'extension `.kdraw`. Il contient tout ce que vous avez dessiné.
+- **Modèle :** La zone de dessin dans laquelle vous dessinez en grandeur réelle (1 unité = 1 millimètre, sauf réglage contraire).
+- **Présentation (layout) :** La feuille de papier (par exemple DIN A4 paysage). Sur la présentation se trouvent le cadre du dessin, le cartouche et les fenêtres de vue.
+- **Fenêtre de vue (viewport) :** Une fenêtre sur la présentation qui montre une partie du modèle à une certaine échelle.
+- **Projet :** Un ensemble de plusieurs feuilles de dessin qui vont ensemble (par exemple toutes les pages d'un schéma). Le fichier de projet a l'extension `.kproj`.
+- **Feuille :** Un dessin individuel dans un projet.
+- **Bloc :** Un groupe réutilisable d'objets, par exemple un symbole électrique. Vous le créez une fois et l'insérez aussi souvent que vous le voulez.
+- **Calque :** Un « film transparent » sur lequel se trouvent des objets. Vous pouvez afficher et masquer des calques et donner une couleur à chacun.
 
-| Zone | Ce qu'elle fait |
-|---|---|
-| **Barre de menus** | Fichier, Projet, Édition, Insertion, Affichage, Blocs, Électricité, Paramètres, Aide |
-| **Barres d'outils** (une pour les outils, une pour l'électricité et une pour la 3D, librement plaçables) | Outils de dessin (Sélectionner, Ligne, Polyligne, Cercle, Arc, Rectangle, Texte, Cotation, Ajuster, Rupture) et les outils électriques (Broche, Jonction, Renvoi, Masque, Borne, Câble, …). Aussi calque, type de ligne, épaisseur de trait, couleur, unité, échelle et zoom. |
-| **Panneau latéral** (à gauche, F4 l'affiche ou le masque) | la liste des feuilles du projet (Annuler / Rétablir sont des icônes à gauche de la deuxième barre d'outils, toujours visibles) |
-| **Zone de dessin** | C'est là que vous dessinez. Le modèle est le dessin à l'échelle 1:1, la présentation est la feuille de papier. |
-| **Ligne de commande** | Sous la zone de dessin. Saisissez-y les commandes et les coordonnées. |
-| **Barres d'outils** | Les outils de dessin sont violets, les outils électriques rouges ; le zoom a des icônes en forme de loupe (+, −, « + G » = zoom étendu) et une icône de réinitialisation. |
-| **Barre d'état** | Coordonnées de la souris, zoom, calque, sélection, messages de l'outil courant et les commutateurs d'accrochage aux objets, de grille et d'ortho, ainsi que l'unité et l'échelle du modèle (après grille et accrochage ; masquées dans une mise en page) |
+### Langue et aide
 
-L'indication de la barre d'état dit toujours ce que l'outil actif attend ensuite.
-**Échap** annule l'opération en cours.
+- Vous réglez la langue sous **Paramètres › Langue** (Deutsch, English, Español, Français). Elle est enregistrée.
+- **Aide › Guide de l'utilisateur** ouvre ce manuel.
+- **Aide › Raccourcis clavier et commandes** (touche F1) affiche toutes les touches, actions de la souris et commandes dans une liste avec recherche.
+- **Aide › À propos** affiche la version et la licence et ouvre au besoin le fichier journal (voir chapitre 17).
 
-## 3. Navigation, accrochage, ligne de commande
+## 2. Démarrage rapide : votre premier dessin
 
-**À la souris**
+En dix étapes, vous dessinez un petit exemple et l'enregistrez. Toutes les fonctions sont expliquées plus en détail dans les chapitres suivants.
 
-- Molette de la souris : zoom (vers le pointeur).
-- Maintenir le bouton droit et faire glisser : déplacer la vue (panoramique).
-- Clic droit sans glisser (outil « Sélectionner ») : menu contextuel.
-- Double-clic avec le bouton du milieu ou le bouton droit : tout afficher (zoom étendu).
-  La touche **G** produit le même effet.
+1. **Démarrez le programme.** Un dessin vide s'ouvre.
+2. **Dessinez un rectangle.** Choisissez l'outil **Rectangle** (icône de la barre d'outils ou menu **Insertion › Rectangle**). Cliquez sur deux coins opposés de la zone de dessin.
+3. **Dessinez une ligne.** Choisissez l'outil **Ligne**, cliquez sur le point de départ puis sur le point d'arrivée. **Échap** termine l'outil.
+4. **Dessinez avec précision.** Activez l'**accrochage aux objets** (touche **F3**). Si vous cliquez maintenant près d'un coin, le point s'y accroche. Vous pouvez aussi saisir des coordonnées sous la forme `x,y` dans la ligne de saisie sous la zone de dessin et valider avec Entrée.
+5. **Écrivez un texte.** Choisissez l'outil **Texte**, cliquez à l'endroit voulu du dessin et saisissez le texte dans la boîte de dialogue.
+6. **Cotez.** Choisissez l'outil **Cotation**, cliquez sur deux points puis à l'endroit de la ligne de cote.
+7. **Modifiez quelque chose.** Choisissez l'outil **Sélection**, cliquez sur un objet et déplacez-le avec **Édition › Déplacer (point de base)**. Avec les poignées jaunes d'un objet sélectionné, vous modifiez directement sa taille et sa forme.
+8. **Annuler.** **Ctrl+Z** annule la dernière étape, **Ctrl+Y** la rétablit.
+9. **Enregistrer.** Appuyez sur **Ctrl+S**. La première fois, vous choisissez le dossier et le nom dans la boîte de dialogue de fichiers. Le fichier reçoit l'extension `.kdraw`.
+10. **Sortie en PDF.** Choisissez **Fichier › Imprimer…** (Ctrl+P), puis **Enregistrer en PDF…**.
 
-**Accrochage et aides** (commutateurs de la barre d'état, aussi disponibles au clavier)
-
-| Touche | Fonction |
-|---|---|
-| F3 | Accrochage aux objets (extrémité, milieu, centre, intersection — aussi ligne × cercle/arc et cercle × cercle —, quadrant, perpendiculaire, le plus proche) |
-| F7 | Afficher la grille |
-| F8 | Ortho (horizontal / vertical uniquement) |
-| F9 | Accrochage à la grille |
-| F11 | Plein écran activé / désactivé (aussi Affichage > Plein écran) : sans barre de titre ni barre des tâches |
-
-**Taille de l'interface (écrans 4K / haute résolution).** Si tout paraît trop petit sur un moniteur 4K, réglez **Paramètres > Taille de l'interface** entre 100 et 300 % (p. ex. 150 % ou 200 %). Cela agrandit tout le programme — menus, barres d'outils, boîtes de dialogue, textes, zone de dessin — et s'applique **après un redémarrage**. Vous pouvez aussi utiliser la variable d'environnement `KATIECAD_UI_SKALA` (p. ex. `150`) ; elle est prioritaire. Le réglage est conservé dans le fichier de configuration (`ui_skala`). À 100 %, rien ne change.
-
-**Affichage net sur Mac (Retina).** KatieCAD dessine à pleine résolution sur les écrans Retina, textes et icônes sont nets et la taille reste habituelle. Si quelque chose s'affiche mal sur votre Mac, désactivez-le sous **Paramètres > Affichage net (Retina)** (s'applique après un redémarrage ; sinon `KATIECAD_RETINA=0`).
-
-**Ligne de commande.** Vous pouvez saisir des coordonnées sous la forme `x,y` et taper des commandes, par exemple
-`L` (ligne), `K` (cercle), `REC` (rectangle), `T` (texte), `M` (déplacer), `KO` ou `CO`
-(copier), `RO` (rotation), `AR` (réseau), `STR` (étirer), `TR` (ajuster), `BR` (rupture),
-`ZG` (zoom étendu), `U` (annuler), `B` (créer un bloc), `I` (insérer un bloc),
-`X` (décomposer un bloc). Les commandes existent en allemand et en anglais.
-
-## 4. Dessin et édition
-
-1. Choisissez un outil (barre d'outils ou menu **Insertion**), cliquez des points dans le dessin ou tapez
-   des coordonnées dans la ligne de commande.
-2. Avec l'outil **Sélectionner**, vous sélectionnez des objets : cliquez sur un objet ou faites glisser un
-   rectangle. *De gauche à droite*, seuls les objets entièrement à l'intérieur du
-   rectangle sont sélectionnés. *De droite à gauche*, tout ce que le rectangle touche. Les nouveaux objets
-   s'ajoutent à la sélection ; **Échap** la vide.
-3. Modifiez les objets sélectionnés via le menu **Édition** : copier, couper, coller, dupliquer, déplacer,
-   copier avec point de base, rotation, étirer, réseau, supprimer (Suppr).
-4. Faites glisser les poignées jaunes d'un objet sélectionné pour le modifier.
-5. Un double-clic sur un objet ouvre sa boîte de dialogue d'édition (attributs de bloc, broche, renvoi,
-   jonction, masque, borne, câble, champ de coordonnées …). Sur une fenêtre de vue, il
-   active la fenêtre de vue.
-6. **Annuler** (Ctrl+Z) et **Rétablir** (Ctrl+Y) sont aussi dans le panneau latéral.
+Sur Mac, utilisez la touche **Cmd** au lieu de **Ctrl**.
 
-Autres aides au dessin : **cotations** (y compris rayon et diamètre), **sélection de
-hachures** (menu Insertion), **calques** (bouton « Calques… ») et couleur, type de ligne et
-épaisseur de trait dans la barre d'outils.
+## 3. La fenêtre du programme
 
-**Rechercher et remplacer (Ctrl+F, Édition > Rechercher et remplacer, commande `FIND`) :** saisissez le texte recherché et le nouveau texte, et choisissez la portée *Feuille courante*, *Projet entier* ou **Sélection seulement** (recherche et remplace uniquement dans les objets préalablement sélectionnés ; si quelque chose est sélectionné à l'ouverture de la fenêtre, la portée est déjà réglée sur celle-ci). KatieCAD liste toutes les occurrences avec leur feuille, leur type d'objet et leur champ, et affiche le nouveau texte à côté. Il recherche dans les textes, les textes de cotation, les renvois, les masques (IND/TYP/PER ...), les bornes, les câbles, les broches et les attributs de bloc (donc aussi la désignation des appareils). **Double-cliquez sur une occurrence** pour aller à l'objet : KatieCAD ouvre la feuille si nécessaire, sélectionne l'objet et zoome dessus ; la fenêtre de recherche reste ouverte et se décale. En option : respecter la casse, mots entiers seulement. *Remplacer la sélection* ne modifie que les lignes surlignées, *Tout remplacer* les modifie toutes. Les modifications de la feuille ouverte peuvent être annulées par Ctrl+Z ; celles des autres feuilles sont enregistrées immédiatement et ne peuvent pas y être annulées (KatieCAD demande d'abord).
+De haut en bas, la fenêtre se compose de ces zones :
 
-**Reproduire les propriétés (Édition > Reproduire les propriétés, commande `MA`) :** cliquez d'abord sur l'objet source, puis sur les objets cibles l'un après l'autre. Calque, couleur, type de ligne et épaisseur de trait sont copiés ; pour les textes, aussi la hauteur et la police ; pour les hachures, l'angle et l'espacement. Échap ou un clic droit termine.
+- **Barre de menus :** Fichier, Projet, Édition, Insertion, Affichage, Blocs, Électrique, 3D, Paramètres, Aide.
+- **Barres d'outils :** Des icônes pour les fonctions les plus importantes. Il y a une barre pour les outils de dessin (violette), une pour les outils électriques (rouge), une pour la 3D, ainsi qu'une pour la construction et une pour l'armoire. Si vous laissez un instant la souris sur une icône, son nom apparaît. L'outil actif a un arrière-plan plus clair.
+- **Réglages pour les nouveaux objets :** Dans la barre, vous choisissez calque, couleur, type de ligne, épaisseur de ligne, unité et échelle. Ils valent pour tout ce que vous dessinez ensuite.
+- **Barre latérale** (à gauche) : Dans un projet, elle affiche la liste des feuilles. **F4** la masque et l'affiche.
+- **Zone de dessin :** C'est ici que vous dessinez. Si plusieurs dessins sont ouverts, chacun a son propre onglet.
+- **Ligne de saisie** (sous la zone de dessin) : C'est ici que vous saisissez coordonnées et commandes.
+- **Barre d'état** (tout en bas) : Affiche les coordonnées de la souris, le zoom, le calque et la sélection ainsi qu'une indication de ce que l'outil actif attend ensuite. Vous y activez et désactivez aussi l'accrochage aux objets, la grille et l'ortho.
 
-**Écriture normalisée (polices « ISO » et « ISO italique ») :** police à trait unique intégrée à KatieCAD, calquée sur ISO 3098 / DIN 6776 (type B) : capitales 10/10 h, bas de casse 7/10 h avec jambages 3/10 h, épaisseur du trait 1/10 h (gras : 1,5/10 h), espacement des lettres et des mots comme dans la norme ; la variante oblique est inclinée de 15 degrés. Choisissez-la comme toute autre police dans la liste de polices de la barre d'outils, la boîte de dialogue texte, les propriétés, pour les cotations et les locaux, et dans la boîte de dialogue de documentation pour toutes les feuilles de rapport. Elle n'a pas besoin d'être installée et rend pareil sur chaque ordinateur, à l'écran comme dans le PDF (les traits sont dessinés comme des lignes, donc aucun fichier de police n'est nécessaire). Elle contient A-Z, a-z, 0-9, les trémas et le ß, Ø ø Ω µ ° ± ² ³ € ainsi que la ponctuation et les caractères mathématiques usuels ; les caractères manquants apparaissent comme un petit carré. Remarque : la police est un dessin original suivant les proportions de la norme, pas un modèle officiel de la norme. **Export DXF (Paramètres > Export DXF de la police ISO) :** *En texte* écrit des textes DXF normaux avec le style de texte « ISO » (fichier de police `isocp.shx`, disponible dans AutoCAD et BricsCAD ; aspect, largeur et inclinaison peuvent différer légèrement) — le texte y reste modifiable. *En lignes* écrit chaque trait comme polyligne : aspect identique dans tous les programmes, mais ce n'est plus du texte et le fichier grossit. Le choix est mémorisé.
+### Disposer les barres d'outils
 
-**Polices personnelles (Paramètres > Gérer les polices...) :** choisissez une police installée sur cet ordinateur (TrueType/OpenType) ; elle apparaît ensuite à côté des sept polices standard dans la liste de polices de la barre d'outils, de la boîte de dialogue texte et des propriétés. Le choix est enregistré ; pour **retirer** une police, décochez-la dans la même fenêtre (« Sélectionnées seulement » n'affiche que les actives, « Tout désélectionner » vide la liste). La largeur du texte est calculée avec les largeurs réelles de la police, et le **PDF incorpore les polices** (lisible sur des ordinateurs sans la police). Les polices marquées « (écran seulement) » (par ex. OTF à contours CFF) ou soumises à une restriction d'incorporation apparaissent en Helvetica dans le PDF. Si vous ouvrez un dessin qui utilise une police installée ici mais non choisie, elle est activée automatiquement pour la session ; si elle manque totalement, KatieCAD affiche une police de substitution. La police à trait des textes 3D n'est pas concernée.
+- Faites glisser une barre par la poignée ⋮⋮ de son début vers le bord supérieur, inférieur, droit ou gauche de la fenêtre. Elle s'y enclenche.
+- Un clic droit sur une barre la masque. Le même menu réaffiche les barres masquées et rétablit la disposition par défaut.
+- Vous trouvez aussi tous les réglages sous **Affichage › Placer les barres d'outils (symboles)**.
 
-**Thème de couleurs (Paramètres > Thème de couleurs) :** menus, barres d'outils, panneaux latéraux et boîtes de dialogue existent en trois thèmes : **Violet** (par défaut), **Noir** et **Clair**. Le changement s'applique aussitôt et est mémorisé pour le prochain démarrage. Le fond du dessin n'est pas touché (réglez-le avec *Fond*, en choisissant alors un fond clair). **Le fond (modèle et présentation) est purement un réglage du programme :** il est stocké sur votre ordinateur et non plus dans le fichier de dessin ou de projet ; un fichier enregistré par quelqu'un avec un fond blanc s'ouvre avec votre propre fond (les anciens fichiers sont lus de la même façon, leur fond enregistré est ignoré) ; le contenu du dessin, les calques et la sortie imprimée/PDF ne changent pas. Les boîtes de dialogue déjà ouvertes prennent le nouveau thème à leur prochaine ouverture.
+### Régler l'apparence
 
-**Fond du dessin (Paramètres > Fond du modèle... / Fond de la présentation...) :** règle la couleur de fond du modèle ou de la vue de présentation — librement choisie ou via le champ **Prédéfini** (Défaut, Blanc/papier, Noir, Gris foncé, Gris clair, Bleu, Beige) (mémorisé dans le programme, s'applique à tous les dessins).
+- **Paramètres › Schéma de couleurs :** Violet (par défaut), Noir ou Clair. Le changement est immédiat.
+- **Paramètres › Fond du modèle… / Fond de la présentation… :** Couleur de fond de la zone de dessin. Elle vaut pour votre programme, pas pour le fichier de dessin.
+- **Paramètres › Couleur de la grille… :** Couleur de la grille.
+- **Paramètres › Taille de l'interface :** Si tout paraît trop petit sur un écran haute résolution (4K), choisissez ici 150 % ou 200 %. Le changement prend effet après un redémarrage.
+- **Affichage › Plein écran** (touche F11) : Masque la barre de titre et la barre des tâches.
 
-**Couleur de la grille (Paramètres > Couleur de la grille... / Réinitialiser la couleur de la grille ; depuis 1.1.6) :** règle la couleur de la grille dans la zone du modèle. Dans la barre du bas, à côté de *Fond*, il y a le champ de couleur *Grille :* et une liste (Défaut, Violet, Gris, Bleu, Vert, Rouge, Orange, Blanc, Noir) ; *Défaut* restaure la couleur d'origine de la grille. Points et lignes secondaires et principales sont composés de la couleur choisie et du fond, de sorte que la grille reste discrète sur fond clair comme sur fond sombre. Le choix est mémorisé dans le programme et s'applique à tous les dessins.
+## 4. Affichage, accrochage et ligne de saisie
 
-**Afficher la vitesse de dessin (Paramètres ; depuis 1.1.6) :** après chaque redessin, la barre d'état indique le temps pris par le calcul du modèle, les éléments et la grille, ainsi que le nombre d'éléments et d'objets. Utile pour trouver les goulots d'étranglement dans les grands dessins ; non enregistré.
+### Naviguer avec la souris
 
-**Barre d'outils :** les outils sont des icônes (dessin en violet, électricité en rouge). Laissez la souris sur une icône pour voir son nom. L'outil actif a un fond plus clair.
+- **Molette de la souris :** Zoome vers le pointeur.
+- **Maintenir le bouton droit enfoncé et faire glisser :** Déplace la vue. Un bref clic droit ouvre le menu contextuel.
+- **Double-clic avec le bouton central ou droit** (ou touche **G**) : Affiche tout le dessin (zoom étendu).
 
-**Décalage (Édition > Décalage, commandes `OFFSET` / `O`) :** saisissez la distance, cliquez sur un objet, puis cliquez du côté où la copie doit être créée. Fonctionne avec les lignes, cercles, arcs, rectangles et polylignes (les angles sont traités en onglet). Si la distance est trop grande (vers l'intérieur), KatieCAD affiche « impossible ».
+### Dessiner avec précision : accrochage, grille et ortho
 
-**Modifier la longueur (Édition > Modifier la longueur, barre d'outils, commande `LAENGE`) :** cliquez sur la ligne près de l'extrémité à modifier. Ensuite, soit cliquez sur la nouvelle extrémité (elle est projetée sur la direction de la ligne, l'accrochage aux objets fonctionne), soit tapez la modification dans la ligne de commande : `+5` allonge de 5, `-5` raccourcit de 5, `=50` fixe la longueur à 50 (unité du projet). Cliquez ensuite sur la ligne suivante ou sur Échap.
+Vous activez et désactivez ces aides dans la barre d'état ou avec une touche :
 
-**Aligner sur deux points (Édition > Aligner > Sur deux points, commande `ALIGN` / `AUSRICHTEN` / `AL`, comme dans AutoCAD) :** sélectionnez des objets (Entrée), puis le **1er point source** (un point de l'objet) → le **1er point de destination**, le **2e point source** → le **2e point de destination**. Avec une seule paire de points (Entrée au 2e point source), les objets sont simplement déplacés ; avec deux paires, ils sont aussi tournés autour du 1er point de destination pour que la ligne source 1-2 pointe vers destination 1-2. Enfin le programme demande « Mettre les objets à l'échelle d'après les points d'alignement ? » (par défaut **Non**) ; avec **Oui**, ils sont mis à l'échelle pour que les deux distances soient égales. Accrochage aux objets, ortho et coordonnées saisies fonctionnent comme pour Déplacer, un aperçu montre le résultat ; bloqué en 3D.
+- **Accrochage aux objets (F3) :** Le pointeur s'accroche aux extrémités, milieux, centres de cercles, intersections, points de quadrant, points perpendiculaires et au point le plus proche d'un objet. En 3D, cela vaut pour les coins des corps, les milieux d'arêtes et les centres.
+- **Afficher la grille (F7) :** Affiche une grille de points ou de lignes.
+- **Accrochage à la grille (F9) :** Le pointeur s'accroche aux points de la grille.
+- **Ortho (F8) :** Limite les lignes à l'horizontale et à la verticale.
 
-**Aligner les bords (Édition > Aligner, commandes `AUSLINKS`, `AUSRECHTS`, `AUSOBEN`, `AUSUNTEN`, `AUSMITTEH`, `AUSMITTEV`) :** sélectionnez au moins deux objets ; ils sont déplacés vers le bord gauche/droit/haut/bas ou vers le centre de la boîte englobante de toute la sélection.
+### La ligne de saisie
 
-**Manipulateur (Édition > sous-menu Manipulateur, barre d'outils, commande `MANIP`) :** active ou désactive une croix d'axes sur la sélection. Cliquez sur la **flèche X rouge** ou la **flèche Y verte** : l'objet ne se déplace que le long de cet axe. Quand vous cliquez le point cible, seule sa composante le long de l'axe compte — même si l'accrochage aux objets tombe sur un point à côté de l'axe, l'appareil reste sur sa ligne. Ou tapez la distance (`25`, `-10`). Le **carré jaune** déplace librement. Échap annule.
+La ligne de saisie se trouve sous la zone de dessin. Elle est toujours prête à recevoir du texte tant qu'aucun autre champ de saisie n'est actif.
 
-**Taille du réticule (commande `CURSORSIZE` ou `FADENKREUZ`) :** un nombre de 1 à 100 règle la taille du réticule en pourcentage de la zone de dessin ; **100** (par défaut) signifie que les lignes traversent toute la zone. La valeur est mémorisée. Sans nombre, le programme la demande.
+- **Coordonnées :** Saisissez `x,y` (par exemple `100,50`) et validez avec Entrée. Avec `@dx,dy`, vous indiquez un point relatif au dernier point.
+- **Commandes :** Saisissez la commande courte et validez avec Entrée. Commandes fréquentes :
+  - `L` ligne, `CIRCLE` cercle, `REC` rectangle, `T` texte
+  - `M` déplacer, `CO` copier, `RO` pivoter, `AR` réseau, `STR` étirer
+  - `TR` ajuster, `BR` scinder, `O` décalage, `F` arrondir
+  - `ZG` zoom étendu, `U` annuler
+  - `B` créer un bloc, `I` insérer un bloc, `X` décomposer un bloc
 
-**Maquette filaire 3D (groupe de barres « 3D : » après Électricité, menu 3D, commande `3D`) :** le symbole 3D (cube) bascule la zone de dessin sur la vue 3D dans la même fenêtre — cliquez de nouveau pour revenir ; les outils 2D sont bloqués en 3D. Annuler/rétablir, calque, couleur, épaisseur de trait et toutes les autres fonctions de la fenêtre principale fonctionnent à l'identique. En 3D, le dessin 2D est couché à plat sur le plan de sol (z = 0) ; les volumes 3D sont affichés comme une simple maquette filaire (en 2D comme vue de dessus).
-- **Vue :** bouton du milieu de la souris = orbite, **Ctrl + bouton du milieu** (ou glisser avec le bouton droit) = panoramique, molette = zoom, double-clic sur le bouton du milieu = « Tout afficher ». Le **cube de vue** (en haut à droite, affichable ou masquable) règle Dessus/Dessous/Avant/Arrière/Gauche/Droite en cliquant une face ; les quatre **flèches** autour du cube passent aux vues voisines ; glisser dans le cube fait tourner librement. Les icônes en haut de la zone 3D activent ou désactivent le cube de vue, la perspective et la **grille**, règlent la vue isométrique et affichent tout.
-- **Calque, couleur, épaisseur en 3D :** la barre avec le calque, la couleur et l'épaisseur fonctionne ici aussi ; **double-cliquez** un objet pour ouvrir sa boîte de dialogue de dimensions (volumes/esquisses) ou ses propriétés ; **clic droit** (sans glisser) ouvre un menu : propriétés, modifier les dimensions, **copier**, **masquer le calque de cet objet**, afficher tous les calques, gérer les calques, supprimer. **Copier** (aussi pour les armoires et tous les autres volumes 3D) : la copie reste accrochée à la souris en aperçu jaune, l'accrochage aux objets attrape les coins des autres objets, un clic la dépose ; clic droit > Copier de nouveau pour d'autres copies, Échap annule, Ctrl+Z l'annule. **Vers une autre feuille :** sélectionnez les objets, Ctrl+C (ou Ctrl+X), changez de feuille, appuyez sur Ctrl+V dans la vue 3D — la copie reste accrochée à la souris, un clic la dépose. Cela permet de masquer des objets gênants sans repasser en 2D.
-- **Dessiner sur les faces :** avec les **outils habituels** Ligne, Polyligne, Cercle, Rectangle et Cotation de la barre d'outils (dans la vue 3D, ils agissent automatiquement sur le plan de travail ou comme une cotation 3D — il n'y a pas d'icônes en double), passez simplement la souris sur un volume : la **face sous le curseur est surlignée en bleu** et le premier clic dessine directement sur cette face (plan de travail = cette face, en jaune avec grille et axes). Sans volume sous le curseur, c'est le plan de travail précédent ou le plan de sol qui s'applique. « Choisir une face » peut fixer une face au préalable : l'icône reste alors activée et le plan de travail reste fixe (aussi après Échap et avec tout autre outil) jusqu'à ce que vous recliquiez l'icône – vous revenez alors au plan du sol. Le rayon, la largeur [×profondeur] ou la longueur peuvent être saisis dans le champ « Valeur » (Entrée ; fermer une polyligne par Entrée). L'esquisse peut ensuite être **extrudée vers le haut** (flèche Z ou « Extruder », bossage sur la face), entaillée dans le volume comme **alésage / poche** (icône « Perçage », profondeur 0 = traversant) ou tirée vers le bas (valeur négative = poche). Une ligne est ouverte et ne peut pas être extrudée.
-- **Accrochage aux objets en 3D (OSNAP) :** lors du dessin sur les faces et de la cotation, un **marqueur visible** avec une étiquette montre le point d'accrochage sous le curseur : carré = extrémité (coins des volumes, extrémités de lignes et d'esquisses, points de quadrant des cercles), triangle = milieu (milieux d'arêtes), cercle avec croix = centre (cercles, fonds de cylindres/cônes/sphères), croix = point de grille. Les cotations s'accrochent à tous ces points dans l'espace ; le dessin s'accroche aux points qui se trouvent dans le plan de dessin.
-- **Accrochage aux objets lors du placement et du déplacement (OSNAP, F3) :** lors du placement d'un volume ou d'un bloc (l'aperçu suit la souris), ses coins et milieux d'arêtes s'accrochent aux points d'accrochage des objets existants (carré jaune avec étiquette), de sorte que les armoires s'alignent ou s'empilent exactement. En faisant glisser une flèche du manipulateur (X/Y/Z), un coin de la sélection s'accroche à la coordonnée d'un point d'accrochage d'autres objets. Pour les blocs, ce sont les arêtes extérieures qui comptent (les pièces minces comme la porte, la poignée et la plaque de montage ne comptent pas). Sans OSNAP, seule la grille s'applique.
-- **Sélecteur de couleurs avec RAL (partout où une couleur est choisie) :** boîte de dialogue propre au design de KatieCAD au lieu de la fenêtre système. À gauche la **palette RAL Classic** (filtre par groupe 1xxx jaune … 9xxx blanc/noir ; le survol affiche le numéro et le nom), à droite la saisie du **numéro RAL** (quatre chiffres, par ex. `5015` bleu ciel, `3020` rouge signalisation ; avec ou sans « RAL » ; pendant la saisie, la palette montre les couleurs correspondantes, Entrée applique sans fermer la boîte), de la **valeur hexadécimale** ou du **rouge/vert/bleu** ; pour les couleurs libres, le RAL le plus proche est affiché. Troisième onglet **« ACI (AutoCAD) »** avec l'AutoCAD Color Index 1-255 (saisir le **numéro ACI** à droite ou cliquer dans le tableau ; 1 rouge, 2 jaune, 3 vert, 4 cyan, 5 bleu, 6 magenta, 7 blanc/noir, 10-249 teintes, 250-255 gris) ; l'export DXF utilise la couleur ACI la plus proche. Deuxième onglet **« Champ de couleur »** : bande de teinte plus un carré saturation/valeur, avec des champs numériques **teinte 0-360** (par ex. 10 = rouge, 140 = vert, 240 = bleu), **saturation** et **valeur 0-100**. Les valeurs RAL sont des approximations à l'écran. « Sélecteur de couleurs du système ... » ouvre la boîte de dialogue du système d'exploitation si nécessaire.
-- **Grille en 3D :** le même commutateur qu'en 2D s'applique (barre d'état « Grille », F7, icône dans la zone 3D). Le bouton « Pointillés » de la barre d'état affiche la grille — aussi sur le plan de sol et le plan de travail — en points au lieu de lignes.
-- **Extruder comme AutoCAD :** dessinez un rectangle, un cercle ou une polyligne fermée en 2D, sélectionnez-le en 3D et faites glisser la **flèche Z bleue** vers le haut ou le bas (ou cliquez sur la flèche, tapez la hauteur dans le champ « Valeur », Entrée).
-- **Sélection par fenêtre (comme en 2D) :** cliquez et faites glisser dans le vide. De **gauche à droite** (cyan), seuls les objets entièrement enfermés sont sélectionnés ; de **droite à gauche** (vert), tout ce que la fenêtre touche ; les objets touchés s'allument en magenta au préalable. Maj/Ctrl + fenêtre ajoute à la sélection, un simple clic dans le vide la vide. Orbite et panoramique restent sur le bouton du milieu ou Ctrl+bouton du milieu, et sur le bouton droit.
-- **Étirer en 3D (Édition > Étirer, commande `STRETCH` / `ST`, comme en 2D) :** sélectionnez des objets 3D (aussi des armoires), lancez la commande, **cliquez le point de base du côté à déplacer** (par ex. sur l'arête supérieure ; coins, milieux et centres s'accrochent), puis **cliquez le point cible ou tapez la distance** (par ex. `200`, Entrée — il étire vers le côté où se trouve la souris par rapport au point de base ; `-200` inverse). L'axe est la direction principale du mouvement de la souris ; l'aperçu montre le résultat en jaune. Le côté du point de base se déplace de la distance : les grandes pièces (corps, porte, panneaux latéraux) s'allongent ou se raccourcissent, les petites pièces de ce côté (rails, accessoires) suivent, tout le reste reste en place. Les volumes sur des plans de travail, les sphères, les volumes fusionnés et les volumes avec découpes ne peuvent pas être étirés — ils restent inchangés (le message les compte). Ctrl+Z annule.
-- **Rotation (icône « Rotation », menu 3D > Rotation autour d'un axe..., `3DDREHEN`) :** tourne la sélection autour de l'axe X, Y ou Z passant par l'origine du manipulateur (angle en degrés, positif = sens inverse des aiguilles d'une montre). Les volumes 3D, blocs, esquisses et cotations 3D tournent autour d'un axe quelconque, les formes 2D seulement autour de Z. Les alésages verticaux suivent le volume.
-- **Arrondir les arêtes (icône « Arrondir les arêtes », `3DABRUNDEN`) :** boîte de dialogue avec un rayon et le choix des **arêtes supérieures** (bord de la face supérieure, « meulé par le haut »), **inférieures** et/ou **verticales** (coins vus de dessus). Fonctionne pour les pavés, prismes et cylindres (arêtes verticales seulement pour les volumes avec coins) ; les rayons trop grands sont limités. L'arrondi apparaît comme lignes de calque dans la maquette filaire.
-- **Déplacer le manipulateur :** cliquez le petit **cercle orange** en diagonale sous le carré jaune (ou l'icône « Déplacer le manipulateur », `3DPIVOT`), puis cliquez un point (coins, milieux, centres s'accrochent) — le manipulateur s'y installe et sert de pivot pour la rotation. Il suit l'objet et revient au centre pour une nouvelle sélection (ou menu 3D > Centrer le manipulateur). **En 2D :** cliquez aussi le cercle orange (ou Édition > Déplacer le manipulateur), puis cliquez la nouvelle origine (l'accrochage aux objets fonctionne) ; « Centrer le manipulateur » restaure le milieu.
-- **Découpes dans la vue 2D :** les découpes qui ne sont pas ouvertes vers le haut (faces latérales, dessous) apparaissent **en pointillés** (cachées) dans la vue en plan ; les perçages ouverts vers le haut restent pleins. Si plusieurs volumes ont des faces dans le même plan, l'alésage est entaillé dans le volume dont la face contient l'esquisse.
+Vous voyez toutes les commandes avec leurs formes courtes sous **Aide › Raccourcis clavier et commandes**. Les commandes existent aussi en allemand.
 
-- **Manipulateur 3D :** les flèches X (rouge), Y (vert), Z (bleu) déplacent la sélection uniquement le long de cet axe ; avec l'accrochage, la distance s'aligne sur la grille. Avec l'icône « La flèche Z modifie la hauteur », la flèche Z modifie la hauteur d'un prisme/d'une pyramide au lieu de le déplacer. **Distance exacte :** pendant le glissement d'une flèche (bouton de la souris enfoncé), tapez simplement le nombre, par ex. `300` (Retour arrière efface, `-` pour le sens opposé) et validez par **Entrée** : le volume se déplace exactement de cette valeur (dans l'unité choisie) le long de l'axe ; la souris est ignorée pendant ce temps. Cela fonctionne aussi après un clic sur une flèche sans glisser : tapez le nombre, Entrée — ou écrivez le nombre dans la ligne de commande en bas ou dans le champ « Valeur ».
-- **Volumes directs :** pavé, cylindre, cône, pyramide, sphère (icônes, menu 3D ou commandes `BOX`, `CYLINDER`, `CONE`, `PYRAMID`, `SPHERE`). **Déroulement comme en 2D :** cliquez d'abord la face sur laquelle le volume doit se trouver (sol ou dessus d'un volume), puis saisissez les dimensions dans la ligne de saisie en bas et validez par Entrée – pavé `longueur,largeur,hauteur` (p. ex. `600,400,200`), cylindre/cône `rayon,hauteur`, pyramide `coins,largeur,profondeur,hauteur`, sphère `rayon`. Entrée sans dimensions (ou une saisie erronée) ouvre la fenêtre avec la position cliquée ; un nouveau clic change la position. Armoire, plaque de montage et jeu de barres : cliquez la face, leur fenêtre s'ouvre ensuite.
-- **Échap en 3D :** un seul Échap annule le tracé en cours et passe aussitôt à la sélection (aussi avec le curseur dans la ligne de saisie).
-- **Armoire électrique (icône « Armoire », menu 3D, commande `CABINET`) :** bloc prêt à l'emploi de volumes simples. Dans la boîte de dialogue, choisissez une dimension courante dans la liste (11 tailles standard, de la version compacte à l'armoire au sol, données en largeur × hauteur × profondeur) ou « Dimensions libres » ; les valeurs restent modifiables. En option **avec/sans plaque de montage** (dimension adaptée à l'armoire ; librement réglable en dimensions libres), en option une **paroi arrière** (par défaut : oui), une **porte** (avec poignée rectangulaire et serrure, poignée à droite ou à gauche) et un **panneau latéral gauche/droit** (tôles minces, légèrement en retrait pour être visibles dans la maquette filaire) et un **socle** (aucun, 100, 150 ou 200 mm dans la liste, ou saisissez une hauteur quelconque en mm) comme caisson sous l'armoire. La face avant regarde vers -Y. **Construit comme une vraie armoire :** au milieu se trouve le **châssis** de 4 montants et 8 traverses (profil **45 x 45 mm** ; automatiquement plus étroit pour les coffrets compacts afin que la plaque de montage rentre encore). **Toit, fond, paroi arrière, panneaux latéraux et porte** sont montés directement à l'extérieur du châssis et ne se trouvent pas dans le même plan ; le châssis devient plus petit des panneaux présents, de sorte que les **dimensions extérieures restent celles saisies**. La **plaque de montage** est centrée dans le châssis et repose contre les traverses arrière (où elle est fixée). Sans panneau latéral, porte ou paroi arrière, ce côté est ouvert et l'on voit le châssis. Le bloc peut être déplacé, tourné, étiré (les traverses suivent les montants) et dissous comme tout bloc 3D (pièces : socle, châssis, fond, toit, paroi arrière, plaque de montage, porte ...). Les anciens fichiers avec l'ancien volume plein d'armoire s'affichent toujours correctement ; les armoires nouvellement insérées ont le châssis. Une **armoire existante** peut être modifiée après coup : **double-clic** sur l'armoire ; la même boîte de dialogue qu'à l'insertion s'ouvre, préremplie avec les valeurs actuelles (dimension, plaque de montage, paroi arrière, porte, poignée gauche/droite, panneaux latéraux, socle, position). Après OK, l'armoire est reconstruite au même endroit (Ctrl+Z l'annule). Une plaque de montage de même dimension est conservée avec ses perçages ; les appareils et chemins de câbles sur la plaque sont des objets séparés et ne suivent pas si la position de la plaque change. L'ancien volume plein d'armoire sans châssis ne peut pas être modifié (insérez-le de nouveau).
-- **Plaque de montage et jeu de barres comme blocs 3D séparés (icônes « Plaque de montage » et « Jeu de barres » dans la barre *Armoire électrique*, menu 3D, commandes `MOUNTINGPLATE` / `BUSBAR`) :** **Placement sans coordonnées :** chaque bloc possède un **point d'insertion** fixe : **en bas, tout au fond, centré** (arête inférieure, côté arrière / de montage, milieu de la largeur ; pour les barres horizontales, le milieu de la longueur). Le bloc se dresse à partir de là vers l'avant et vers le haut. **Placement en deux étapes :** avec « Choisir la position par un clic », le point d'insertion (croix orange) se trouve exactement sous la souris et s'accroche à l'accrochage aux objets (F3), p. ex. à un coin d'armoire. Après le clic, une seconde fenêtre demande la **position relative au point cliqué** : profondeur (+ vers l'arrière, négatif = vers l'avant) et hauteur au-dessus du point d'insertion (+ vers le haut, négatif = vers le bas) ; latéralement c'est inutile, le bloc est centré. Ainsi, les coordonnées absolues X/Y/Z n'ont jamais besoin d'être connues ; Annuler ne place rien. Le point d'insertion est aussi l'**origine du manipulateur** (flèches X/Y/Z) et un point d'accrochage du bloc ; il suit le déplacement, la rotation, la mise à l'échelle et la symétrie et est enregistré avec le bloc. **Déplacer des objets (3D) :** cliquez un objet et faites-le glisser pour le déplacer dans le plan de travail (aucune face choisie : plan du sol, la hauteur reste) ; accrochage aux objets et grille s'appliquent. Pour la hauteur (Z) et les valeurs exactes, utilisez les flèches d'axe : cliquez un axe, saisissez le nombre, Entrée. L'ancien champ « Valeur » de la barre a disparu. **Désélectionner une face (3D) :** quittez le plan de travail choisi avec **Échap** (quand il n'y a plus rien d'autre à annuler) ou avec l'outil *Plan de travail = plan du sol*. **Accrochage aux intersections (3D) :** sur le plan de travail, l'accrochage aux objets saisit aussi les croisements de lignes et d'arêtes de volumes (X jaune, « Intersection »). Si rien ne se trouve dans le plan, l'accrochage saisit aussi des points hors de lui (p. ex. un coin de chemin de câbles ou le bord de la plaque alors que le plan est le dessus du chemin) ; la projection sur le plan est retenue. **Plan de travail sur la plaque de montage :** avec une armoire sans porte ou avec un côté ouvert, la plaque peut être cliquée directement avec *Choisir une face (plan de travail)* (le corps de l'armoire est traversé par les côtés ouverts) ; les centres des perçages sont des points d'accrochage (centre). Avec une porte, masquez la porte par fenêtre de vue. **Perçages de fixation :** chaque plaque de montage (aussi celle du bloc d'armoire) possède deux paires de perçages aux quatre coins, d'après une plaque de montage partielle : **perçage 1** dia 16 mm, centre à 17 mm des deux bords (entièrement sur la plaque) ; **perçage 2** dia 12,5 mm, à 87 mm du bord latéral et 12 mm du bord supérieur ou inférieur. Les perçages traversent la plaque, tournent et se symétrisent avec elle et sont enregistrés. Sur les plaques trop petites, les perçages qui ne rentrent pas sont omis. Les plaques déjà dessinées ne les reçoivent pas après coup ; placez de nouveau l'armoire ou la plaque. **Plaque de montage :** une plaque prête à l'emploi sans armoire ; dimension d'après la liste (les plaques des armoires standard) ou libre, épaisseur réglable, dressée à la verticale. **Jeu de barres :** un ensemble de 1 à 5 barres plates en cuivre (L1 en haut ou à gauche, L2, L3, N, PE). Profilés de 12x5 jusqu'à **200x10** (50x10, 80x10, 100x10, 120x10, 150x10, 200x10 ...) ou libres ; chaque profilé peut aussi être posé **double** (2 x 200 x 10 = 200 x 20, l'un sur l'autre sans jeu). Entraxes de pôles **60, 100 et 185 mm** (usuels pour les interrupteurs-sectionneurs à fusibles NH, la valeur reste librement modifiable), direction horizontale ou verticale, position du profilé à plat ou sur chant (barres larges à entraxe 185 mm sur chant ; sinon, le programme avertit lorsque les barres se chevaucheraient). La **distance barre - boîtier** (hauteur du support, 40 mm par défaut) est librement réglable ; les **supports de barres** (isolateurs) remplissent cette distance, au début, à la fin et au plus tous les 500 mm entre les deux. Les deux blocs peuvent être déplacés, tournés, copiés et dissous (pièces : plaque de montage, barre L1..., support de barre). Les dimensions sont des dimensions standard générales, non des données de fabricant ; perçages, cosses de raccordement et appareils ne sont pas modélisés.
-- **Modifier les jeux de barres après coup :** un double-clic sur un jeu de barres ouvre la même boîte de dialogue qu'à l'insertion, avec les valeurs actuelles (profilé, longueur, pôles, entraxe, direction, position du profilé, supports, position). Quand la longueur change, l'extrémité gauche d'un jeu horizontal reste en place (comme l'armoire) et il s'allonge vers +X. Calque, couleur et épaisseur sont conservés ; les jeux dont le nom a été changé à la main ne peuvent pas être modifiés.
-- **Modifier les dimensions après coup (`3DMASS`, double-clic) :** sélectionnez un volume ou une esquisse — modifiez largeur, profondeur, hauteur, rayon (formes libres : échelle en %).
-- **Cotations 3D :** icône « Cotation 3D », cliquez deux points (les coins des volumes s'accrochent), puis la position de la ligne de cote. Fonctionne depuis n'importe quelle direction de vue sans repasser en 2D ; en 2D, elle apparaît en projection.
-- **Texte en 3D :** l'outil « Texte » de la barre d'outils (automatiquement texte 3D en 3D) : passez la souris sur la face d'un volume (la face est surlignée, l'accrochage fonctionne), cliquez un point, saisissez texte, hauteur de texte et angle dans la face dans la boîte de dialogue (retour à la ligne avec ` | `). Le texte **repose sur la face ou le plan de travail choisi** (comme les lignes 3D) en texte à trait simple ; son coin inférieur gauche se trouve au point cliqué. Un **double-clic** le modifie ; déplacer/tourner/supprimer fonctionnent comme pour les autres objets. En 2D, il apparaît comme texte ordinaire sur les faces supérieures et comme lignes sur les faces verticales.
-- **Distance en 3D (`MEASURE`, `DI`) :** dans la vue 3D, MEASURE donne la distance entre deux points de l'espace (accrochage aux coins/milieux/centres) et affiche la distance ainsi que dX, dY, dZ dans la barre d'état — sans créer de cotation. Mesurez d'autres paires de points ; Échap termine (les lignes de mesure disparaissent alors).
-- **Propriétés (double-clic) :** ligne avec un champ **Longueur** (le modifier déplace l'extrémité, le point 1 reste) ; rectangle avec **Largeur/Hauteur** et redimensionnement depuis le coin 1 ou des deux côtés autour du centre.
-- **Saisie pendant le dessin en 3D :** la **ligne de commande** en bas fonctionne comme en 2D : premier point en `x,y` sur le plan de travail, puis cercle = rayon, rectangle = `largeur,hauteur` (ou `largeur x hauteur`), ligne = longueur ou `longueur<angle`, polyligne = `x,y` ou `@dx,dy` (Entrée sur une ligne vide ferme). Sinon, le champ « Valeur » dans la zone 3D. **OSNAP (F3)** et **ORTHO (F8)** s'appliquent aussi en 3D : sans OSNAP, seule la grille s'accroche ; ORTHO limite lignes/polylignes à la direction X ou Y de la face et cotations/distances à un axe de l'espace.
-- **Fonctions 2D en 3D :** Arc, Ellipse, Spline, Ajuster, Rupture, les outils électriques ainsi que Longueur, Congé/Chanfrein, Décalage et Aligner sont **grisés et bloqués** dans la vue 3D (message « 2D seulement ») — vous restez en 3D et pouvez les utiliser après être revenu en 2D.
-- **3D dans une fenêtre de vue (présentation) :** cliquez une fenêtre de vue et appuyez sur l'icône 3D dans la présentation — la fenêtre de vue montre le modèle en maquette filaire isométrique (la présentation reste, la fenêtre 3D ne la remplace plus). Activez la fenêtre de vue par un double-clic (un double-clic dans une autre fenêtre de vue bascule directement dessus, un double-clic à l'extérieur quitte la vue de la fenêtre — chaque fenêtre de vue peut donc montrer sa propre vue), puis **glissez avec le bouton du milieu = rotation**, bouton droit = panoramique, molette = zoom. Clic droit > « Vue 3D dans cette fenêtre de vue » propose des vues standard (isométrique, dessus, avant ...) ou reprend la caméra de la vue 3D. La fenêtre de vue est imprimée à l'échelle et exportée en PDF. Appuyer de nouveau sur l'icône 3D ou sur « Retour à la vue 2D » restaure l'état normal.
-- **Étage par fenêtre de vue (présentation) :** dans la présentation, chaque fenêtre de vue possède son propre champ **Étage** (barre de la fenêtre de vue, propriétés de la fenêtre de vue par double-clic, ou Affichage > Étage avec une fenêtre de vue active / sélectionnée). « Tous » affiche tous les étages, un nombre n'affiche que cet étage (comme Affichage > Étage dans le modèle : pas de toit, le plafond au-dessus de l'étage masqué, un escalier vu d'en bas en tirets). Cela s'applique aux fenêtres de vue 2D et 3D, à l'écran, à l'impression, au PDF, au DXF et au DWG, indépendamment de la vue par étage du modèle. Un même dessin peut donc porter plusieurs présentations (ou fenêtres de vue) avec un étage différent chacune.
-- **Bloc 3D :** sélectionnez plusieurs volumes 3D › icône « Créer un bloc 3D » (`3DBLOCK`) ; le bloc est sélectionné et déplacé comme une seule unité. Il ne sert qu'à la vue d'ensemble et n'a aucune fonction électrique. « Dissoudre le bloc 3D » le sépare de nouveau.
-- **Fusionner des volumes 3D (menu 3D, commande `3DVERSCHMELZEN` / `3DUNION`, clic droit > « Fusionner les volumes ») :** sélectionnez au moins deux volumes 3D (aussi des blocs 3D entiers comme des armoires). Ils sont réunis en **un** seul volume (union booléenne) : les recouvrements et arêtes intérieurs disparaissent, seule la peau extérieure commune demeure ; les trous et découpes des pièces sont conservés. Le nouveau volume peut être déplacé, tourné, mis à l'échelle, copié et supprimé comme tout autre, il est enregistré avec le projet et fonctionne avec « Masquer les arêtes cachées » et dans le PDF. **Limites :** les pièces ne peuvent plus être modifiées individuellement (tirer la hauteur, perçages et arrondis ne sont pas possibles sur le volume fusionné, dimensions seulement par facteur ; Ctrl+Z restaure les volumes individuels). Les volumes ronds sont fusionnés comme des polygones (les transitions lisses ne sont pas dessinées comme arêtes, les lignes des volumes d'origine sont conservées). Les volumes qui ne se touchent pas sont tout de même réunis en un objet (avec des parties séparées). Une armoire devient une simple enveloppe extérieure — la plaque de montage intérieure disparaît.
-- **Rail DIN (3D) :** icône *Rail DIN* dans la barre *Armoire électrique* (aussi menu 3D, commande `DINRAIL`). Deux clics suffisent : cliquez le chemin de câbles supérieur et l'inférieur (parallèles sur la même plaque de montage). Le rail DIN (35 x 7,5 mm) est créé centré dans l'espace entre les chemins, aussi long que les chemins (plage de recouvrement), sur la plaque. Le milieu inférieur (centre de la ligne d'appui) peut être accroché, de sorte que les appareils 3D se placent facilement sur le rail.
-- **Masquer les arêtes cachées :** le bouton *Masquer les arêtes cachées* de la barre 3D (cube avec arêtes arrière en pointillés) montre les volumes comme un modèle solide : les arêtes couvertes par un volume devant disparaissent (il n'y a volontairement pas d'arêtes arrière en pointillés), et une armoire n'a plus qu'une seule lecture possible. Une **armoire sans porte est ouverte à l'avant**, même sans plaque de montage : l'intérieur (et la plaque de montage, s'il y en a une) reste visible, aussi quand l'armoire est tournée. Avec le **rendu GPU** (par défaut, voir ci-dessous), le test des arêtes cachées est fait en direct par la carte graphique et reste actif pendant la rotation, le panoramique et le zoom ; avec le rendu classique, KatieCAD affiche la maquette filaire complète pour la vitesse et recalcule ensuite. Les volumes sélectionnés ne sont surlignés que le long de leurs arêtes visibles.
-- **Rendu GPU de la vue 3D (depuis 1.2.4) :** les arêtes et faces des volumes sont envoyées une seule fois à la carte graphique (OpenGL via Kivy) ; rotation, panoramique et zoom ne modifient que la caméra, une image ne coûte donc que quelques millisecondes. « Masquer les arêtes cachées » utilise le tampon de profondeur **pendant la rotation, le panoramique et le zoom** (les faces écrivent la profondeur, les arêtes sont tracées avec test de profondeur). **Dès que la vue est au repos**, KatieCAD calcule exactement les arêtes cachées (chaque arête le long de sa ligne médiane) ; l'image au repos est donc identique pixel pour pixel au rendu classique. Pendant le mouvement, de légères différences peuvent apparaître sur certaines arêtes ; elles disparaissent avec l'image au repos. Sélection, survol, points d'accrochage, cotes, aperçu, cube de vue et manipulateur restent des éléments de canevas au-dessus. **Repli :** en cas d'erreur (pilote sans les fonctions OpenGL nécessaires), KatieCAD passe automatiquement au rendu classique et écrit une ligne dans la console. La variable d'environnement `KATIECAD_GPU3D=0` désactive le rendu GPU. Les arêtes sont légèrement lissées (anticrénelage).
-- **Arêtes cachées dans la présentation et dans le PDF :** dans la présentation, le même réglage existe par fenêtre de vue : clic droit sur la fenêtre de vue > *Vue 3D dans cette fenêtre de vue* > *Masquer les arêtes cachées* (coché = activé). Il est enregistré avec le projet, reste lorsque la vue standard change et s'applique aussi à la sortie PDF. « Reprendre la caméra de la vue 3D » reprend aussi l'état du bouton 3D. Une armoire peut ainsi être mise en place une fois en 3D, masquée et imprimée proprement.
-- **Masquer les portes d'armoire par fenêtre de vue (depuis 1.1.3) :** clic droit sur la fenêtre de vue > *Vue 3D dans cette fenêtre de vue* > *Masquer les portes d'armoire* (coché = activé). Porte, poignée et serrure de toutes les armoires disparaissent dans cette fenêtre de vue seulement ; le modèle lui-même reste inchangé. Une armoire avec plaque de montage peut ainsi apparaître dans la même présentation une fois avec et une fois sans porte, sans la dessiner deux fois (fenêtre de vue 1 : avant avec porte, fenêtre de vue 2 : ouverte avec plaque de montage, fenêtre de vue 3 : côté). Une armoire sans porte est ouverte à l'avant (voir arêtes cachées). Le réglage est enregistré, s'applique à l'accrochage aux objets, à la cotation et à la sortie PDF, et reste lorsque la vue standard change.
-- **Cube de vue et bouton « Caché » dans la présentation :** une fenêtre de vue 3D **sélectionnée ou active** (activer « Vue 3D » la sélectionne automatiquement) montre le cube de vue avec les flèches de rotation en haut à droite : un clic sur une face du cube règle la vue standard (Dessus, Avant, Gauche ...), les flèches tournent par pas de 90°/45°, glisser le cube fait tourner librement. En dessous, le bouton **Caché** (coché = activé) bascule les arêtes cachées de cette fenêtre de vue — le même réglage que dans le menu du clic droit. Le cube n'apparaît qu'à l'écran, jamais à l'impression ni dans le PDF, et seulement dans les fenêtres de vue assez grandes. Chaque modification peut être annulée par Ctrl+Z.
-- **Déplacer et copier de point en point en 3D :** sélectionnez le ou les objets, puis utilisez Édition > Déplacer (point de base), clic droit > *Déplacer avec point de base* ou la commande `V`/`M`, copie avec `CO` — dans la fenêtre 3D, elles agissent maintenant dans l'espace). Cliquez d'abord le **point de base**, par ex. un coin de l'armoire, puis le **point cible**, par ex. le coin d'un autre objet. Avec l'accrochage aux objets activé (F3), les deux points s'accrochent aux **coins, milieux d'arêtes et centres** (marqueur jaune avec étiquette) ; ORTHO (F8) limite le déplacement à un axe. Pendant le pointage, un aperçu en pointillés montre la sélection déplacée avec la distance. Échap annule, Ctrl+Z annule. Les deux fonctions sont aussi dans le **menu du clic droit** (*Déplacer avec point de base*, *Copier avec point de base*). Faire glisser les axes du manipulateur continue de s'accrocher axe par axe. **Limites :** les points d'accrochage sont les coins, milieux et centres ; les intersections d'arêtes existent rarement dans l'espace (deux lignes ne se rencontrent presque jamais exactement) et ne sont pas accrochées.
-- **Accrochage aux objets dans la présentation sur le contenu des fenêtres de vue :** dans la présentation, l'outil ligne, cotation, texte et tous les autres outils s'accrochent désormais aussi aux points **à l'intérieur des fenêtres de vue**, sans devoir activer la fenêtre de vue. Dans les **fenêtres de vue 2D**, tous les types d'accrochage du modèle s'appliquent (extrémité, milieu, centre, quadrant, intersection ...) ; dans les **fenêtres de vue 3D**, les **coins, milieux d'arêtes et centres** des volumes dans la vue affichée (avec arêtes cachées activées, seulement les points sur les arêtes visibles). Les objets de la présentation elle-même sont prioritaires. Les types d'accrochage peuvent être désactivés individuellement comme d'habitude (F3 les désactive tous). Une **cotation dans la présentation** dont les points se trouvent dans une fenêtre de vue affiche désormais la **valeur du modèle** (distance papier divisée par l'échelle de la fenêtre de vue) et non plus des millimètres papier ; une armoire construite en 3D peut donc être cotée à l'échelle dans la présentation. Si les points sont en dehors d'une fenêtre de vue, la mesure papier reste ; le « texte de remplacement » modifie la valeur à tout moment. Les cotations angulaires ne sont pas concernées.
-- **Masquer les champs des bornes :** dans la boîte de dialogue des bornes (placement et double-clic), chaque champ (IND, MAN, TYP, PER, NUM) a la case à cocher *afficher*, comme pour les appareils. Les champs masqués n'apparaissent pas dans le dessin mais restent disponibles pour le plan de borniers, la liste des appareils et la nomenclature ; les lignes visibles remontent. Il en va de même pour le masque d'appareil. Le choix est conservé tant que vous placez plusieurs bornes à la suite.
-- **Taille de la fenêtre :** la fenêtre principale a une taille minimale (1010 × 600 pixels, la taille de l'écran sur les écrans plus petits) pour que les barres d'outils, la barre d'état et la ligne de commande restent toujours utilisables.
-- **Mesures réelles dans une fenêtre de vue :** une cotation dans la présentation mesure la **projection** des points sur le papier. Elle n'affiche la longueur réelle que si la vue est alignée exactement sur un axe (Avant, Arrière, Gauche, Droite, Dessus, Dessous) et non en perspective. Quelques degrés d'inclinaison faussent déjà la mesure (par ex. socle de 150 mm → 149,70 mm, et des points à des profondeurs différentes, comme l'arête avant et l'arête arrière, se décalent l'un par rapport à l'autre). C'est pourquoi, en tournant une fenêtre de vue (bouton du milieu ou cube de vue), la vue **s'aligne exactement sur une direction standard à moins de 4 degrés**. Pour une vue déjà inclinée : clic droit > *Vue 3D dans cette fenêtre de vue* > *Avant* (etc.).
-- **Clic droit dans la présentation au-dessus d'une fenêtre de vue :** si un objet se trouve sous le pointeur (cotation, texte, ligne ...), son menu s'ouvre avec *Déplacer (point de base)*, *Copier (point de base, multiple)* et *Copier avec point de base* ; le menu de la fenêtre de vue n'apparaît que sur la fenêtre de vue libre. Le menu de la fenêtre de vue a désormais les trois mêmes entrées pour le cadre de la fenêtre de vue.
-- **Texte de cotation et autres propriétés de la cotation :** un double-clic sur une cotation (ou clic droit > Propriétés, Ctrl+1) ouvre les propriétés de la cotation — y compris le champ *Texte affiché* avec la valeur mesurée à côté. Il peut contenir n'importe quel texte, par ex. **150**, même si la mesure est autre ; `<>` représente la valeur mesurée (« <> mm », « env. <> ») ; *Rétablir la valeur mesurée* (ou un champ vide) affiche de nouveau la valeur mesurée. La commande `MASSTEXT` ouvre les mêmes propriétés. Le texte est enregistré avec le dessin, apparaît dans le PDF et Ctrl+Z l'annule. **Hauteur de texte, police, taille de flèche et extrémité** (*Flèche* ou *Trait oblique* — le trait oblique de la cotation architecturale ; pour les nouvelles cotations aussi dans la barre d'outils) s'y règlent également ; dans la fenêtre des propriétés (Ctrl+1), cela fonctionne aussi pour plusieurs cotations à la fois (l'angle du texte reste verrouillé pour les cotations, il suit la direction de mesure). Les **décimales** (0 à 6, par ex. 800 ou 800.0000) se règlent là aussi ou par clic droit > *Décimales* ; les nouvelles cotations utilisent la valeur de la barre d'outils.
-- Tout le reste reste une simple maquette filaire (ni faces, ni rendu).
-
-**Placer les barres d'outils (Affichage > Barres d'outils, ou faire glisser la poignée ⋮⋮) :** il y a une barre chacune pour les **Outils**, l'**Électricité** et la **3D**. Le bouton ☰ qui affiche ou masque le panneau latéral a une place fixe en **bas à gauche** de la barre d'état (aussi F4) et reste visible tant que le panneau latéral est masqué. Chacune peut être ancrée séparément en haut, en bas ou à droite — faites glisser la poignée au début de la barre vers le bord de fenêtre souhaité et relâchez, elle s'y accroche. En haut ou en bas, les barres se placent côte à côte et passent sur une nouvelle ligne dans une fenêtre étroite ; à droite, les symboles se répartissent en plusieurs colonnes. L'**ordre** se modifie via Affichage > Barres d'outils > « Avancer / Reculer » ou en déposant la poignée sur une autre barre (par ex. Électricité avant Outils). Le choix est enregistré par barre.
-
-**Ajuster (Édition > Ajuster, commande `TR`) :** les objets sélectionnés au préalable sont les arêtes de coupe ; sans sélection, tous les objets visibles le sont. Cliquez ensuite la partie à supprimer ; pour les polylignes et rectangles, tout est supprimé jusqu'à la coupe la plus proche de chaque côté, aussi au-delà des angles. Entrée, clic droit ou Échap termine l'outil. **Rupture (`BR`) :** cliquez l'objet (ce point est le 1er point de rupture), puis le 2e point de rupture ; la partie entre les deux est supprimée.
-
-**Sélection rapide (Édition > Sélection rapide, commande `QS`) :** sélectionne tous les objets d'un type d'objet, calque, couleur ou type de ligne. Plusieurs critères s'appliquent ensemble (ET). En option, sélectionner tout sauf les correspondances ou ajouter à la sélection courante.
-
-**Cotation chaînée (Insertion > Cotation > Cotation chaînée, commande `KETTE`) :** deux points de mesure et la position de la ligne de cote comme pour la cotation normale ; ensuite un clic par point supplémentaire suffit, et chaque nouvelle cotation part du dernier point sur la même ligne de cote. Échap ou clic droit termine.
-
-**Mesurer (Édition > Mesurer, commandes `MEASURE` / `DI`) :** cliquez deux points (l'accrochage aux objets fonctionne). KatieCAD affiche distance, dX, dY et angle dans la barre d'état et dessine le segment mesuré. D'autres clics démarrent une nouvelle mesure, Échap ou clic droit termine. Les valeurs utilisent l'unité courante.
-
-**Congé et chanfrein (Édition > Congé / Chanfrein, commandes `FILLET` ou `F`, `CHAMFER`) :** saisissez le rayon ou les distances de chanfrein, puis cliquez deux lignes l'une après l'autre. Les lignes sont ajustées (ou prolongées) au coin et reliées par un arc ou une ligne de chanfrein ; le côté le plus long de chaque ligne est conservé. Rayon 0 / distance 0 ferme simplement le coin. Vous pouvez aussi cliquer un **rectangle ou une polyligne** : un clic sur un coin arrondit seulement ce coin, un clic sur une arête arrondit tous les coins ; l'objet est décomposé en lignes et vrais arcs. Des lignes parallèles ou un rayon trop grand donnent « impossible ». La boîte de dialogue mémorise les dernières valeurs ; Échap termine.
-
-**Ellipse et spline (Insertion > Ellipse / Spline, commandes `ELLIPSE`, `SPLINE`) :** *Ellipse :* centre, fin du premier axe, puis la longueur du second demi-axe (clic ou coordonnées dans la ligne de commande). Les poignées modifient le centre et les deux demi-axes ; rotation, échelle et symétrie fonctionnent aussi. *Spline :* placez les points de passage l'un après l'autre, la courbe passe de façon lisse par tous ; Entrée ou clic droit termine, un clic sur le point de départ ferme la courbe. Chaque point de passage a une poignée. L'export DXF écrit les deux comme polylignes (les ellipses et splines DXF importées restent des polylignes). À l'intérieur de blocs ou après décomposition, elles deviennent de simples polylignes.
-
-**Locaux (Insertion > Local, bouton « Local », commande `ROOM` ; depuis 1.1.3) :** cliquez les **coins du local** l'un après l'autre (nombre quelconque, aussi en L ou en U, avec accrochage aux objets sur les coins de mur intérieurs si vous voulez) ; un clic sur le premier point (ou Entrée / clic droit) ferme le local. Saisissez ensuite le numéro et le nom du local. En dessous apparaît la **surface en m²**, calculée automatiquement (unité du dessin : mm). Le cadre est **invisible** — seul le texte est affiché. Un clic sur le texte sélectionne le local et montre le cadre avec des **poignées de coin** : servez-vous-en pour modifier la taille du local (la surface est recalculée) ; la poignée du centre ne déplace que le texte. Un double-clic sur le texte (ou clic droit > *Modifier le local*) modifie numéro, nom, **police** (aussi gras) et hauteur de texte. Les locaux sont sur le calque « Räume » (peut être masqué) ; le PDF et le DXF ne contiennent que le texte.
-
-**Murs, portes et fenêtres (Insertion > Mur / Porte dans le mur / Fenêtre dans le mur, commandes `WALL`, `DOOR`, `WINDOW` ; depuis 1.1.3) :** pour les plans de bâtiment, en 2D seulement. *Mur :* l'outil demande d'abord l'**épaisseur du mur** (mm) et la **position de la ligne dessinée** (axe du mur, face gauche ou droite). Cliquez ensuite les sommets l'un après l'autre (ou saisissez coordonnées ou longueur et angle dans la ligne de saisie) ; Entrée ou clic droit termine, un clic sur le point de départ (ou `S`) ferme un local. Le mur apparaît avec ses deux faces et des angles en onglet sur son **propre calque « Wände »**, créé automatiquement. Il peut être déplacé, tourné, mis à l'échelle, symétrisé et copié comme tout objet, possède l'accrochage aux objets sur tous les bords et angles (pour la cotation) et se sélectionne en cliquant sur le corps du mur ; un **double-clic** modifie l'épaisseur, la position de la ligne et les **hachures** (aucune, diagonale 45°, croisée ou **remplissage plein** ; espacement réglable, 180 mm par défaut) — les hachures ne remplissent que le corps du mur, laissent libres les ouvertures de portes et fenêtres et n'exigent aucune commande de hachurage ; clic droit > *Hachurer le mur (oui/non)* ou la commande `WALLHATCH` le font en un clic. **Assembler des murs :** le bouton *Assembler des murs* de la barre d'outils (ou *Insertion > Assembler des murs*), puis cliquez les deux murs l'un après l'autre — ils sont fusionnés aussitôt. Autrement, sélectionnez deux murs et utilisez clic droit > *Assembler des murs* ou la commande `WALLJOIN`. Les deux murs sont fusionnés par leurs extrémités les plus proches en **un seul** mur avec un angle en onglet propre : les axes sont prolongés ou raccourcis jusqu'à leur intersection commune, y compris pour deux extrémités opposées alignées (un petit jeu est comblé). Les portes et fenêtres gardent leur aspect. Impossible : murs fermés (locaux), murs parallèles très éloignés et extrémités trop éloignées du point d'angle (un message apparaît) ; **Fermer le mur :** cliquez une seconde fois sur le même mur (ou sélectionnez un mur > clic droit > *Fermer le mur*) : début et fin sont réunis en un angle en onglet propre et le mur est fermé. **Jonction en T :** si l'extrémité d'un mur se trouve devant ou au milieu de l'autre, elle est prolongée ou raccourcie jusqu'à son axe (les deux murs subsistent). **Les murs qui se touchent ou se chevauchent forment automatiquement un contour commun :** les faces de mur et les hachures à l'intérieur d'un autre mur ne sont pas dessinées. Avec **Ortho (F8)**, les points du mur peuvent aussi être tirés par leurs poignées à l'horizontale/verticale par rapport au point voisin. (Le bouton « Modifier la longueur » à côté est un outil distinct, plus ancien, qui n'a rien à voir avec les murs.) *Modèles de porte :* choisir « Porte » ou « Fenêtre » affiche d'abord la **fenêtre de propriétés** (les valeurs valent pour tous les clics suivants) ; pour les portes, choisissez le **modèle** : *Un vantail*, *Porte double* (deux vantaux égaux), *Porte double à grand vantail* (part en % réglable ; la case « Grand vantail de l'autre côté » inverse le côté), *Rideau métallique* (ligne en tirets dans l'ouverture, sans vantail) ou *Porte coulissante* (flèche dans le sens du coulissement, sans arc ; la case la fait coulisser de l'autre côté). **Chaque porte** montre en plan des lignes en tirets à travers l'ouverture sur les deux faces du mur (le cadre de porte) ; dans la vue 3D, les vantaux sont représentés **ouverts** (90 degrés, vers le côté d'ouverture), la porte coulissante se trouve à côté de l'ouverture, devant le mur. Les dimensions usuelles sont proposées au changement de modèle. *Portes et fenêtres* sont des **objets à part entière, tout à fait normaux :** choisissez l'outil et cliquez sur le mur — l'objet s'y place et suit la direction et l'épaisseur du mur ; une porte découpe automatiquement l'ouverture dans le mur. Ensuite, on peut les **sélectionner, déplacer (poignée centrale ou Déplacer avec point de base), copier, symétriser, tourner et supprimer comme tout objet** ; les deux poignées d'extrémité modifient la largeur. Un **double-clic sur une porte/fenêtre** ouvre ses propres propriétés : largeur, hauteur (fenêtres aussi allège) et, pour les portes, les cases *Charnière de l'autre côté* et *La porte s'ouvre de l'autre côté du mur*. Les deux mêmes commutateurs sont dans le menu du clic droit. Un mur peut avoir un nombre quelconque de portes et de fenêtres. Le DXF et le PDF produisent tout en lignes ; enregistrés comme bloc, mur, portes et fenêtres deviennent de simples lignes. **Hauteur de mur et 3D (depuis 1.2.1) :** chaque mur a une **hauteur de mur** (2500 mm par défaut ; dans la boîte de dialogue avant le dessin et par double-clic). Dans la vue 3D, les murs apparaissent comme des volumes de cette hauteur ; les portes découpent une ouverture jusqu'à la hauteur de porte, les fenêtres une ouverture entre la **hauteur au-dessus du sol** (anciennement « allège ») et allège + hauteur de fenêtre ; le mur subsiste au-dessus et au-dessous. Le vantail de porte et la vitre de fenêtre sont représentés par de fines plaques. Les anciens fichiers reçoivent 2500 mm. Le mur est un seul volume (pas de lignes de coupe aux portes / fenêtres). **Construire directement en 3D :** les boutons de la barre « Bâtiment » (Mur, Porte, Fenêtre, Ouverture, Assembler des murs, Local) fonctionnent aussi dans la vue 3D : *Mur* et *Local* — cliquez les sommets sur le sol (accrochage aux objets, ORTHO, saisie de coordonnées / longueur / `longueur<angle` ; Entrée termine, Échap annule ; le local reste une surface 2D plane) ; *Porte/Fenêtre/Ouverture* — cliquez sur le mur. Un double-clic sur un mur, une porte ou une fenêtre ouvre les mêmes propriétés qu'en 2D (y compris la hauteur au-dessus du sol) ; le menu du clic droit contient les commutateurs de charnière / côté d'ouverture. Avec la **flèche Z bleue** du manipulateur, vous déplacez une fenêtre / porte en hauteur (hauteur au-dessus du sol), X/Y le long du mur. **Sol / plafond** (Insertion > Sol / plafond, commande `CEILING`/`FLOOR`, barre « Bâtiment » ; aussi en 3D) : l'outil demande le **type**, l'**épaisseur** et la **hauteur** (sol : hauteur = arête supérieure, la dalle se trouve dessous ; plafond : hauteur = sous-face, la dalle se trouve dessus, p. ex. hauteur de mur) ; cliquez ensuite les sommets comme pour le local, un clic sur le premier point (ou Entrée) crée la dalle (calque « Decken », contour en tirets en 2D, un volume en 3D). Un double-clic modifie type, épaisseur et hauteur. **Toit** (Insertion > Toit, commande `ROOF`, barre Bâtiment ; aussi en 3D) : l'outil demande d'abord la **pente du toit** (degrés, pour tous les côtés), la case **Toit pointu** (le toit monte jusqu'au faîte / sommet) ou, à la place, une **hauteur de toit** au-dessus de l'égout (le toit est coupé horizontalement à cet endroit, plateau), la **hauteur de l'égout** au-dessus du sol de l'étage (proposée d'après le plafond de l'étage), les **arêtes de pignon** et l'**étage**. Cliquez ensuite les sommets du contour du toit (l'égout) l'un après l'autre ; un clic sur le premier point (ou Entrée) crée le toit. Un rectangle devient un toit en croupe ; tout contour (L, T, U, avec annexes) reçoit des faîtages, arêtiers et noues propres. **Arêtes de pignon :** numéros des arêtes (arête 1 = du premier au deuxième point cliqué, arête 2 = du deuxième au troisième, etc.), p. ex. « 2, 4 » pour les deux petits côtés d'un rectangle donne un **toit à deux pans** ; une arête de pignon est verticale et dessinée en double dans le plan. Un double-clic modifie toutes les valeurs. Le plan montre contour, faîtages, arêtiers et noues ; en 3D, le toit est une surface avec toutes les arêtes (accrochage aux objets sur les points d'égout et de faîtage). La vue par étage (Affichage > Étage...) masque le toit pour permettre de regarder à l'intérieur. **Combles (depuis 1.2.4) :** dans la boîte de dialogue du toit, vous réglez **la hauteur à laquelle le toit commence** (mur de genou, en mm au-dessus du sol de l'étage choisi ; cette valeur exacte est utilisée, rien n'est proposé d'après les plafonds). Dans la vue 3D, le toit coupe en haut **tous les murs situés sous lui** là où la pente est plus basse que le mur, quel que soit l'étage auquel le mur appartient (case **Coupé par le toit** dans la boîte de dialogue du mur, activée par défaut ; les murs pignons montent donc jusqu'au faîte). Dessinez simplement les murs des combles plus hauts que la pente, p. ex. 3500 mm. Les murs qui dépassent du toit restent intacts. Dans la vue par étage, le toit de l'étage choisi reste visible ; la case **Masquer la surface du toit** (barre d'étages ou Affichage > Étage...) masque la surface du toit, les murs restent coupés tels quels. Avec le toit affiché, la vue à arêtes cachées ne montre que la surface du toit ; les arêtes supérieures des murs coupés qui se trouvent dans la surface du toit ne sont pas dessinées. Dans le plan, le toit montre des **lignes d'aide** en tirets là où la pente se trouve à 1 m (tirets longs) et 2 m (tirets courts) au-dessus du sol de l'étage (désactivables dans la boîte de dialogue du toit ; visibles seulement quand l'égout est à moins de 2 m). Les murs plus bas que la pente (p. ex. le mur de genou lui-même) restent inchangés. Pas encore inclus : débord de toit, épaisseur de toit, lucarnes, fenêtres de toit. **Escaliers** (Insertion > Escalier, commande `STAIR`, barre Bâtiment ; aussi en 3D) : l'outil demande le **type** (droit, deux volées avec palier quart tournant L, deux volées avec palier demi-tournant U, hélicoïdal), la **largeur d'escalier**, la **hauteur d'étage**, le **nombre de contremarches** (0 = automatique, environ 175 mm ; la dernière marche est le sol de l'étage suivant), le **giron**, le **mode de construction** (plein : blocs jusqu'au sol ; libre : marches minces avec épaisseur de marche), **tourner à gauche/droite**, pour U le **jour** entre les volées, pour les escaliers hélicoïdaux le **rayon intérieur** et l'**angle de rotation**, et l'**étage**. Avec des étages, la hauteur d'étage est proposée jusqu'au sol de l'étage suivant. Cliquez ensuite le **point de départ** (milieu de la première marche, pour les escaliers hélicoïdaux le centre du noyau) et la **direction de marche** (ORTHO pour des pas de 90 degrés). Le plan montre les marches avec ligne de foulée et flèche, la 3D un volume. La barre d'état affiche contremarche, giron et pas (2 × contremarche + giron, idéal 600-640 mm). Un double-clic modifie toutes les valeurs, la poignée de la flèche fait tourner l'escalier. **Garde-corps** (aucun, gauche, droite ou des deux côtés dans le sens de la marche, hauteur réglable ; main courante et poteaux, également autour des paliers et des hélices), **limons** (poutres latérales), **ligne de coupe** (dans le plan : ligne en zigzag à 1 m de hauteur de coupe, les marches au-dessus sont en tirets) et **trémie dans le plafond** (le plafond du même étage reçoit automatiquement une ouverture là où l'escalier dépasse 2 m de hauteur libre ; elle n'est découpée que si l'ouverture se trouve entièrement dans le plafond — sinon dessinez le plafond plus grand ; désactivable avec *Trémie dans le plafond au-dessus*). Dans la vue par étage (Affichage > Étage...), l'étage supérieur montre la **trémie comme contour dans le sol** et l'escalier venant d'en bas **en tirets** (seulement si la trémie est activée). Pas encore inclus : marches balancées (marches gauches dans une volée). **Affichage > Étage... :** une fenêtre s'ouvre ; « Tous » affiche tous les étages, choisissez « Étage n » (la fenêtre ne liste que les étages dans lesquels vous avez dessiné des éléments de bâtiment ; les étages 0 à 15 sont possibles) pour ne voir que les murs, portes, fenêtres et escaliers de cet étage plus son sol (la dalle de plafond de l'étage inférieur ou une dalle de sol de cet étage) ; le plafond au-dessus de l'étage est masqué pour permettre de regarder à l'intérieur — tout le reste est masqué (2D et 3D, aussi pour la sélection, l'accrochage et la sélection par cadre) et les nouveaux éléments sont créés dans cet étage. « Tous » réaffiche tout. Le choix n'est qu'une vue et n'est pas enregistré. **Barre d'étages (depuis 1.2.4) :** la fenêtre **Affichage > Étage...** possède un bouton **Ancrer** ; il transforme le choix en barre à gauche ou à droite de la zone de dessin (le ✕ de la barre la ferme) : un clic sur « Tous » ou « Étage n » suffit, la barre reste ouverte et affiche d'elle-même les nouveaux étages. Dans une présentation, le choix s'applique à la fenêtre de vue active ou sélectionnée. Comme pour l'explorateur de blocs, faites glisser l'en-tête ou utilisez ⇄ pour la placer de l'autre côté, et le bord contre le dessin pour changer la largeur ; côté et largeur sont mémorisés. Les deux barres peuvent se trouver du même côté. **Étages :** mur, porte, fenêtre, ouverture et sol/plafond ont un champ **Étage** dans leur boîte de dialogue (saisissez un nombre, 0 = rez-de-chaussée). L'étage 1 commence sur le **plafond au-dessus de l'étage 0**, l'étage 2 sur le plafond au-dessus de l'étage 1, etc. — si ce plafond n'existe pas encore, le programme indique que l'étage n'existe pas. Le plafond se choisit aussi par étage (« plafond au-dessus de l'étage n ») ; sa hauteur se compte depuis le sol de cet étage (2500 par défaut = hauteur de mur). Le dernier étage saisi s'applique à tous les éléments de bâtiment suivants (2D et 3D) ; portes/fenêtres appartiennent automatiquement à l'étage du mur sur lequel elles sont posées. Dans le plan (2D), tous les étages sont superposés ; masquez des calques pour plus de clarté. **Ligne de commande :** la ligne de saisie est toujours prête à recevoir du texte tant qu'aucune fenêtre supplémentaire n'est ouverte et que vous ne travaillez pas dans un autre champ de saisie.
-
-**Chemins de câbles (Insertion > Chemin de câbles / Assembler des chemins de câbles, commandes `DUCT`, `DUCTJOIN` ; depuis 1.1.6) :** les outils sont dans la nouvelle barre **« Bâtiment : »** (avec Mur, Porte, Fenêtre, Assembler des murs et Local ; la barre peut être déplacée comme les autres, Affichage > Barres d'outils). Les chemins de câbles sont sur leur propre calque **« CD »** (rouge), créé automatiquement. *Chemin de câbles :* l'outil demande la **largeur** (en 3D aussi la **hauteur**) et la **position de la ligne dessinée** (axe du chemin, bord gauche ou droit, comme pour les murs) ; cliquez ensuite les points l'un après l'autre — chaque tronçon entre deux clics est un chemin droit séparé (Entrée ou clic droit termine ; coordonnées, longueur et angle peuvent être saisis comme pour le mur). **En 2D**, un chemin plat est dessiné dans la zone du modèle ; **dans la vue 3D**, un volume avec largeur et hauteur est créé automatiquement sur la face sous la souris (ou sur le plan de travail). **Hachures :** comme pour les murs (aucune, diagonale 45°, croisée ou remplissage plein, espacement réglable, 20 mm par défaut) — dans la boîte de dialogue avant le dessin ou après par **double-clic** (largeur et hauteur aussi là ; pour les pièces de raccordement, seulement les hachures) ; 2D seulement. **Ouverture dans le mur** (Insertion > Ouverture dans le mur, commande `OPENING`, dans la barre « Bâtiment : ») : comme une fenêtre, mais sans vitrage — cliquez le mur, le mur reçoit une ouverture avec tableaux ; largeur, hauteur et allège par double-clic. *Assembler des chemins :* cliquez les deux chemins l'un après l'autre — la pièce de raccordement correspondante est créée comme **composant à part** : **manchon** (extrémités en ligne), **coude** (angle) ou **té** (un chemin se termine sur le côté de l'autre) ; les dimensions (largeur, hauteur) découlent des chemins. En 3D, les deux chemins doivent se trouver dans le même plan. Les pièces de raccordement n'ont pas de dimensions propres ; supprimez-les et recréez-les. Les chemins peuvent être déplacés, tournés, copiés et supprimés comme tout objet ; le DXF et le PDF les produisent comme lignes. **Chemin de câbles d'armoire (depuis 1.2.5) :** le même outil existe aussi avec une icône rouge dans la barre *Armoire électrique* (commande `DUCTCABINET`). Les chemins sont les mêmes objets, seuls les angles et les dérivations sont dessinés autrement : ils **ne se chevauchent pas**. À chaque angle, le chemin le plus long continue jusqu'à l'angle extérieur et l'autre s'arrête à son bord. Si un nouveau chemin commence ou finit dans un chemin existant, il est raccourci à son bord (dérivation ; le chemin existant continue). Ensuite, les chemins se modifient comme d'habitude (double-clic, poignées, assembler). En vue 3D, l'outil dessine comme *Chemin de câbles*.
-
-**Annuler un mur ou un local (depuis 1.1.4) :** **Échap** écarte le mur ou le local en cours et garde l'outil actif ; un second Échap revient à la sélection.
-
-**Cotation angulaire (Insertion > Cotation > Cotation angulaire (3 points) / (2 lignes), commandes `ANGULAR`, `WINKELLINIEN`) :** *3 points :* sommet, point sur le premier côté, point sur le second côté, puis cliquez la position de l'arc de cote. *2 lignes :* cliquez les deux lignes (le sommet est leur intersection, le côté cliqué choisit le côté), puis placez l'arc. Le secteur angulaire est celui qui contient l'arc de cote, de sorte que les angles supérieurs à 180° peuvent aussi être cotés. Poignées pour le sommet, les deux côtés, l'arc et le texte ; hauteur de texte, flèche et décimales fonctionnent comme pour les autres cotations.
-
-**Purger les calques :** dans la fenêtre des calques (« Calques... »), **Purger** supprime tous les calques qu'aucun objet n'utilise — dans un projet, sur toutes les feuilles (aussi présentations et blocs). Le calque 0 et le calque actif restent. KatieCAD demande d'abord avec la liste. Ctrl+Z n'annule que sur la feuille ouverte ; les autres feuilles sont enregistrées immédiatement.
-
-**Importer des calques et un modèle :** les couleurs de calque appartiennent au dessin — un bloc ne transporte que le nom du calque. Pour ne pas devoir tout configurer dans chaque nouveau dessin, la fenêtre des calques a trois boutons : **Importer depuis un fichier...** copie les calques (avec couleur et épaisseur) d'un autre dessin ou projet dans le courant ; les calques existants restent, si la couleur ou l'épaisseur diffère, on vous demande une fois s'il faut écraser. **Enregistrer comme modèle** mémorise tous les calques du dessin courant pour les **nouveaux** dessins (Fichier > Nouveau, nouveau projet) ; les fichiers ouverts ou existants ne sont jamais modifiés. **Réinitialiser le modèle** rétablit les calques par défaut. Les calques manquants dont un bloc a besoin sont créés automatiquement lors de son insertion (couleur du modèle ou du bloc).
-
-**Hachures comme AutoCAD :** sans rien de sélectionné, choisissez Insertion > Hachures, réglez motif, espacement et angle, puis cliquez directement dans une zone fermée. KatieCAD trouve la plus petite région autour du point cliqué (les lignes peuvent se croiser ; cercles, rectangles et polylignes comptent aussi) et la hachure. Cliquez plusieurs zones l'une après l'autre ; Échap ou clic droit termine. Si une limite fermée est déjà sélectionnée, c'est elle qui est hachurée comme avant.
-
-**Étirer avec une présélection :** si vous avez sélectionné des objets au préalable avec une fenêtre de capture (de droite à gauche), **Étirer** (`STR`) saute directement au point de base — pas besoin d'une seconde fenêtre. Seuls les objets sélectionnés sont étirés. Avec un autre type de présélection (par ex. clic simple), la sélection est conservée et vous ne faites que tirer la fenêtre.
-
-**Étirer des murs :** les murs s'étirent comme des polylignes : tirez une fenêtre de capture autour de l'extrémité du mur (et des portes et fenêtres qui lui appartiennent) — les points d'angle à l'intérieur de la fenêtre bougent, les portes et fenêtres dont le centre est dans la fenêtre suivent. Les murs qui touchent seulement un autre mur (jonction en T) ne suivent pas automatiquement : la fenêtre doit aussi attraper le mur voisin, sinon un vide apparaît.
-
-## 5. Projets et feuilles
-
-Un **projet** est un dossier avec un fichier de projet (`*.kproj`), un fichier par feuille
-(`004_Gestellansicht Gesamt, außen.kdraw` …) et un dossier `Bloecke` pour les fichiers de blocs. **Les noms de fichiers suivent le projet :** ce sont toujours `<numéro de feuille>_<nom de la feuille>.kdraw`. Chaque fois que vous renommez, déplacez, supprimez, insérez ou dupliquez une feuille, ou générez la documentation (page de garde, sommaire, listes), les fichiers (y compris `.bak`) sont renommés automatiquement et les XREF vers ces feuilles dans le projet sont ajustées. Les feuilles générées (page de garde, sommaire, liste des appareils, plans de borniers et de câbles) sont aussi des fichiers ordinaires modifiables (elles sont reconstruites à la prochaine mise à jour de la documentation). Une feuille ouverte dans une autre fenêtre KatieCAD est ignorée. **Projet › Ajuster les noms de fichiers du projet** convertit à la main les anciens projets (`Blatt_001.kdraw` …). Les références de dessins *extérieurs* au projet ne peuvent pas être ajustées.
-
-**Formats de fichier (depuis 1.2.5) :** les dessins et feuilles sont des `*.kdraw`, les projets des `*.kproj`, les copies de sauvegarde des `*.kdraw.bak`. Les blocs et appareils sont aussi des `*.kdraw` (le même format, comme dans AutoCAD) mais portent en interne le type de fichier « block » : le navigateur de blocs n'affiche que des blocs. **Modifier des blocs :** un fichier de bloc s'ouvre comme un dessin (Fichier > Ouvrir ou double-clic sur le fichier) ; l'origine du dessin est le point d'insertion du bloc. Tout ce qui est dessiné devient le bloc ; *Enregistrer* réécrit le fichier de bloc (si le bloc a des variantes, la première est modifiée et les autres sont conservées). Un bloc vide n'est pas enregistré. **Les anciens fichiers** (`*.cadjson`, `*.katieblock`, `*.katieprj`) peuvent toujours être ouverts, modifiés et utilisés comme XREF. À l'enregistrement ils sont écrits automatiquement dans le nouveau format ; l'ancien fichier est conservé sous `<nom>.kdraw.bak` ou `<nom>.kproj.bak`. Pour un projet, tous les fichiers de feuille sont renommés au premier enregistrement et les chemins XREF entre feuilles sont adaptés ; un XREF vers un `*.cadjson` retrouve tout seul le `*.kdraw` renommé. La bibliothèque de symboles fournie (`symbols/`) reste inchangée dans l'ancien format et est toujours lue.
-
-**Vue au changement de feuille :** sous la liste des feuilles, le panneau latéral permet de choisir ce qui apparaît quand vous changez de feuille : *Dernière utilisée (comme enregistrée)*, toujours la *zone du modèle* ou toujours la *zone de présentation*. Le réglage appartient au programme et est conservé.
-
-Menu **Projet** :
-
-- **Créer un projet…** : choisissez un nom et un emplacement. La première feuille est créée.
-- **Ouvrir / enregistrer / fermer / renommer… / supprimer un projet…**
-- **Nouvelle feuille, dupliquer la feuille, propriétés de la feuille (F2 : nom et emplacement de montage), supprimer la feuille**
-- **Imprimer le projet…**
-- **Créer / mettre à jour la documentation…** et **Exporter les listes…** (voir section 9)
-
-Dans le **panneau latéral**, un clic change de feuille. La feuille courante est enregistrée
-automatiquement. Un double-clic renomme une feuille. Sélectionnez plusieurs feuilles avec **Ctrl** ou **Maj** + clic
-pour les déplacer ensemble avec les boutons fléchés ou les supprimer avec « − » (tant que plusieurs
-feuilles sont sélectionnées, la feuille courante reste ouverte). L'annulation est conservée par feuille.
-
-Sans projet, vous travaillez sur un seul dessin (menu **Fichier** : Nouveau, Ouvrir, Enregistrer …).
-
-## 6. Modèle, présentation, cadre, impression
-
-- **Modèle** (menu **Affichage**) : le dessin proprement dit, en taille réelle (mm).
-- **Présentation** : la feuille de papier (par ex. DIN A4 paysage). Elle porte le cadre, le cartouche
-  et des **fenêtres de vue**, qui sont des fenêtres sur le modèle avec leur propre échelle.
-  Créez une fenêtre de vue avec **Insertion > Placer une fenêtre de vue**.
-- **Insertion > Cadre + cartouche…** : place le bord de feuille et un cartouche d'après un
-  modèle. Vos propres cartouches sont des dessins ordinaires (`*.kdraw`) dans le dossier
-  `title_blocks/` ; leur origine est le coin inférieur droit du cadre de la feuille.
-  Des champs comme `PAGE`, `PAGES`, `SHEET`, `PROJECT`, `DATE`, `SCALE`, `FORMAT` sont
-  remplis automatiquement. **Cartouche sans projet (depuis 1.2.5) :** une feuille ouverte seule (pas via un projet) permet de **remplir tous les champs à la main** (double-clic sur le cartouche) ; seuls le format et l'échelle restent automatiques. Si vous rouvrez la feuille via le projet, les champs du projet sont de nouveau remplacés par les valeurs du projet. **Logo de l'entreprise :** les cartouches fournis ont un cadre pour le logo dans le champ *Société* ; **double-clic** sur le cadre : choix du fichier image (adapté au cadre, proportions conservées). Dans un **projet**, le logo se règle sous **Projet > Propriétés du projet… › Logo de l'entreprise** et vaut pour toutes les feuilles. **Insertion > Champ de logo** (commande `LOGOFIELD`) dessine un tel cadre indépendamment d'un cartouche (taille et position modifiables comme un rectangle). Avec **Projet > Propriétés du projet…**, vous saisissez le client,
-  dessiné par / vérifié par, le numéro de dessin et le tableau des révisions (4 lignes : indice, modification,
-  nom, date) une fois ; ils apparaissent dans les cartouches de toutes les feuilles. Le titre est composé du
-  client, du nom du projet et du nom de la feuille ; le format papier suit le format de la présentation.
-  Les noms de champs (par ex. `CUSTOMER`, `DRAWN`, `REV1_INDEX`) sont listés dans
-  `title_blocks/README.md`.
-- **Insertion > Enregistrer le dessin comme modèle de cartouche…** transforme un dessin en nouveau
-  modèle.
-- **Fichier > Imprimer** (Ctrl+P) et **Projet > Imprimer le projet…** créent un PDF
-  (plusieurs feuilles dans un fichier) ou ouvrent l'aperçu avant impression.
-
-## 7. Blocs et attributs
-
-Un **bloc** est un groupe d'objets réutilisable (par exemple un symbole). Menu **Blocs** :
-
-- **Créer un bloc (B)** : sélectionnez des objets, appuyez sur `B`, cliquez le point de base, choisissez un
-  nom et un emplacement d'enregistrement.
-- **Insérer un bloc/appareil (I)** ouvre le navigateur de blocs. Un double-clic sur un bloc le place
-  dans le dessin. Les blocs sont des fichiers ordinaires (`*.kdraw`) dans les dossiers affichés par
-  le navigateur (dont le dossier de projet `Bloecke`).
-- **Décomposer le bloc (X)** sépare de nouveau un bloc ; les attributs restent des attributs (la valeur courante
-  devient la valeur par défaut). Pendant le glissement d'une poignée d'extrémité de ligne, l'accrochage aux objets et Ortho fonctionnent.
-- **Enregistrer un bloc/appareil dans un fichier / charger un bloc depuis un fichier** (une entrée commune dans le menu Blocs ; l'entrée en double dans le
-  menu Électricité a disparu).
-- **Définir un attribut (ATTDEF)** : un champ de texte à l'intérieur du symbole dont la valeur diffère
-  par bloc inséré. Sélectionnez-le avec la géométrie du symbole et créez le
-  bloc. KatieCAD demande les valeurs lors de l'insertion. **Modifier les attributs (ATTEDIT)**
-  les modifie plus tard. Pour les appareils à très nombreuses broches (par ex. modules API à 16 voies), la liste de la fenêtre est
-  **défilante** (molette ou barre à droite) ; OK et Annuler restent toujours visibles.
-- **Textes lisibles lors de la rotation :** les textes et attributs d'un bloc ne sont jamais à l'envers. Si le bloc est tourné (par ex. de 180 degrés)
-  de sorte qu'un texte serait inversé, KatieCAD retourne le texte de 180 degrés et symétrise son point d'ancrage — il reste
-  lisible et du même côté du symbole. Les textes verticaux (90 / 270 degrés) restent possibles. Aucun réglage nécessaire ;
-  les symboles de plans de bâtiment peuvent être tournés librement sans que les textes de fonction (par ex. le « E » dans le carré)
-  deviennent illisibles.
-- **Variantes (comme EPLAN) :** un bloc / appareil peut avoir plusieurs variantes — par ex. une prise en quatre
-  orientations, avec des textes de fonction bien placés. **Créer :** créez le bloc avec la première variante. Sélectionnez
-  un autre dessin (même référence de point de base, avec des textes d'attribut comme `IND`) > *Blocs > Ajouter une variante au bloc...* >
-  cliquez le point de base > choisissez le **fichier de bloc** (`.kdraw`) auquel la variante appartient > saisissez le nom de la
-  variante (suggestion A, B, C ...). Le même nom remplace la variante. KatieCAD l'ajoute au fichier lui-même — toutes les variantes sont
-  alors réunies dans ce seul fichier. **Choisir :** lors de l'insertion et plus tard par double-clic ou *Modifier les attributs*, le champ
-  **Variante** est en haut. Les valeurs d'attribut, les réglages d'appareil et les liens sont conservés lors du changement ; les positions de texte
-  librement déplacées de l'ancienne variante sont réinitialisées. Une rotation supplémentaire reste possible (textes jamais à l'envers).
-  Les appareils déjà placés reprennent les variantes ajoutées plus tard dès que vous ouvrez leur boîte de dialogue (double-clic),
-  à condition que le bloc soit chargé dans la bibliothèque (par ex. après l'ajout de la variante ou une nouvelle insertion depuis le navigateur de blocs).
-
-### Références externes (XREF ; depuis 1.1.7)
-
-Une **référence** place un autre dessin sous le dessin courant (par ex. un plan d'étage sous un plan
-d'installation) sans le copier. Menu **Blocs > Références externes (XREF)...** ou la commande `XREF` ouvre
-la fenêtre avec toutes les références du dessin.
-
-- **Ajouter...** (ou `XATTACH`) : choisissez un fichier (`*.kdraw`, aussi `*.dxf` et `*.dwg`) et cliquez ou tapez
-  le point d'insertion, comme pour un bloc. Tournez, mettez à l'échelle et déplacez l'objet pour ajuster position et
-  échelle.
-- **On / Off** (ou double-clic sur la ligne) : active ou désactive la référence. Off = non dessinée et non
-  accrochable.
-- **Mettre à jour** relit le fichier. Si le fichier source change, la référence se met à jour d'elle-même
-  aussi.
-- **Changer le chemin...** pointe vers un autre fichier (par ex. après l'avoir déplacé). **Supprimer** supprime la
-  référence.
-- La référence est **en affichage seul et ne peut pas être modifiée**, mais l'accrochage aux objets fonctionne dessus. Elle ne peut
-  pas être décomposée. Les calques masqués du fichier source ne sont pas repris. Murs, portes, fenêtres, locaux et cotations
-  apparaissent comme dans la source.
-- Seul le chemin est enregistré (relatif au dossier du projet ou au fichier quand c'est possible, sinon absolu). Si
-  le fichier manque, la fenêtre affiche « Fichier manquant » et vous pouvez changer le chemin. Un dessin
-  ne peut pas se référencer lui-même ; les références à l'intérieur de références sont lues jusqu'à
-  cinq niveaux.
-- Les références existent dans la zone du modèle ; dans une présentation, elles apparaissent dans les fenêtres de vue.
-- **Contenu 3D et feuilles du projet :** si le fichier source contient des corps 3D (p. ex. une armoire), ils apparaissent dans la vue 3D et dans les fenêtres 3D de la présentation à l'endroit de la référence (point d'insertion, rotation autour de Z et échelle s'appliquent). Plusieurs armoires individuelles peuvent ainsi être réunies sur une feuille sans être copiées. En vue 3D, la référence se sélectionne en entier ; ses corps sont accrochables mais ne se modifient que dans la feuille source. Si vous renommez ou renumérotez des feuilles du projet, les références suivent automatiquement.
-- **Insérer une XREF dans la vue 3D :** menu **3D > Référence externe (XREF3D)...** (ou commande `XREF3D`) : choisir le fichier, puis cliquer le point d'insertion sur le sol (avec accrochage).
-- **Aperçu et cadre 2D :** pendant le placement en 3D, la référence suit la souris en aperçu pointillé (ÉCHAP annule). En 2D, l'empreinte du contenu 3D apparaît comme cadre pointillé.
-  Elles ne participent pas à l'évaluation électrique (liste des appareils, renvois) et apparaissent dans le DXF/DWG
-  et le PDF comme géométrie simple.
-
-## 8. Électricité : dessiner un schéma
-
-Tous les outils sont dans le menu **Électricité** et dans la barre d'outils.
-
-**Calques automatiques :** les objets électriques ne vont plus sur le calque 0 mais sur des calques que KatieCAD crée à la demande : **E_DEVICES** (appareils), **E_LINES** (fils, jonctions, renvois), **E_CABLE** (définitions de câbles), **E_CLAMPS** (bornes) et **E_PIN** (broches isolées tant qu'elles ne sont pas réunies en appareil ; à l'intérieur d'un appareil, elles appartiennent à E_DEVICES). Les objets existants restent inchangés ; les calques peuvent être masqués ou recolorés comme tout autre.
-
-### Éléments de construction
-
-| Élément | Rôle |
-|---|---|
-| **Broche** (PIN) | Point de connexion avec une étiquette (par ex. `1`, `2`, `A1`). Les fils s'y terminent. |
-| **Masque électrique** (MASKE) | Champ d'étiquette d'un appareil : **IND** (repère, par ex. `K1`), **TYP** (type), **PER** (désignation). **REF** se remplit seul. |
-| **Jonction** (VERBINDUNG) | Coin, dérivation en T ou croisement. Dans la boîte de dialogue, cochez les directions (Nord/Ouest/Est/Sud) qui reçoivent une liaison par fil (au moins 2) et éventuellement « Avec point » (= relié électriquement). Le point fonctionne aussi pour une dérivation en T à 3 directions ; un croisement à 4 directions sans point n'est qu'un croisement de fils. |
-| **Renvoi** (QV) | Flèche qui continue un circuit sur une autre feuille. Même texte = même circuit. |
-| **Borne** (KLEMME) | Bornier à deux connexions (haut/bas) et champs IND (bornier), TYP, PER, NUM (numéro). Dans la boîte de dialogue des bornes (placement et double-clic), *Aspect* propose **Cercle** (comme avant) ou **Rectangle avec numéro** : 5 × 8 mm, NUM au milieu, IND à gauche, connexions en haut et en bas au centre. Des bornes placées à 5 mm d'intervalle (saisie ou grille 5) s'alignent et forment un bornier ; les coins et les milieux de côté fonctionnent avec l'accrochage aux objets. Décochez *afficher* pour IND sur les bornes 2, 3 … afin que la désignation (par ex. -X1) n'apparaisse qu'une fois devant la rangée. Les deux aspects peuvent être mélangés ; le plan de borniers, les réseaux et les contrôles se comportent de la même façon. Les anciens dessins restent inchangés (cercle). |
-| **Câble** (KABEL) | Ligne horizontale avec une étiquette. Là où un fil vertical la croise, un repère de conducteur (L1, L2, L3, N, PE …) apparaît automatiquement ; la désignation peut être modifiée. |
-| **Champ de coordonnées** (FELD) | Grille colonnes/lignes de la feuille, pour pouvoir donner les renvois sous la forme « feuille/colonne/ligne ». Dans la boîte de dialogue, choisissez **DIN A4** (287 × 164 mm, 6 × 4), **DIN A3** (395 × 252,59 mm, 8 × 5) ou saisissez vos propres valeurs. |
-| **Texte de fonction** (FTEXT) | Texte multiligne ordinaire sur le calque **F-Text** (créé automatiquement). Il indique à quoi servent les appareils et bornes **situés derrière** son point d'insertion. Règle : un appareil ou une borne appartient au texte de fonction le plus proche **sur la même feuille** qui se trouve **à sa gauche (ou juste au-dessus)**. Dans le plan de borniers, un texte inchangé n'est affiché qu'au **premier** borne du bornier. Le texte apparaît tout à **droite** de la liste des appareils et du plan de borniers, dans la colonne **Fonction** (la colonne disparaît s'il n'y a aucun texte de fonction). |
-
-### Symboles prêts à l'emploi
-
-Le navigateur de blocs (**Blocs > Insérer un bloc/appareil**, touche `I`) contient une entrée
-**symbols** (la bibliothèque de symboles) avec les symboles de base (contacts, boutons-poussoirs, fusibles, disjoncteurs,
-bobines, moteurs, composants, compteurs …). Un double-clic place un symbole ; le masque et les broches
-sont déjà préparés. La liste est dans `symbols/README.md`.
-
-### Créer un appareil
-
-1. Dessinez le symbole (lignes, rectangles …) et placez les **broches**.
-2. Placez un **masque électrique** à côté. Choisissez le type : **appareil principal** (par ex. une
-   bobine) ou **appareil auxiliaire** (par ex. un contact auxiliaire).
-3. Sélectionnez symbole, broches et masque **ensemble**. Le rectangle de sélection doit aussi
-   contenir tout le texte du masque, qui se trouve à gauche au-dessus du point d'ancrage du masque.
-4. **Électricité > Créer un appareil à partir de la sélection…**, cliquez le point de base, saisissez un
-   nom et confirmez appareil principal ou auxiliaire. L'appareil est désormais un bloc et est enregistré
-   comme fichier dans le dossier des blocs.
-5. Placez-le avec **Insérer un bloc/appareil (I)** ou **Blocs > Charger un bloc/appareil depuis un fichier…**.
-   Lors de l'insertion, le programme demande IND, MAN, TYP, PER et le nom des broches.
-
-Les appareils de **même IND** vont ensemble : l'appareil principal affiche dans REF les feuilles de
-tous les appareils auxiliaires, un appareil auxiliaire affiche l'appareil principal. Vous obtenez ainsi,
-par exemple, une bobine `K1` sur la feuille 3 et ses contacts `K1` sur les feuilles 5 et 6.
-Chaque appareil ne peut contenir qu'**un seul** masque. Pour les appareils à plusieurs contacts, créez
-chaque contact comme son propre appareil auxiliaire.
-
-**Représentation unifilaire (second dessin) :** si vous dessinez le même appareil une fois
-multifilaire (schéma de circuit) et une fois unifilaire (par ex. vue d'ensemble, plan de tableau
-de distribution), cochez **Représentation unifilaire** dans la boîte de dialogue du symbole unifilaire
-(masque d'appareil, bloc, borne ou câble). Un symbole marqué ainsi n'est **compté nulle part** : ni dans la liste des appareils,
-ni dans la nomenclature, le plan de borniers, la liste des câbles ou des API, ni dans le réseau (listes
-des connexions et des bornes), ni dans les renvois/REF, ni dans le contrôle du projet (« appareil principal en double »),
-ni dans la numérotation automatique. Donnez au symbole unifilaire le même repère (IND) qu'au
-multifilaire pour qu'ils puissent être rapprochés. Remarque : un appareil dessiné **seulement** en unifilaire n'apparaît dans aucune liste —
-comptez-le avec un symbole multifilaire — ou cochez **Évaluer aussi la représentation unifilaire** dans la boîte de dialogue **Projet > Créer / mettre à jour la documentation...**. Les symboles unifilaires sont alors comptés, numérotés, contrôlés et pris en compte dans le réseau comme les symboles normaux, de sorte que les projets dessinés
-**uniquement avec des symboles unifilaires** peuvent aussi être évalués. Si vous dessinez le même appareil en multifilaire **et** en unifilaire, laissez la case décochée,
-sinon il apparaît deux fois. Le réglage est propre au projet et enregistré avec lui. Si vous changez le repère du symbole
-multifilaire, changez-le à la main dans l'unifilaire.
-
-**Nombre de pôles :** pour vos propres appareils, saisissez-le dans la même boîte de dialogue, dans le champ
-**Nombre de pôles** (par ex. `3` ou `3+N` ; le champ est actif dès que la case est cochée). Il est
-affiché exactement comme vous le tapez (`3`, `/3` ...) au-dessus du repère (IND) et peut être déplacé comme les autres textes du masque.
-Les symboles de la bibliothèque « 12 Single-pole » ont à la place l'attribut **POLE** (un trait
-sur la ligne avec le numéro) ; le champ n'apparaît alors pas deux fois.
+### Annuler et terminer
+
+- **Échap** annule l'opération en cours et revient à l'outil **Sélection**. Pour mur, local, sol/plafond, toit et chemin de câbles, le premier Échap abandonne seulement la saisie commencée. Seul le deuxième Échap revient à Sélection.
+- **Entrée** dans la ligne de saisie vide ou un **clic droit** termine un outil comme polyligne, mur ou local.
+
+## 5. Dessiner
+
+Choisissez un outil dans la barre d'outils ou dans le menu **Insertion**. Ensuite, vous cliquez sur des points du dessin ou saisissez des coordonnées dans la ligne de saisie. L'indication de la barre d'état vous dit ce que l'outil attend ensuite.
+
+### Ligne, polyligne, cercle, arc
+
+- **Ligne :** Cliquez sur le point de départ et sur le point d'arrivée. L'outil reste actif, vous pouvez donc dessiner tout de suite la ligne suivante. Échap le termine.
+- **Polyligne :** Cliquez sur plusieurs points l'un après l'autre. Entrée ou clic droit la termine. Un clic sur le point de départ la ferme.
+- **Cercle :** Cliquez sur le centre, puis cliquez sur le rayon ou saisissez-le dans la ligne de saisie.
+- **Arc :** Dans la barre d'outils, vous choisissez le type. Avec **Centre-Début-Fin** (par défaut), vous cliquez sur le centre, le point de départ (il détermine le rayon) et le point final ; le sens suit la souris. Avec **3 points**, vous cliquez sur le point de départ, un point de l'arc et le point final.
+
+### Rectangle, ellipse, spline
+
+- **Rectangle :** Cliquez sur deux coins opposés.
+- **Ellipse :** Indiquez le centre, l'extrémité du premier axe puis la longueur du second demi-axe.
+- **Spline :** Placez des points de contrôle l'un après l'autre. La courbe passe en douceur par tous les points. Entrée ou clic droit la termine, un clic sur le point de départ la ferme.
+
+### Texte
+
+Choisissez l'outil **Texte**, cliquez à l'endroit voulu et saisissez le texte dans la boîte de dialogue. Vous y réglez aussi la hauteur du texte, l'angle et la police. Un double-clic sur un texte existant rouvre la boîte de dialogue.
+
+### Coter
+
+Le menu **Insertion › Cotation** contient :
+
+- **Cotation linéaire :** Cliquez sur deux points, puis sur la position de la ligne de cote.
+- **Cotation de rayon** et **Cotation de diamètre :** Cliquez sur un cercle ou un arc, puis sur la position du texte de cote.
+- **Cotation en chaîne :** Comme la cotation linéaire. Ensuite, un clic par point supplémentaire suffit, et chaque nouvelle cote part du dernier point.
+- **Cotation angulaire (3 points) :** Sommet, point du premier côté, point du second côté, puis position de l'arc de cote.
+- **Cotation angulaire (2 lignes) :** Cliquez sur les deux lignes, puis placez l'arc de cote.
+
+Avec un double-clic sur une cotation, vous modifiez le texte affiché, la hauteur du texte, la police, la forme de la flèche et les décimales. Dans le champ *Texte affiché*, vous pouvez écrire un texte personnalisé. Le caractère `<>` y représente la valeur mesurée. *Rétablir la valeur mesurée* affiche de nouveau la valeur réelle.
+
+### Hachures
+
+Choisissez **Insertion › Hachurer la sélection**, puis motif, espacement et angle. Cliquez ensuite à l'intérieur d'une zone fermée : KatieCAD trouve la plus petite surface autour du point cliqué et la hachure. Vous pouvez cliquer successivement sur plusieurs zones. Échap ou clic droit termine. Si un contour fermé est déjà sélectionné, c'est lui qui est hachuré.
+
+### Insérer des images et des logos
+
+- **Image :** Avec **Fichier › Importer…**, vous insérez une photo ou un graphique (PNG, JPG, BMP, GIF, TIFF). L'image est enregistrée dans le dessin ; vous n'avez plus besoin du fichier d'origine. Vous modifiez la taille avec la poignée jaune du coin. Déplacer, pivoter et symétriser fonctionnent comme pour les autres objets.
+- **Champ de logo :** Avec **Insertion › Champ de logo**, vous dessinez un cadre avec deux points de coin. Un double-clic sur le cadre ouvre une boîte de dialogue de fichiers ; l'image choisie est ajustée, les proportions sont conservées. Vous modifiez taille et position comme pour un rectangle. À l'écran, le cadre est très fin, et il n'est pas imprimé.
+
+## 6. Sélectionner et modifier
+
+### Sélectionner des objets
+
+Avec l'outil **Sélection**, vous marquez des objets :
+
+- **Un clic** sur un objet le sélectionne. D'autres clics ajoutent des objets à la sélection.
+- **Tracer une fenêtre :** Si vous tracez de gauche à droite, seuls les objets entièrement à l'intérieur de la fenêtre sont sélectionnés. Si vous tracez de droite à gauche, tous les objets touchés par la fenêtre sont sélectionnés.
+- **Ctrl+A** sélectionne tout. **Échap** annule la sélection.
+- **Édition › Sélection rapide** (commande `QSELECT`) sélectionne tous les objets d'un type, d'un calque, d'une couleur ou d'un type de ligne donnés. Plusieurs conditions valent ensemble.
+
+Les objets sélectionnés affichent des poignées jaunes. Si vous faites glisser une poignée, vous modifiez directement l'objet. Pour les lignes, l'accrochage aux objets et l'ortho fonctionnent alors. Un double-clic sur un objet ouvre sa boîte de dialogue de modification.
+
+### Déplacer, copier, pivoter
+
+Sélectionnez d'abord les objets. Vous trouvez ensuite tout dans le menu **Édition** et dans le menu du clic droit :
+
+- **Déplacer (point de base) :** Cliquez sur un point de base de l'objet puis sur le point cible. Vous pouvez aussi saisir une distance.
+- **Copier :** Comme déplacer, mais l'original reste. **Copier avec point de base** et **Copier précisément** placent plusieurs copies de suite ; Échap termine.
+- **Dupliquer** (Ctrl+D) : Crée une copie avec un petit décalage.
+- **Rotation… :** Cliquez sur un point de base, puis indiquez l'angle.
+- **Échelle** (commande `SCALE` ou `SC`) : Cliquez sur un point de base, saisissez le facteur (par exemple `2` ou `0,5`). Les blocs sont mis à l'échelle avec leur taille. Les éléments électriques de taille fixe (jonctions, renvois, masques, bornes) conservent leur taille et ne font que se déplacer vers la nouvelle position.
+- **Symétrie** (commande `MIRROR` ou `MI`) : Cliquez sur deux points de l'axe de symétrie, puis décidez si les originaux sont supprimés. Les textes restent lisibles.
+- **Réseau… :** Crée de nombreuses copies selon un motif régulier.
+- **Couper, copier, coller :** Ctrl+X, Ctrl+C, Ctrl+V. Le presse-papiers fonctionne aussi entre les feuilles.
+
+Le **manipulateur** (Édition › Manipulateur activé/désactivé, commande `MANIP`) affiche un repère d'axes sur la sélection. Cliquez sur la flèche rouge X ou la flèche verte Y et l'objet ne se déplace que sur cet axe. Vous pouvez aussi saisir la distance. Le carré jaune déplace librement.
+
+### Modifier des formes
+
+- **Étirer** (commande `STR`) : Tracez une fenêtre de droite à gauche sur les points à déplacer. Cliquez ensuite sur le point de base et le point cible. Si vous avez déjà sélectionné les objets avec une telle fenêtre, on passe directement au point de base.
+- **Ajuster** (commande `TR`) : Les objets sélectionnés avant sont les arêtes de coupe, sans sélection ce sont tous les objets visibles. Cliquez ensuite sur la partie à supprimer. Entrée, clic droit ou Échap termine.
+- **Scinder** (commande `BR`) : Cliquez sur l'objet au premier point de coupure, puis sur le second point de coupure. La partie intermédiaire disparaît.
+- **Décalage** (commandes `OFFSET` ou `O`) : Saisissez la distance, cliquez sur l'objet puis sur le côté où la copie parallèle doit être créée. Cela fonctionne avec lignes, cercles, arcs, rectangles et polylignes.
+- **Modifier la longueur** (commande `LENGTHEN`) : Cliquez sur la ligne près de l'extrémité à modifier. Cliquez ensuite sur la nouvelle extrémité ou saisissez `+5` (allonger de 5), `-5` (raccourcir de 5) ou `=50` (fixer la longueur à 50).
+- **Arrondir** (commande `FILLET` ou `F`) et **Chanfrein** (commande `CHAMFER`) : Saisissez le rayon ou la distance, puis cliquez sur deux lignes. Vous pouvez aussi cliquer sur un rectangle ou une polyligne : un clic sur un coin ne traite que ce coin, un clic sur un côté traite tous les coins. Si l'arrondi est impossible (par exemple avec des lignes parallèles), KatieCAD vous le signale.
+- **Aligner :** Sous **Édition › Aligner**, il y a **Aligner sur deux points** (comme dans AutoCAD) ainsi que l'alignement de plusieurs objets sur le bord gauche, droit, supérieur ou inférieur ou sur le milieu.
+
+### Modifier les propriétés
+
+- **Propriétés** (Ctrl+1 ou **Édition › Propriétés…**) : Ouvre une fenêtre pour la sélection actuelle avec calque, couleur, type de ligne et épaisseur de ligne, et pour les textes aussi hauteur du texte, angle et police. Les valeurs différentes apparaissent comme *VARIE*. Une modification vaut immédiatement pour tous les objets sélectionnés.
+- **Reproduire les propriétés** (commande `MA`) : Cliquez d'abord sur l'objet source, puis successivement sur les objets cibles. Calque, couleur, type de ligne et épaisseur de ligne sont transférés, pour les textes aussi hauteur et police.
+- **Ordre d'affichage :** Ce qui se trouve au-dessus de quoi, vous le réglez sous **Édition › Ordre d'affichage** (Premier plan, Avancer d'un niveau, Reculer d'un niveau, Arrière-plan).
+
+### Rechercher, remplacer et mesurer
+
+- **Rechercher et remplacer** (Ctrl+F) : Saisissez le texte recherché et le nouveau texte, puis choisissez la portée : *Feuille actuelle*, *Projet entier* ou *Sélection uniquement*. KatieCAD liste toutes les occurrences avec feuille, type d'objet et champ. Un double-clic sur une occurrence saute à l'objet. Sont recherchés les textes, textes de cote, renvois, masques, bornes, câbles, broches et attributs de bloc. *Remplacer la sélection* ne modifie que les lignes marquées, *Tout remplacer* modifie toutes les lignes. Les modifications de la feuille ouverte peuvent être annulées avec Ctrl+Z ; celles des autres feuilles sont enregistrées immédiatement (KatieCAD demande d'abord).
+- **Mesurer** (commandes `MEASURE` ou `DI`) : Cliquez sur deux points. La barre d'état affiche distance, dX, dY et angle. Échap termine.
+
+### Annuler et rétablir
+
+**Ctrl+Z** annule la dernière étape, **Ctrl+Y** la rétablit. Dans un projet, cela vaut pour chaque feuille séparément.
+
+## 7. Calques, couleurs, lignes et polices
+
+### Calques
+
+Un calque est un niveau sur lequel se trouvent des objets. Les calques vous aident à garder une vue d'ensemble : vous pouvez masquer des calques et donner à chacun une couleur et une épaisseur de ligne.
+
+- **Gérer les calques :** Le bouton **Calques…** de la barre d'outils ouvre la fenêtre des calques. Vous y créez des calques, les renommez et réglez couleur et épaisseur.
+- **Changer le calque d'un objet :** Sélectionnez des objets et choisissez un autre calque dans la liste des calques de la barre d'outils. Le calque actuel pour les nouveaux objets reste inchangé.
+- **Purger :** Le bouton *Purger* de la fenêtre des calques supprime tous les calques qu'aucun objet n'utilise. Le calque 0 et le calque actuel restent. KatieCAD demande d'abord et affiche une liste.
+- **Reprendre des calques :** *Reprendre depuis un fichier…* copie les calques avec couleur et épaisseur d'un autre dessin ou d'un projet.
+- **Modèle :** *Enregistrer comme modèle* mémorise tous les calques du dessin actuel pour les nouveaux dessins. *Réinitialiser le modèle* rétablit les calques standard. Les fichiers existants ne sont jamais modifiés par cela.
+
+### Couleur et épaisseur de ligne
+
+- Dans la barre d'outils, vous réglez couleur, type de ligne et épaisseur de ligne pour les nouveaux objets.
+- **Par calque :** Si la couleur ou l'épaisseur est sur *Par calque*, les nouveaux objets prennent la valeur du calque. Si la couleur du calque change, tous les objets qui s'y trouvent changent avec elle. C'est le réglage par défaut.
+- **Sélecteur de couleur :** Partout où vous choisissez une couleur, le sélecteur de couleur de KatieCAD s'ouvre. Il a trois onglets : **RAL** (palette RAL Classic, saisie du numéro RAL à quatre chiffres), **Nuancier** (teinte, saturation, luminosité, valeur hexadécimale ou rouge/vert/bleu) et **ACI** (indice de couleur AutoCAD de 1 à 255). Les valeurs RAL sont des approximations à l'écran.
+
+### Polices
+
+- Par défaut, les polices usuelles de votre ordinateur sont disponibles.
+- **Écriture normalisée :** Les polices **ISO** et **ISO italique** sont intégrées à KatieCAD (écriture à traits d'après ISO 3098). Elles ont le même aspect sur tous les ordinateurs et dans le PDF et n'ont besoin d'être installées nulle part.
+- **Vos propres polices :** Sous **Paramètres › Gérer les polices…**, vous choisissez des polices supplémentaires installées sur votre ordinateur. Elles apparaissent ensuite dans la liste des polices. Dans le PDF, elles sont incorporées.
+- **Export DXF de la police ISO** (Paramètres) : *En texte* écrit du texte DXF normal avec le style de texte ISO, qui reste modifiable dans d'autres programmes. *En lignes* a le même aspect partout, mais ce n'est plus du texte.
+
+## 8. Fichiers : enregistrer, importer et exporter
+
+### La boîte de dialogue de fichiers
+
+KatieCAD a sa propre boîte de dialogue de fichiers, qui a le même aspect sur tous les systèmes. À gauche se trouvent les emplacements (Dossier personnel, Bureau, lecteurs), au milieu la liste des dossiers. Un double-clic ouvre un dossier ou un fichier. En haut se trouve la ligne du chemin : vous pouvez y saisir un chemin et y sauter avec Entrée. La flèche ↑ remonte au dossier parent. En bas, vous choisissez nom et type de fichier. *Nouveau dossier* crée un dossier. Si un fichier de ce nom existe déjà à l'enregistrement, KatieCAD demande avant de le remplacer.
+
+### Ouvrir et enregistrer
+
+- **Fichier › Nouveau :** Ouvre un dessin vide dans un nouvel onglet. Si un projet est ouvert, KatieCAD le ferme après avoir demandé.
+- **Fichier › Ouvrir… :** Ouvre `.kdraw`, mais aussi `.dwg` et `.dxf` comme dessin à part entière. Vous pouvez aussi ouvrir un fichier par double-clic dans l'explorateur de fichiers.
+- **Fichier › Enregistrer** (Ctrl+S) : Enregistre. Si le dessin n'a pas encore de fichier, le nom vous est demandé. Dans un projet, Ctrl+S enregistre tout le projet.
+- **Fichier › Enregistrer sous…** (Ctrl+Maj+S) : Enregistre sous un nouveau nom. Vous pouvez choisir `.kdraw`, `.dxf` ou `.dwg`. Ensuite, Ctrl+S continue d'enregistrer dans ce format.
+
+Remarque sur DXF et DWG : Ces formats ne connaissent ni les définitions de bloc KatieCAD avec attributs ni les présentations au sens de KatieCAD. Ce qu'ils ne peuvent pas contenir est perdu à l'enregistrement dans ce format. KatieCAD vous montre ce qui était concerné. Enregistrez donc en plus le dessin complet en `.kdraw`.
+
+### Sauvegardes
+
+- **Fichier › Créer un fichier de sauvegarde (.bak)** (activé par défaut) : À l'enregistrement, la version précédente reste à côté du fichier sous le nom `<nom du fichier>.bak`. Pour la récupérer, copiez le fichier `.bak` et supprimez l'extension `.bak`.
+- **Fichier › Enregistrement automatique… :** Dépose une sauvegarde à intervalle réglable (10 minutes par défaut, 0 = désactivé) lorsqu'il y a des modifications non enregistrées. Le fichier d'origine n'est jamais touché. Après un plantage, KatieCAD demande au prochain démarrage s'il faut restaurer la sauvegarde. Enregistrez-la ensuite sous un nom.
+
+### Importer
+
+**Fichier › Importer…** insère du contenu dans le dessin **actuel** :
+
+- **DWG et DXF :** KatieCAD demande si le fichier doit être ouvert comme nouveau dessin ou inséré dans le dessin actuel. Ensuite, la vue zoome sur le dessin. L'import DWG fonctionne sans programme supplémentaire. Si un fichier DWG n'est pas lu proprement, enregistrez-le dans le programme source en DXF ou en DWG plus récent (R2013 ou R2018).
+- **.kdraw :** Objets, calques et définitions de bloc avec leurs attributs sont repris. Les noms de bloc déjà existants restent inchangés.
+- **PDF :** Une page du PDF est lue comme géométrie vectorielle, pas comme image. Vous choisissez la page et un facteur d'échelle (1 = taille du papier ; pour un tracé au 1:50, saisissez 50). Les calques du PDF deviennent des calques KatieCAD. Les images numérisées, motifs de hachures et types de ligne en tirets ne sont pas repris.
+- **Images :** Voir chapitre 5.
+
+### Exporter
+
+- **Fichier › Exporter… :** Écrit le dessin en DXF, DWG ou `.kdraw`. Le dessin ouvert garde son propre fichier. La zone dans laquelle vous vous trouvez est exportée : dans le modèle la zone du modèle, dans la présentation la présentation active comme feuille.
+- **Export DWG :** Fonctionne sans programme supplémentaire (format R2018). Le module d'écriture ne connaît pas tous les types d'éléments : ellipses, splines et polylignes d'arc sont reprises comme lignes et arcs, les hachures seulement comme contour. Après l'export, KatieCAD montre ce qui était concerné. Pour les livraisons importantes, exportez en plus en DXF et vérifiez dans le programme cible.
+- **Exporter le projet en DWG / DXF…** (menu Projet) : Place toutes les feuilles côte à côte dans un fichier, comme à l'impression.
+- **PDF et sortie papier :** Voir chapitre 10.
+- **Listes :** Voir chapitre 13.
+
+## 9. Projets et feuilles
+
+Un **projet** rassemble plusieurs feuilles de dessin. Il se compose d'un dossier avec un fichier de projet (`.kproj`), un fichier par feuille et un dossier `Bloecke` pour les fichiers de blocs. Les fichiers de feuille s'appellent toujours `<numéro de feuille>_<nom de la feuille>.kdraw`. Si vous renommez, déplacez, supprimez ou dupliquez une feuille, KatieCAD renomme automatiquement les fichiers et adapte les références (XREF) entre les feuilles.
+
+### Créer et ouvrir un projet
+
+Tout se trouve dans le menu **Projet** :
+
+- **Créer un projet… :** Choisissez nom et emplacement. La première feuille est créée.
+- **Ouvrir un projet… / Enregistrer le projet / Fermer le projet / Renommer le projet… / Supprimer le projet…**
+- **Propriétés du projet… :** Vous y saisissez installation, client, numéro de commande, numéro de plan, société, dessiné/vérifié par, date, révision et le tableau des révisions. Vous y choisissez aussi le **logo de l'entreprise**. Ces données apparaissent automatiquement dans les cartouches de toutes les feuilles.
+- **Ajuster les noms de fichiers du projet :** Renomme les fichiers d'anciens projets selon le schéma `<numéro de feuille>_<nom de la feuille>.kdraw`.
+
+### Travailler avec les feuilles
+
+- Dans la **barre latérale**, vous changez de feuille d'un clic. La feuille actuelle est enregistrée automatiquement.
+- **Nouvelle feuille** et **Dupliquer la feuille…** se trouvent dans le menu Projet.
+- **Propriétés de la feuille** (touche F2, double-clic sur une feuille ou clic droit › *Propriétés de la feuille…*) : Vous y indiquez le nom de la feuille, le **lieu d'implantation** (par exemple « Tableau UV1 »), le **type de feuille** (schéma, vue de châssis, vue d'ensemble, présentation ou texte libre) et une description. Lieu d'implantation, type et description apparaissent dans le cartouche et dans la table des matières.
+- Avec **Ctrl** ou **Maj** + clic, vous sélectionnez plusieurs feuilles. Vous les déplacez avec les touches fléchées ou les supprimez avec « − ».
+- Sous la liste des feuilles, vous réglez ce qui apparaît au changement de feuille : *Dernier utilisé*, toujours la *zone du modèle* ou toujours la *zone de présentation*.
+
+### Travailler sans projet
+
+Vous pouvez aussi utiliser un dessin individuel sans projet (menu **Fichier**). Tout ce qui figure dans ce manuel y vaut aussi ; seules les fonctions de projet comme la liste des feuilles, la documentation et le contrôle du projet n'existent pas.
+
+## 10. Présentation, cartouche et impression
+
+### Modèle et présentation
+
+Dans le **modèle** (menu **Affichage › Modèle**), vous dessinez en grandeur réelle. La **présentation** (**Affichage › Présentation**) est la feuille de papier sur laquelle vous composez le dessin pour l'impression.
+
+- **Placer une fenêtre de vue** (**Insertion › Placer une fenêtre de vue**) : Crée sur la présentation une fenêtre qui montre une partie du modèle à sa propre échelle. Un double-clic sur la fenêtre de vue l'active ; vous pouvez alors zoomer et déplacer à l'intérieur. Un double-clic à l'extérieur la quitte.
+- Une feuille peut avoir **plusieurs présentations** (par exemple A0 et A1).
+- Une fenêtre de vue peut aussi montrer une **vue 3D** (voir chapitre 15).
+
+### Cadre et cartouche
+
+**Insertion › Cadre + cartouche…** place sur la présentation le cadre de la feuille et le cartouche à partir d'un modèle. Les champs du cartouche (page, nombre de pages, nom de la feuille, nom du projet, date, échelle, format, client, dessiné par, révisions …) se remplissent automatiquement.
+
+**Dans un projet :**
+
+- Les données proviennent de **Projet › Propriétés du projet…** et des propriétés de la feuille.
+- Le format de la feuille suit le format de présentation choisi.
+
+**Sans projet :**
+
+- Vous pouvez remplir tous les champs à la main. Faites un double-clic sur le cartouche ou choisissez clic droit › *Modifier les attributs*. Seuls le format de feuille et l'échelle restent automatiques.
+- À l'insertion, date et page reçoivent une seule fois une valeur de départ. Vous pouvez modifier les deux.
+- Si vous ouvrez plus tard la même feuille via un projet, les champs du projet sont de nouveau remplacés par les valeurs du projet. Les champs qui ne viennent pas du projet restent.
+
+### Logo de l'entreprise
+
+Les cartouches fournis ont dans le champ *Société* un cadre pour votre logo.
+
+- **Dessin individuel :** Double-cliquez sur le cadre, puis choisissez l'image dans la boîte de dialogue de fichiers. Un clic droit sur le cartouche propose *Choisir le logo* et *Supprimer le logo*.
+- **Projet :** Choisissez le logo une fois sous **Projet › Propriétés du projet… › Logo de l'entreprise**. Il vaut alors automatiquement pour toutes les feuilles et pages de rapport avec un tel cartouche. Dans un projet, un double-clic sur le cadre ouvre les propriétés du projet.
+
+Les cartouches que vous avez insérés avant cette fonction n'ont pas encore de cadre de logo. Dans ce cas, insérez de nouveau le cartouche avec **Cadre + cartouche…**.
+
+### Vos propres modèles de cartouche
+
+Les cartouches sont des dessins normaux (`.kdraw`) dans le dossier `title_blocks`. Avec **Insertion › Enregistrer le dessin comme modèle de cartouche…**, vous créez un nouveau modèle à partir d'un dessin. Le point zéro du modèle est le coin inférieur droit du cadre de la feuille. Les noms des champs figurent dans `title_blocks/README.md`. **Aide › Vérifier les champs du cartouche…** montre quels champs un cartouche connaît.
+
+### Imprimer et PDF
+
+- **Fichier › Imprimer…** (Ctrl+P) imprime la feuille actuelle, **Projet › Imprimer le projet…** plusieurs feuilles dans un fichier. Dans la boîte de dialogue, vous choisissez :
+  - **Présentation** (feuille, échelle comme dans les fenêtres de vue) ou **Modèle** (ajusté à la feuille).
+  - Le **format de feuille**.
+  - **Noir et blanc** (recommandé) ou **Couleur** (avec les couleurs des calques).
+  - Si les **cadres des fenêtres de vue** sont aussi imprimés.
+- Cliquez ensuite sur **Aperçu**, **Enregistrer en PDF…** ou **Imprimer**.
+- Si une feuille a plusieurs présentations, chaque présentation va sur une page distincte. Les présentations vides sont omises.
+- Dans le PDF, les calques de KatieCAD sont des calques PDF. Dans un programme PDF, vous pouvez les afficher et les masquer.
+
+## 11. Blocs, attributs et références externes
+
+### Blocs
+
+Un **bloc** est un groupe d'objets que vous insérez plusieurs fois comme une unité. Tout ce qui le concerne se trouve dans le menu **Blocs**.
+
+- **Créer un bloc** (commande `B`) : Sélectionnez des objets, saisissez `B`, cliquez sur le point de base, choisissez nom et emplacement. Le point de base est ensuite le point d'insertion.
+- **Insérer un bloc/appareil** (commande `I`, Ctrl+B) : Ouvre le navigateur de blocs. Avec un double-clic sur un bloc, vous le placez dans le dessin.
+- **Décomposer le bloc** (commande `X`) : Décompose de nouveau un bloc en ses éléments.
+- **Enregistrer le bloc/l'appareil dans un fichier / Charger un bloc/un appareil depuis un fichier :** Les blocs sont des fichiers `.kdraw` normaux.
+
+Avec **Affichage › Barre du navigateur de blocs** (ou le bouton *Ancrer comme barre*), vous ancrez le navigateur de blocs à gauche ou à droite de la zone de dessin. Le navigateur montre aussi la bibliothèque de symboles fournie avec les symboles de base pour schémas (contacts, boutons-poussoirs, fusibles, disjoncteurs, bobines, moteurs, appareils de mesure …) et le dossier `Bloecke` de votre projet.
+
+Vous pouvez aussi ouvrir un bloc comme dessin et le modifier (Fichier › Ouvrir). Le point zéro du dessin est alors le point d'insertion du bloc. Enregistrer réécrit le fichier de bloc.
+
+Les textes dans les blocs ne sont jamais à l'envers. Si un bloc est pivoté de telle sorte qu'un texte serait retourné, KatieCAD le retourne de nouveau et le garde lisible.
+
+### Attributs
+
+Un **attribut** est un champ de texte dans le bloc dont la valeur peut être différente pour chaque bloc inséré (par exemple la désignation de l'appareil).
+
+1. Dessinez le symbole et ajoutez les attributs avec **Blocs › Définir un attribut…** (commande `ATTDEF`).
+2. Sélectionnez ensemble symbole et attributs et créez le bloc.
+3. À l'insertion, KatieCAD demande les valeurs.
+4. Plus tard, vous les modifiez avec **Blocs › Modifier les attributs…** (commande `ATTEDIT`) ou par double-clic sur le bloc.
+
+### Variantes
+
+Un bloc peut avoir plusieurs **variantes**, par exemple une prise dans quatre orientations.
+
+1. Créez le bloc avec la première variante.
+2. Dessinez l'autre variante et sélectionnez-la.
+3. Choisissez **Blocs › Ajouter une variante au bloc…**, cliquez sur le point de base, choisissez le fichier de bloc et saisissez un nom de variante.
+
+À l'insertion et plus tard dans la boîte de dialogue de modification, vous choisissez la variante dans le champ **Variante** en haut. Les valeurs d'attribut sont conservées lors du changement.
+
+### Références externes (XREF)
+
+Avec une **référence**, vous placez un autre dessin sous le dessin actuel, par exemple un plan de bâtiment sous un plan d'installation, sans le copier. Si le fichier source change, la référence se met à jour d'elle-même.
+
+Ouvrez **Blocs › Références externes (XREF)…**. Vous y trouvez :
+
+- **Ajouter… :** Choisissez un fichier (`.kdraw`, `.dxf` ou `.dwg`) et cliquez sur le point d'insertion.
+- **Activer / Désactiver :** Active ou désactive la référence (aussi par double-clic sur la ligne).
+- **Actualiser :** Relit le fichier.
+- **Modifier le chemin… :** Pointe vers un autre fichier, par exemple après un déplacement. Si le fichier manque, la fenêtre indique « Fichier manquant ».
+- **Supprimer :** Supprime la référence.
+
+La référence est seulement affichée et non modifiée, mais l'accrochage aux objets s'y accroche. Elle apparaît aussi dans DXF, DWG et PDF. Si le fichier source contient des corps 3D, ils apparaissent dans la vue 3D à l'emplacement de la référence. Le menu **3D › Référence externe (XREF3D)…** insère une référence directement dans la vue 3D.
+
+## 12. Électrique : dessiner des schémas
+
+Tous les outils électriques se trouvent dans le menu **Électrique** et dans la barre d'outils rouge. Les objets électriques vont automatiquement sur des calques propres : **E_DEVICES** (appareils), **E_LINES** (fils, jonctions, renvois), **E_CABLE** (câbles), **E_CLAMPS** (bornes) et **E_PIN** (broches isolées).
+
+### Les éléments de base
+
+- **Broche** (`PIN`) : Un point de raccordement avec désignation (par exemple `1`, `2`, `A1`). Les fils se terminent ici.
+- **Masque d'appareil** (`MASKE`) : Le champ d'inscription d'un appareil avec les champs **IND** (repère de l'appareil, par exemple `K1`), **MAN** (fabricant), **TYP** (type) et **PER** (désignation). Le champ **REF** se remplit tout seul.
+- **Jonction** (`VERBINDUNG`) : Un coin, une dérivation en T ou un croisement. Dans la boîte de dialogue, vous cochez les directions (nord, ouest, est, sud) dans lesquelles un fil est raccordé (au moins deux). Avec « Avec point », la jonction est reliée électriquement. Un croisement sans point n'est qu'un franchissement.
+- **Renvoi** (`QV`) : Une flèche qui poursuit un trajet de courant sur une autre feuille. Le même texte signifie : va ensemble.
+- **Borne** (`KLEMME`) : Une borne de domino avec deux raccordements (haut et bas) et les champs IND (barrette de bornes), MAN, TYP, PER et NUM (numéro).
+- **Câble** (`KABEL`) : Une ligne horizontale avec inscription. Là où un fil vertical la croise, un repère de conducteur (L1, L2, L3, N, PE …) apparaît automatiquement.
+- **Grille de coordonnées** (`FELD`) : Une grille de colonnes et de lignes de la feuille pour pouvoir indiquer les renvois sous la forme « feuille/colonne/ligne ». Dans la boîte de dialogue, vous choisissez DIN A4, DIN A3 ou vos propres valeurs.
+- **Texte de fonction** (`FTEXT`) : Un texte sur plusieurs lignes qui décrit à quoi servent les appareils et bornes situés derrière son point d'insertion. Un appareil ou une borne appartient au texte de fonction le plus proche de la même feuille qui se trouve à sa gauche ou directement au-dessus. Le texte apparaît dans la liste des appareils et dans le plan de bornes dans la colonne *Fonction*.
+
+Dans les boîtes de dialogue des appareils, bornes et câbles, vous pouvez décocher **afficher** pour chaque champ de texte. Le texte n'apparaît alors pas dans le dessin, mais reste conservé pour les listes. Vous pouvez déplacer librement les inscriptions avec la poignée jaune. *Réinitialiser les positions de texte* dans le menu du clic droit rétablit la position par défaut.
+
+### Utiliser des symboles prêts à l'emploi
+
+Dans le navigateur de blocs (**Blocs › Insérer un bloc/appareil…**, commande `I`), vous trouvez la bibliothèque de symboles. Un double-clic insère un symbole. Masque et broches sont déjà préparés. À l'insertion, KatieCAD demande repère (IND), fabricant (MAN), type (TYP), désignation (PER) et les noms des broches.
+
+### Créer votre propre appareil
+
+1. Dessinez le symbole avec des lignes, rectangles et autres et placez les **broches** dessus.
+2. Placez un **masque d'appareil** à côté. Choisissez le genre : **appareil principal** (par exemple une bobine) ou **appareil auxiliaire** (par exemple un contact auxiliaire).
+3. Sélectionnez **ensemble** symbole, broches et masque. La fenêtre de sélection doit aussi contenir entièrement le texte du masque.
+4. Choisissez **Électrique › Créer un appareil depuis la sélection…**, cliquez sur le point de base et donnez un nom.
+5. Insérez l'appareil avec **Insérer un bloc/appareil** (commande `I`) ou **Charger un bloc/un appareil depuis un fichier…**.
+
+Les appareils ayant le **même repère (IND)** vont ensemble : L'appareil principal affiche dans REF les feuilles de tous les appareils auxiliaires, un appareil auxiliaire affiche l'appareil principal. Vous avez ainsi par exemple une bobine `K1` sur la feuille 3 et ses contacts `K1` sur les feuilles 5 et 6. Chaque appareil ne peut contenir qu'un seul masque. Pour les appareils à plusieurs contacts, vous créez chaque contact comme appareil auxiliaire distinct.
 
 ### Fils
 
-- **Automatique :** si deux points de connexion (broches, jonctions, bornes, renvois)
-  se trouvent exactement l'un au-dessus de l'autre ou côte à côte et que leurs directions
-  concordent, le fil rouge apparaît de lui-même. Il disparaît de nouveau si vous supprimez l'un des
-  points.
-- **À la main :** outil **Tracer un fil (LEITUNG)**, puis cliquez deux connexions l'une après
-  l'autre.
-- Si vous placez une broche, un appareil, une borne ou une jonction **sur** un fil existant, le fil
-  est interrompu à cet endroit et relié.
-- Double-cliquez une jonction pour modifier ses directions et son point.
+- **Automatiques :** Si deux points de raccordement (broches, jonctions, bornes, renvois) se trouvent exactement sur une ligne horizontale ou verticale et que leurs directions concordent, le fil rouge se crée tout seul. Il disparaît quand vous retirez l'un des points.
+- **À la main :** Choisissez l'outil **Fil** (`LEITUNG`) et cliquez successivement sur deux raccordements.
+- **Interrompre un fil :** Si vous placez une broche, un appareil, une borne ou une jonction sur un fil existant, le fil est interrompu à cet endroit et raccordé.
+- **Conducteur de protection :** Si un point d'un réseau de fils connectés est inscrit **PE** ou **PEN**, tous les fils automatiques de ce réseau sont dessinés : en tirets pour PE, en trait mixte pour PEN.
+- Un double-clic sur une jonction modifie directions et point.
 
-### D'une feuille à l'autre : les renvois
+Si un fil ne se crée pas, vérifiez que les points de raccordement se trouvent exactement l'un sous l'autre ou l'un à côté de l'autre. Avec l'accrochage aux objets (F3) activé, vous visez avec précision.
 
-**Chaîne sur plusieurs feuilles :** vous n'avez pas besoin de `L1.1`, `L1.2` ... Avec le même nom, une flèche *sortante* pointe vers la flèche *entrante* de la feuille **suivante**, une flèche *entrante* vers la *sortante* de la feuille **précédente** (de gauche à droite, dans l'ordre des feuilles). Ainsi, `L1` peut aller de la feuille 1 par 2 et 3 jusqu'à 4 et chaque flèche ne nomme que son voisin. S'il n'y a pas de partenaire correspondant dans cette direction, tous les autres emplacements portant ce nom sont affichés comme avant.
+### Renvois sur plusieurs feuilles
 
-À la fin d'un fil, placez un **renvoi** (type *sortant* ou *entrant*,
-direction, texte, par ex. `L1`) et placez-en un avec le même texte sur l'autre feuille. Le
-destinataire (feuille/colonne/ligne) est affiché automatiquement. Pour les listes, KatieCAD suit le
-circuit à travers ces paires quand il y a exactement une flèche sortante et au moins une
-flèche entrante de même texte. Un potentiel comme `L1` qui apparaît à de nombreux
-endroits reste un point final.
+À l'extrémité d'un fil, placez un **renvoi** (genre *sortant* ou *entrant*, direction, texte par exemple `L1`) et, sur l'autre feuille, un renvoi avec le même texte. La cible (feuille/colonne/ligne) apparaît automatiquement.
 
-**Textes des renvois :** le repère (par ex. `L1`) et la note de destination (par ex. « (Feuille 6/1/D) ») se trouvent côte à côte sur une ligne par défaut, avec des hauteurs par défaut de 2,5 mm et 1,5 mm. Dans la boîte de dialogue des renvois (double-clic), vous réglez les deux hauteurs séparément. Les deux textes peuvent aussi être déplacés avec leurs poignées jaunes. **Réinitialiser les positions des textes** dans la boîte de dialogue les remet à leur position par défaut.
+- **Chaîne sur plusieurs feuilles :** Avec le même nom, une flèche sortante pointe vers la flèche entrante de la feuille suivante et une entrante vers la sortante de la feuille précédente. Ainsi `L1` va de la feuille 1 à la feuille 4 en passant par 2 et 3, sans que vous ayez à écrire `L1.1`, `L1.2` ….
+- **Transfert / externe :** Les renvois qui restent volontairement sans vis-à-vis (par exemple une alimentation), vous les marquez dans la boîte de dialogue du renvoi avec *Transfert / externe*. Ils n'apparaissent pas dans le contrôle du projet.
+- **Textes :** Désignation et cible ont des hauteurs réglables séparément et peuvent être déplacées avec la poignée jaune.
 
-**Déplacer librement les textes :** les étiquettes des bornes, des masques (IND/MAN/TYP/PER/REF), des câbles, des broches et des blocs d'appareils peuvent aussi être déplacées. Sélectionnez l'objet et faites glisser la poignée jaune sur le texte. Pour un appareil inséré, le déplacement ne vaut que pour cette instance. **Réinitialiser les positions des textes** dans le menu du clic droit remet les textes à leur position par défaut. Depuis 1.0.3, le numéro de borne (NUM) est plus lisible à 1,75 mm.
+### Placer des bornes et des câbles
 
-### Bornes et câbles
+- **Bornes :** Placez les bornes côte à côte. **NUM** compte tout seul vers le haut la fois suivante. La barrette de bornes (IND) n'est à saisir que sur la première borne d'une rangée ; les bornes à sa droite la reprennent. Sous *Représentation*, vous choisissez un cercle ou un rectangle avec numéro. Des rectangles espacés de 5 mm forment une barrette de bornes à fleur.
+- **Câbles :** Placez le câble avec deux clics (début, fin) en travers des fils verticaux. CAB est l'identifiant du câble (par exemple `W1`). L'extrémité peut être prolongée avec la poignée.
 
-- Placez les bornes côte à côte. **NUM** s'incrémente de lui-même au placement suivant. Vous n'avez besoin de saisir le bornier (IND) que sur la première borne d'une rangée ; les bornes à sa droite dans la même rangée le reprennent.
-- Placez le **câble** en deux clics (début, fin) en travers des fils verticaux. La fin
-  peut être prolongée plus tard avec sa poignée. CAB est le repère du câble (par ex. `W1`).
+### Représentation unipolaire
 
-## 9. Générer la documentation
+Si vous dessinez le même appareil une fois en multipolaire (schéma développé) et une fois en unipolaire (par exemple schéma de distribution), cochez **Représentation unipolaire** dans la boîte de dialogue du symbole unipolaire. Un symbole ainsi marqué n'est pas compté dans les listes, le réseau, les renvois et le contrôle du projet. Donnez au symbole unipolaire le même repère (IND) qu'au multipolaire. Dans le champ **Nombre de pôles**, vous saisissez par exemple `3` ou `3+N` ; il apparaît au-dessus du repère.
 
-**Projet > Créer / mettre à jour la documentation…** crée des feuilles ordinaires dans le
-projet, en **DIN A4** ou **DIN A3** (choisi dans la boîte de dialogue ; sur les zones A3, les textes et les hauteurs de ligne sont mis à l'échelle) :
+Un appareil dessiné uniquement en unipolaire n'apparaît dans aucune liste, sauf si vous cochez dans la boîte de dialogue de documentation **Évaluer la représentation unipolaire**. Si vous dessinez le même appareil en multipolaire et en unipolaire, laissez cette case décochée, sinon il apparaîtrait deux fois.
 
-- **page de garde** et **sommaire** (devant les feuilles de dessin)
-- **liste des appareils**, **plan de borniers** et **plan des câbles** (derrière)
-- **liste API** (liste des entrées/sorties de tous les modules API : automate, module, emplacement, type, adresse, type de données, symbole, commentaire, connexion, emplacement). Un bloc est un module API s'il possède l'attribut `SPS` = `DI`, `DO`, `AI` ou `AO` (les symboles de « 10 PLC » l'ont). Remplissez les champs supplémentaires avec **Modifier les attributs** : `STATION` (automate), `PLATZ` (emplacement) et, par voie, `VPn_SYM` (symbole) et `VPn_KOM` (commentaire). L'adresse est le texte de la broche (par ex. `I0.0`).
-- d'autres listes (à activer dans la boîte de dialogue) : **liste des connexions** (de/vers avec câble et conducteur), **nomenclature** (regroupée par TYP avec fabricant, numéro de commande, désignation et repères), **liste des renvois**, **vue des potentiels** (L1, N, PE, +24 V ... avec toutes les connexions), **vue des connecteurs** (affectation des broches de tous les connecteurs ; les connecteurs sont des appareils avec un repère `X...` ou un type comme « connector »/« plug »), **liste des étiquettes** (appareils, bornes, câbles pour l'étiquetage) et **vue des révisions** (d'après le tableau des révisions des propriétés du projet)
+### Miroir des contacts
 
-Dans la boîte de dialogue, vous choisissez les feuilles, le modèle de cartouche, la **police des documents** (Arial par défaut, par ex. « ISO ») et les données du projet
-(installation, client, numéro de commande, numéro de dessin, société, dessiné / vérifié par,
-révision, date) ainsi que le format de feuille. Les feuilles de rapport sont entièrement reconstruites à chaque exécution. Les modifications
-manuelles y sont perdues ; vos feuilles de dessin ne sont pas touchées.
+Dans la boîte de dialogue de l'appareil, vous choisissez sous *Représentation* : liste de références, miroir des contacts à droite du symbole ou (pour les relais) en dessous. KatieCAD détermine les contacts à partir des parties auxiliaires de même repère. Il reconnaît contacts à fermeture, à ouverture et inverseurs d'après les désignations des broches (13/14, 21/22, 11/12/14 …). Vous déplacez le miroir des contacts avec la poignée jaune.
 
-- **Fabricant (champ `MAN`) :** outre IND, TYP et PER, le masque d'appareil possède le champ **MAN** (*fabricant*). Ordre de haut en bas : **IND, MAN, TYP, PER, REF**. Le fabricant apparaît dans la **liste des appareils** (colonne *Fabricant*) et dans la **nomenclature** : c'est d'abord le champ MAN de l'appareil qui est utilisé, s'il est vide, le fabricant du catalogue de pièces pour le TYP ; le même type de fabricants différents est listé sur des lignes séparées. **Bornes et câbles** ont aussi le champ MAN : sur une borne, il est dessiné sous IND et TYP et PER descendent d'une ligne ; sur un câble, il se trouve entre CAB et TYP (CAB remonte). Cela ne s'applique que si MAN est rempli, sinon bornes et câbles ont l'aspect habituel. Le fabricant apparaît dans le plan de borniers, le plan des câbles, la ligne du bornier de la liste des appareils et la nomenclature. **Dans les listes, les colonnes ont des noms lisibles :** *ID* (IND), *Fabricant* (MAN), *Désignation du type* (TYP) et *Puissance* (PER) ; les dessins gardent les abréviations. Un champ vide n'est pas dessiné ; les appareils déjà placés dans d'anciens projets restent tels quels jusqu'à ce que vous saisissiez MAN (double-clic sur l'appareil). **Mettre à jour des symboles existants :** `python tools/symbole_man_ergaenzen.py` (dans le dossier du projet) ajoute le champ MAN à chaque masque de `symbols/` et ne change rien d'autre ; avec `--pruefen`, il montre seulement ce qu'il modifierait.
-- Les listes sont construites à partir des masques (IND/MAN/TYP/PER), des bornes, des câbles et des fils
-  entre eux. Les emplacements sont donnés sous la forme feuille/colonne/ligne.
-- **Catalogue de pièces (Projet > Catalogue de pièces...) :** attribuez fabricant, numéro de commande et désignation à chaque TYP. « Reprendre les types du dessin » saisit toutes les valeurs TYP trouvées, vous n'ajoutez que les détails. La nomenclature les utilise automatiquement. Le catalogue est stocké dans le fichier de projet.
-- **Numéroter les appareils automatiquement (Projet > Numéroter les appareils automatiquement, commande `NUMMERIEREN`) :** les appareils dont le repère (IND) n'est qu'un préfixe (`-K`, `K?`) reçoivent le numéro libre suivant : `-K1`, `-K2` ... La numérotation continue après le plus grand numéro déjà utilisé dans tout le projet ; les numéros attribués ne changent jamais. Seul le symbole principal est numéroté, de haut en bas et de gauche à droite, pour tout le projet ou pour la feuille courante. Les parties auxiliaires (contacts) ne sont pas modifiées.
-- **Exporter les listes…** (menu Projet) : choisissez les listes (liste des appareils, plan de borniers, plan des câbles, connexions, nomenclature, … ; le nombre entre parenthèses est le nombre de lignes) et obtenez **un fichier .xlsx avec une feuille par liste** (ligne d'en-tête figée en gras, filtre actif, largeurs de colonnes ajustées, colonnes numériques en nombres, désignations comme `001` restent du texte). Ni Excel ni une bibliothèque supplémentaire n'est nécessaire ; la sélection est mémorisée dans le projet.
-  Dans la boîte de dialogue d'enregistrement, vous choisissez le **format de fichier** : Excel (`.xlsx`, une feuille par liste, caractéristiques ci-dessus), tableur OpenDocument (`.ods`, pour LibreOffice/OpenOffice, aussi une feuille par liste), texte OpenDocument (`.odt`, un document texte avec un titre et un tableau par liste) ou CSV (un fichier par liste, `<nom>_<liste>.csv`, séparé par points-virgules, UTF-8, pour Excel).
-- **Personnaliser les colonnes :** copiez `report_templates/geraete.example.json` et renommez-le
-  en `geraete.json`, `klemmen.json`, `kabel.json` ou `inhalt.json`. Plus d'informations dans
-  `report_templates/README.md`.
+### Contrôler le projet
 
-## 10. Import et export
+**Projet › Contrôler le projet…** examine toutes les feuilles à la recherche d'erreurs courantes : appareils principaux et câbles en double, parties auxiliaires sans appareil principal, bornes en double, renvois sans vis-à-vis, avec plus de deux occurrences ou le même type de flèche, et raccordements de bornes ouverts. Un double-clic sur un résultat saute à l'endroit concerné.
 
-- **Fichier > Conserver une copie de sauvegarde (.bak)** (activé par défaut) : à l'enregistrement, la version précédente reste à côté du fichier sous le nom `<nom du fichier>.bak` (une génération, comme dans AutoCAD). Pour la récupérer, copiez le fichier `.bak` et supprimez l'extension `.bak` (ou chargez-le via Ouvrir › Tous les fichiers). **Fichier > Enregistrement automatique…** écrit une sauvegarde dans le dossier de configuration à intervalle réglable (10 minutes par défaut, 0 = désactivé) quand il y a des modifications non enregistrées — le fichier d'origine n'est jamais touché. Après un plantage, KatieCAD demande au prochain démarrage s'il faut restaurer la sauvegarde (comme dessin non enregistré, enregistrez-le ensuite). Elle est supprimée à la fermeture normale ou à l'enregistrement.
-- **Boîte de dialogue de fichiers (depuis 1.2.5) :** Ouvrir, Enregistrer sous, Importer, Exporter et le choix de dossier utilisent une boîte de dialogue propre, identique sur tous les systèmes : lieux à gauche, liste des dossiers au milieu (double-clic : ouvre dossier ou fichier), ligne de chemin en haut (saisie + Entrée, ↑ = dossier parent), **Nom du fichier** et **Type de fichier** en bas. À l'enregistrement, KatieCAD ajoute l'extension du type ; une extension connue saisie à la main reste. *Nouveau dossier* crée un dossier ; si le fichier existe, une confirmation est demandée avant de le remplacer.
-- **DWG et DXF comme formats de fichier normaux (depuis 1.2.5) :** **Fichier > Ouvrir…** ouvre .dwg et .dxf comme dessin à part, en plus de .kdraw. **Fichier > Enregistrer sous…** propose .kdraw, .dxf et .dwg ; ensuite Ctrl+S enregistre dans ce format. Le DXF/DWG ne contient ni définitions de blocs KatieCAD avec attributs ni présentations au sens de KatieCAD ; ce qu'ils ne peuvent pas contenir est perdu à l'enregistrement dans ce format. Enregistrez aussi en .kdraw pour le dessin complet.
-- **Fichier > Importer…** ajoute du contenu au dessin **actuel** : DWG, DXF, **.kdraw**, PDF et images. L'import d'un fichier .kdraw reprend objets, calques et **définitions de blocs avec leurs attributs** (les noms de blocs existants restent inchangés). **Fichier > Exporter…** écrit le dessin en DXF, DWG ou **.kdraw** ; le .kdraw est enregistré tout à fait normalement (toutes les données), mais le dessin ouvert garde son propre fichier. (La sortie PDF et image se trouve sous *Imprimer*.)
-- **Ouvrir des fichiers par double-clic :** l'installeur Windows propose la tâche « Ouvrir les fichiers KatieCAD (.kdraw, .kproj) avec KatieCAD » (activée par défaut) ; sous Linux (.deb) et macOS, l'association fait partie de l'installation. Un double-clic ouvre le fichier dans KatieCAD (`.katieprj` comme projet, `.cadjson` comme dessin unique). La ligne de commande fonctionne aussi : `katiecad dessin.cadjson`. Chaque double-clic lance sa propre fenêtre de programme.
-- **DXF et DWG :** le DXF fonctionne directement. L'import DWG fonctionne sans logiciel supplémentaire (`ezdwg` intégré). Si un fichier DWG n'est pas lu proprement,
-  enregistrez-le dans le programme d'origine en DXF ou en DWG plus récent (R2013/R2018). KatieCAD ne lance jamais de programme externe de lui-même. **Exporter en DWG** fonctionne aussi sans logiciel supplémentaire depuis 1.1.6 (écrivain intégré via `ezdwg`, licence MIT, format R2018, R2000 si nécessaire). L'écrivain ne connaît pas tous les types d'entités : ellipses, splines et polylignes à bombement sont écrites comme lignes ou arcs, les hachures seulement comme contour, les éléments non pris en charge sont omis — après l'export, KatieCAD indique ce qui a été concerné. Pour les livraisons importantes, exportez aussi en DXF et vérifiez dans le programme cible. Aucun programme de conversion externe n'est nécessaire ; seulement si vous avez installé LibreDWG (`dwg2dxf`) vous-même, KatieCAD l'utilise en secours à la lecture. **À l'import**, KatieCAD demande si le fichier doit être ouvert comme *nouveau dessin* ou *inséré dans le dessin courant* (la question est sautée quand le dessin est vide). Ensuite la vue zoome sur le dessin (Zoom étendu). Pour tester avec vos propres fichiers : `python tools/dwg_test.py`.
-- **Quelle zone est exportée ?** *Exporter…* prend la zone où vous vous trouvez : dans la vue **modèle**, la zone du modèle ; dans une vue **présentation**, la présentation active comme feuille en mm (comme le DXF de projet : cadre de feuille, cartouche, contenu des fenêtres de vue ; le nom de la feuille est placé au-dessus). La barre d'état indique la zone exportée.
-- PDF : voir section 6.
+## 13. Créer des listes et la documentation
 
-## 11. Raccourcis clavier
+### Créer la documentation
+
+**Projet › Créer / mettre à jour la documentation…** crée automatiquement des feuilles dans le projet à partir de vos schémas, en DIN A4 ou DIN A3 :
+
+- **Page de garde** et **table des matières** (avant les feuilles de dessin).
+- **Liste des appareils**, **plan de bornes** et **plan de câbles** (après).
+- **Liste API :** La liste E/S de tous les modules API. Tout bloc ayant l'attribut `SPS` = `DI`, `DO`, `AI` ou `AO` compte comme module API (les symboles de « 10 PLC » l'ont).
+- D'autres listes que vous activez dans la boîte de dialogue : **liste des connexions**, **nomenclature**, **liste des renvois**, **aperçu des potentiels**, **aperçu des connecteurs**, **liste d'étiquettes** et **aperçu des révisions**.
+
+Dans la boîte de dialogue, vous choisissez les feuilles souhaitées, le modèle de cartouche, les données du projet, la police des documents (Arial par défaut, ISO par exemple au choix) et le format de feuille. Les feuilles de rapport sont recréées entièrement à chaque exécution. Les modifications que vous y faites à la main sont perdues. Vos propres feuilles de dessin restent inchangées.
+
+### D'où viennent les données ?
+
+Les listes sont créées à partir des masques (IND, MAN, TYP, PER), des bornes, des câbles et des fils qui les relient. Les emplacements sont indiqués sous la forme feuille/colonne/ligne. Dans les listes, les colonnes s'appellent : *ID* (IND), *Fabricant* (MAN), *Désignation de type* (TYP) et *Puissance* (PER).
+
+- **Fabricant (MAN) :** Apparaît dans la liste des appareils, le plan de bornes, le plan de câbles et la nomenclature. Dans la nomenclature, le champ MAN de l'appareil prime ; s'il manque, le fabricant du catalogue de pièces.
+- **Catalogue de pièces** (**Projet › Catalogue de pièces…**) : Vous y associez à chaque TYP fabricant, référence de commande et description. *Reprendre les types du dessin* saisit toutes les valeurs TYP trouvées ; vous n'avez plus qu'à compléter les indications. La nomenclature les reprend automatiquement.
+- **Lieu d'implantation :** La colonne *Lieu d'implantation* apparaît dans les listes d'appareils, de bornes et de câbles dès qu'au moins une feuille a un lieu d'implantation. Les mêmes repères à des lieux d'implantation différents comptent comme des appareils différents.
+- **Fonction :** La colonne *Fonction* vient des textes de fonction.
+
+### Numéroter automatiquement les appareils
+
+**Projet › Numéroter les appareils automatiquement** (commande `AUTONUM`) attribue des repères aux appareils qui n'ont qu'un préfixe (`-K` ou `K?`) : `-K1`, `-K2` … Les numéros continuent après le plus élevé déjà attribué. Les numéros déjà attribués ne changent jamais. Vous choisissez si tout le projet ou seulement la feuille actuelle est numéroté.
+
+### Le plan de bornes
+
+- Chaque barrette de bornes (par lieu d'implantation) commence sur une feuille distincte. Les longues barrettes se poursuivent sur les feuilles suivantes.
+- Les colonnes sont : barrette de bornes, lieu d'implantation, type, raccordement haut, borne (NUM), pont, raccordement bas et feuille/colonne/ligne.
+- Les bornes de la même barrette que vous reliez directement en haut ou en bas comptent comme **pont**. La colonne *Pont* n'apparaît que s'il y a au moins un pont.
+- Si une borne est reliée à une barre de potentiel (par exemple PE ou N), seul le nom du potentiel apparaît sous « Raccordement ».
+
+### Exporter des listes
+
+**Projet › Exporter les listes…** enregistre des listes en dehors de KatieCAD. Vous choisissez les listes souhaitées (le nombre entre parenthèses est le nombre de lignes) et, dans la fenêtre d'enregistrement, le format de fichier :
+
+- **Excel** (`.xlsx`) : Une feuille de calcul par liste.
+- **Tableur OpenDocument** (`.ods`) : Pour LibreOffice, une feuille par liste.
+- **Texte OpenDocument** (`.odt`) : Un document texte avec titre et tableau par liste.
+- **CSV :** Un fichier par liste, séparé par des points-virgules, UTF-8.
+
+Vous n'avez besoin ni d'Excel ni d'une bibliothèque supplémentaire.
+
+### Adapter les colonnes des listes
+
+Copiez `report_templates/geraete.example.json` et renommez la copie en `geraete.json`, `klemmen.json`, `kabel.json` ou `inhalt.json`. Vous pouvez ensuite modifier les colonnes. Vous en saurez plus dans `report_templates/README.md`.
+
+## 14. Planifier des bâtiments
+
+Les outils de construction se trouvent dans le menu **Insertion** et dans la barre d'outils **Construction**. Ils fonctionnent dans le plan 2D et en partie aussi directement dans la vue 3D.
+
+### Murs
+
+1. Choisissez **Insertion › Mur (bâtiment)…**.
+2. Indiquez l'**épaisseur du mur** et la **position de la ligne dessinée** (axe du mur, bord gauche ou droit) ainsi que la **hauteur du mur** (2500 mm par défaut).
+3. Cliquez successivement sur les points d'angle. Vous pouvez aussi saisir des coordonnées ou longueur et angle.
+4. Entrée ou clic droit termine le mur. Un clic sur le point de départ (ou la saisie de `S`) ferme un local.
+
+Les murs se trouvent sur un niveau propre appelé « Wände » (murs). Un double-clic sur un mur ouvre ses propriétés : épaisseur, position de la ligne, hauteur et **hachures** (aucune, oblique à 45°, croisées ou pleines).
+
+- **Joindre les murs :** Choisissez **Joindre les murs**, puis cliquez successivement sur deux murs. Ils sont joints à leurs extrémités les plus proches en un seul mur avec un angle d'onglet propre. Vous pouvez aussi sélectionner deux murs et choisir clic droit › *Joindre les murs*.
+- **Fermer le mur :** Cliquez une seconde fois sur le même mur (ou clic droit › *Fermer le mur*).
+- **Raccord en T :** Si un mur se termine contre un autre, il est prolongé ou raccourci jusqu'à son axe.
+- Si des murs se touchent ou se chevauchent, ils forment automatiquement un contour commun.
+- Avec **Échap**, vous abandonnez le mur commencé.
+
+### Portes, fenêtres et ouvertures
+
+- **Porte dans le mur / Fenêtre dans le mur :** Une fenêtre de propriétés apparaît d'abord, ses valeurs valent pour tous les clics suivants. Vous cliquez ensuite sur le mur. L'objet s'oriente selon la direction et l'épaisseur du mur, et une porte découpe l'ouverture dans le mur.
+- **Modèles de porte :** Un vantail, double porte, double porte avec grand vantail, rideau roulant et porte coulissante.
+- **Ouverture dans le mur :** Comme une fenêtre, mais sans vitrage.
+- Portes et fenêtres peuvent être sélectionnées, déplacées, copiées, symétrisées, pivotées et supprimées comme tous les objets. Avec les poignées d'extrémité, vous modifiez la largeur.
+- Un double-clic ouvre les propriétés : largeur, hauteur, pour les fenêtres la hauteur d'allège, pour les portes les cases *Charnière de l'autre côté* et *La porte s'ouvre vers l'autre côté du mur*.
+
+### Locaux
+
+Choisissez **Insertion › Local** et cliquez successivement sur les angles du local (aussi en L ou en U, de préférence avec l'accrochage aux objets sur les angles intérieurs des murs). Un clic sur le premier point ou Entrée ferme le local. Vous saisissez ensuite numéro et nom du local. KatieCAD calcule automatiquement la **surface en m²**. Seule l'inscription est visible. Un clic sur l'inscription affiche le cadre avec des poignées d'angle qui permettent de modifier la taille du local.
+
+### Étages
+
+Murs, portes, fenêtres, ouvertures, sol et plafond ont dans leur boîte de dialogue le champ **Étage** (0 = rez-de-chaussée). L'étage 1 commence sur la face supérieure du plafond au-dessus de l'étage 0, l'étage 2 sur le plafond au-dessus de l'étage 1, et ainsi de suite.
+
+**Affichage › Étage…** ouvre une fenêtre : *Tous* affiche tous les étages. Avec *Étage n*, vous ne voyez que les éléments de cet étage, et les nouveaux éléments sont créés sur lui. Le plafond au-dessus de l'étage est masqué pour que vous voyiez l'intérieur. Avec **Ancrer**, vous transformez la sélection en barre à côté de la zone de dessin. Dans la présentation, le choix vaut pour la fenêtre de vue active.
+
+### Sol, plafond, toit et escalier
+
+- **Sol / plafond** (**Insertion › Sol / plafond…**) : Indiquez genre, épaisseur et hauteur, et cliquez sur les points d'angle comme pour un local.
+- **Toit** (**Insertion › Toit…**) : Indiquez pente du toit, hauteur d'égout et étage. Avec *Toit pointu*, le toit monte jusqu'au faîte ; sinon vous indiquez une hauteur de toit. Cliquez ensuite sur les points d'angle du contour du toit. Un rectangle devient un toit à quatre pans. Avec les **arêtes de pignon** (numéros d'arêtes, par exemple « 2, 4 »), vous créez un toit à deux pans. Dans la vue 3D, le toit coupe les murs situés en dessous. Ne sont pas encore inclus : débord de toit, lucarnes et fenêtres de toit.
+- **Escalier** (**Insertion › Escalier…**) : Choisissez le genre (droit, en L, en U ou hélicoïdal) et indiquez largeur de l'escalier, hauteur d'étage, nombre de contremarches, giron et construction. Cliquez ensuite sur le point de départ et la direction de la volée. En option : garde-corps, limons, ligne de coupe et trémie automatique dans le plafond.
+
+Un double-clic sur sol, plafond, toit ou escalier modifie toutes les valeurs.
+
+### Chemins de câbles
+
+- **Chemin de câbles** (**Insertion › Chemin de câbles…**) : Indiquez largeur (en 3D aussi hauteur) et position de la ligne dessinée et cliquez successivement sur les points. Les chemins de câbles se trouvent sur le calque « CD ». En 2D, un chemin plat est créé, dans la vue 3D un corps.
+- **Joindre les chemins de câbles :** Cliquez successivement sur deux chemins. KatieCAD crée la pièce de liaison adaptée : raccord, coude ou pièce en T.
+- **Chemin de câbles d'armoire :** Le même outil dans la barre *Armoire* dessine les angles et dérivations sans chevauchement.
+
+## 15. Vue 3D et armoire électrique
+
+La vue 3D montre votre dessin en fil de fer. Vous l'activez et la désactivez avec l'icône du cube, avec **3D › Vue 3D activée/désactivée** ou avec la commande `3D`. Votre dessin 2D repose à plat sur le plan de base. Les outils 2D comme arc, ellipse, spline, ajuster, scinder, décalage et les outils électriques sont verrouillés en 3D.
+
+### Déplacer la vue
+
+- **Faire glisser avec le bouton central de la souris :** Fait tourner la vue.
+- **Faire glisser avec le bouton droit de la souris :** Déplace la vue.
+- **Molette de la souris :** Zoome.
+- **Double-clic avec le bouton central :** Affiche tout.
+- **Cube de vues** (en haut à droite) : Un clic sur une face règle la vue standard (Dessus, Face, Gauche …). Les flèches font tourner par étapes.
+- Les icônes en haut de la zone 3D activent et désactivent cube de vues, perspective et grille et règlent la vue isométrique.
+
+### Créer des corps
+
+Choisissez un corps (boîte, cylindre, cône, pyramide, sphère) dans la barre ou dans le menu **3D**. Cliquez d'abord sur la face sur laquelle le corps doit se tenir. Saisissez ensuite les dimensions dans la ligne de saisie et validez avec Entrée :
+
+- Boîte : `longueur,largeur,hauteur` (par exemple `600,400,200`)
+- Cylindre et cône : `rayon,hauteur`
+- Pyramide : `coins,largeur,profondeur,hauteur`
+- Sphère : `rayon`
+
+Vous pouvez aussi dessiner une forme en 2D (rectangle, cercle, polyligne fermée), la sélectionner en 3D et faire glisser la flèche bleue Z vers le haut ou vers le bas. Un corps est alors créé (« tirer vers le haut »). Avec l'outil **Trou / perçage**, vous découpez des trous dans des corps.
+
+Avec les outils de dessin normaux, vous dessinez en 3D directement sur des faces : Passez la souris sur un corps, la face sous le curseur est mise en évidence en bleu, et le premier clic dessine sur cette face.
+
+### Modifier des corps
+
+- **Manipulateur :** Si vous sélectionnez un corps, les flèches X (rouge), Y (verte) et Z (bleue) apparaissent. Faites glisser une flèche pour déplacer le corps sur cet axe. Pour une distance exacte, saisissez le nombre pendant que vous maintenez la flèche et validez avec Entrée.
+- **Modifier la taille** (commande `3DMASS`, ou double-clic sur le corps) : Modifie largeur, profondeur, hauteur ou rayon.
+- **Pivoter autour d'un axe…** (commande `3DROTATE`) et **Arrondir les arêtes…** (commande `3DFILLET`) se trouvent dans le menu **3D**.
+- **Étirer, déplacer et copier** fonctionnent aussi en 3D. Déplacer et copier demandent point de base et point cible ; les deux s'accrochent avec l'accrochage aux objets aux coins, milieux d'arêtes et centres.
+- **Bloc 3D :** Sélectionnez plusieurs corps et choisissez **3D › Créer un bloc 3D**. Le bloc est sélectionné et déplacé comme une unité. *Décomposer le bloc 3D* le sépare de nouveau.
+- **Fusionner les corps 3D :** Réunit au moins deux corps en un seul. Ensuite, les parties ne peuvent plus être modifiées séparément (Ctrl+Z les rétablit).
+- **Cotation 3D :** Cliquez sur deux points (les coins du corps s'accrochent), puis sur la position de la ligne de cote.
+- **Masquer les arêtes cachées :** Le bouton de la barre 3D montre les corps comme un modèle plein.
+
+### Armoire électrique, plaque de montage et barre omnibus
+
+Dans la barre *Armoire* et dans le menu **3D**, vous trouvez des composants prêts à l'emploi :
+
+- **Armoire électrique** (commande `CABINET`) : Cliquez sur la face sur laquelle elle doit se tenir. Dans la boîte de dialogue, vous choisissez une taille standard ou des dimensions libres et décidez si plaque de montage, paroi arrière, porte (avec poignée à gauche ou à droite), parois latérales et socle en font partie. La face avant est orientée vers l'avant. Avec un double-clic, vous modifiez l'armoire plus tard.
+- **Plaque de montage** (commande `MOUNTINGPLATE`) : Une plaque sans armoire. Taille dans la liste ou libre.
+- **Barre omnibus** (commande `BUSBAR`) : Un jeu de une à cinq barres plates en cuivre (L1, L2, L3, N, PE) avec profil, entraxe des pôles et tracé réglables.
+- **Rail DIN** (commande `DINRAIL`) : Cliquez sur le chemin de câbles supérieur et sur l'inférieur, et KatieCAD place le rail DIN centré entre eux.
+
+Vous placez plaque de montage et barre omnibus en deux étapes : D'abord vous cliquez sur la position (le point d'insertion s'accroche avec l'accrochage aux objets), puis une seconde fenêtre demande profondeur et hauteur par rapport au point cliqué.
+
+### 3D dans la présentation
+
+Dans la présentation, cliquez sur une fenêtre de vue et activez-y la vue 3D. La fenêtre de vue montre le modèle en fil de fer et est imprimée à l'échelle. Activez la fenêtre de vue par un double-clic, puis faites-la tourner avec le bouton central de la souris. Avec clic droit › *Vue 3D dans cette fenêtre de vue*, vous choisissez une vue standard et activez **Masquer les arêtes cachées** et **Masquer les portes d'armoire** pour cette fenêtre de vue. Vous montrez ainsi la même armoire avec et sans porte sans la dessiner deux fois. Chaque fenêtre de vue a en outre son propre champ **Étage**.
+
+Si vous cotez dans la présentation des points à l'intérieur d'une fenêtre de vue, la cote affiche la valeur du modèle (et non la mesure sur le papier). La valeur n'est la longueur réelle que si la vue est alignée exactement sur un axe. En tournant, la vue s'accroche donc exactement à une direction standard jusqu'à 4° d'écart.
+
+## 16. Touches, actions de la souris et commandes
+
+Sur Mac, utilisez **Cmd** au lieu de **Ctrl**. La touche **F1** (**Aide › Raccourcis clavier et commandes**) ouvre une liste complète avec recherche de toutes les touches, actions de la souris et commandes.
+
+### Touches
 
 | Touche | Fonction |
 |---|---|
-| Ctrl+S | Enregistrer (sans demander quand le dessin a déjà un fichier, et dans un projet) |
+| Ctrl+S | Enregistrer |
 | Ctrl+Maj+S | Enregistrer sous |
 | Ctrl+P | Imprimer |
 | Ctrl+Z / Ctrl+Y | Annuler / Rétablir |
@@ -467,89 +650,82 @@ manuelles y sont perdues ; vos feuilles de dessin ne sont pas touchées.
 | Ctrl+Maj+C | Copier avec point de base |
 | Ctrl+D | Dupliquer (avec décalage) |
 | Ctrl+A | Tout sélectionner |
-| Suppr | Supprimer la sélection |
-| Échap | Annuler / vider la sélection |
-| F1 | Fenêtre listant tous les raccourcis clavier, actions souris et commandes (défilante, avec recherche ; aussi Aide > Raccourcis clavier et commandes) |
-| F2 | Propriétés de la feuille (nom, emplacement de montage) |
-| F3 / F7 / F8 / F9 | Accrochage aux objets / afficher la grille / ortho / accrochage à la grille |
-| F4 | Afficher / masquer le panneau latéral |
-| F11 | Plein écran activé / désactivé |
-| Ctrl+B | Insérer un bloc/appareil (sélection de bloc) |
 | Ctrl+F | Rechercher et remplacer |
+| Ctrl+B | Insérer un bloc/appareil |
+| Ctrl+1 | Propriétés |
+| Suppr | Supprimer la sélection |
+| Échap | Annuler / désélectionner |
+| F1 | Raccourcis clavier et commandes |
+| F2 | Propriétés de la feuille |
+| F3 | Accrochage aux objets activé/désactivé |
+| F4 | Afficher/masquer la barre latérale |
+| F7 | Afficher la grille activé/désactivé |
+| F8 | Ortho activé/désactivé |
+| F9 | Accrochage à la grille activé/désactivé |
+| F11 | Plein écran activé/désactivé |
 | G | Tout afficher (zoom étendu) |
-| B / I / BL / X | Créer un bloc / insérer / sélection de bloc (comme I) / décomposer (dans la ligne de commande) |
 
-Sur Mac, Cmd remplace Ctrl.
+### Souris
 
-## 12. Astuces et questions fréquentes
+| Action | Effet |
+|---|---|
+| Clic gauche | Sélectionner ou fixer un point |
+| Glisser avec le gauche | Fenêtre de sélection (gauche→droite : entièrement à l'intérieur, droite→gauche : en contact) |
+| Double-clic gauche | Propriétés de l'objet |
+| Molette de la souris | Zoom |
+| Glisser avec le bouton droit ou central | Déplacer la vue |
+| Clic droit | Menu contextuel ; pendant le dessin : terminer l'outil |
+| Double-clic central ou droit | Tout afficher |
 
-- **« Créer un appareil à partir de la sélection » dit que le masque manque :** le masque doit faire
-  partie de la sélection. Tirez le rectangle de gauche à droite et assez grand pour contenir tout son
-  texte. Si le masque se trouve déjà dans un bloc placé, décomposez d'abord ce bloc
-  (X).
-- **Un fil n'est pas créé :** les points de connexion doivent être exactement alignés et leurs
-  directions doivent concorder. Activez l'accrochage aux objets (F3) pour les atteindre précisément.
-- **Les listes affichent « → L1 » ou similaire :** le circuit se termine à un renvoi sans
-  contrepartie unique (ou à un potentiel comme L1). C'est voulu.
-- **Les bornes apparaissent sans bornier :** saisissez IND sur la première borne de
-  la rangée ; celles de droite le reprennent.
-- **Une seule boîte de dialogue à la fois :** ouvrir une nouvelle boîte de dialogue ferme la précédente.
-- **Sécurité :** les feuilles de dessin sont enregistrées automatiquement quand vous changez de feuille. Utilisez
-  Ctrl+S pour enregistrer le projet à tout moment.
+### Commandes importantes pour la ligne de saisie
 
-**Linux - barre de menus :** sous Linux, KatieCAD dessine sa propre barre de menus (un clic l'ouvre ; un clic ailleurs, Échap ou le passage à un autre programme la ferme ; F10 et les touches fléchées fonctionnent). Pour retrouver les menus Tk standard, démarrez avec `KATIECAD_NATIVE_MENU=1 python3 main.py`.
+| Commande | Fonction |
+|---|---|
+| `L`, `CIRCLE`, `REC`, `T` | Ligne, cercle, rectangle, texte |
+| `M`, `CO`, `RO`, `SC`, `MI` | Déplacer, copier, pivoter, échelle, symétrie |
+| `AR`, `STR`, `TR`, `BR` | Réseau, étirer, ajuster, scinder |
+| `O`, `F`, `CHAMFER`, `LENGTHEN` | Décalage, arrondir, chanfrein, modifier la longueur |
+| `MEASURE`, `DI` | Mesurer une distance |
+| `FIND`, `QSELECT`, `MA` | Rechercher et remplacer, sélection rapide, reproduire les propriétés |
+| `B`, `I`, `X` | Créer, insérer, décomposer un bloc |
+| `ATTDEF`, `ATTEDIT` | Définir, modifier un attribut |
+| `XREF` | Références externes |
+| `ZG`, `G` | Tout afficher |
+| `U` | Annuler |
+| `WALL`, `DOOR`, `WINDOW`, `ROOM` | Outils de construction |
+| `PIN`, `MASKE`, `KLEMME`, `KABEL`, `QV`, `LEITUNG` | Outils électriques |
+| `3D`, `CABINET`, `BOX` | Vue 3D, armoire électrique, boîte |
 
-## Contrôle du projet / miroir de contacts
-**Projet › Contrôler le projet…** contrôle toutes les feuilles de dessin : appareils principaux et câbles en double, parties auxiliaires sans appareil principal, bornes en double, renvois qui apparaissent plus de deux fois / sans contrepartie / avec deux fois le même type de flèche, et connexions de bornes ouvertes. Un double-clic sur un constat permet d'y aller. Marquez les renvois qui, volontairement, n'ont pas de contrepartie (alimentation, remise) avec **Remise / externe** dans la boîte de dialogue des renvois. De tels renvois ne pointent nulle part et ne sont jamais ciblés par d'autres : le même texte (par ex. `L1`) peut apparaître autant de fois que voulu, sans `L1.1`, `L2.1` ... La vue des potentiels les liste quand même.
+## 17. Résoudre des problèmes et questions fréquentes
 
-**Miroir de contacts :** dans la boîte de dialogue de l'appareil (modifier les attributs ou le masque d'appareil), choisissez *Affichage* : liste de références, miroir de contacts à droite du symbole, ou — pour les relais — en dessous. Les contacts proviennent des parties auxiliaires de même repère ; l'ouverture/fermeture/commutation est déduite des étiquettes des broches (13/14, 21/22, 11/12/14 ...).
+### Dessiner et modifier
 
-**Déplacer le miroir de contacts :** sélectionnez l'appareil — une poignée jaune apparaît en haut à gauche du miroir. Faites-la glisser pour déplacer librement le miroir ; la position reste relative à l'appareil. Elle est réinitialisée quand le mode d'affichage change.
+- **Un point ne tombe pas exactement :** Activez l'accrochage aux objets (F3). Vous pouvez aussi saisir les coordonnées dans la ligne de saisie.
+- **Un objet ne peut pas être sélectionné :** Vérifiez si son calque est masqué et si l'outil *Sélection* est actif.
+- **J'ai fait une erreur :** Appuyez sur Ctrl+Z. Dans un projet, annuler vaut pour chaque feuille séparément.
 
-## Propriétés (Ctrl+1)
-**Du calque (couleur et épaisseur) :** la zone de couleur de la barre d'outils a une case à cocher **Du calque** à côté du champ de couleur, et la boîte de dialogue de couleur a un bouton **Du calque** : les nouveaux objets prennent alors la couleur du calque courant (le champ de couleur l'affiche). Dans la liste **Épaisseur**, **Du calque** est la première entrée : l'épaisseur de trait vient alors du calque et le suit. Avec une sélection, changer l'épaisseur l'applique aussi aux objets existants ; la fenêtre des propriétés (double-clic) et la palette des propriétés (Ctrl+1) offrent le même choix « Du calque ».
+### Électrique
 
-**Changer le calque d'une sélection :** sélectionnez des objets et choisissez un calque dans la liste des calques de la barre d'outils (à côté de « Gérer les calques ») : tous les objets sélectionnés passent à ce calque en un clic. Le calque courant pour les nouveaux objets reste inchangé (comme dans AutoCAD) ; sans sélection, la liste fixe le calque courant. Annuler avec Ctrl+Z. La liste affiche aussi toujours le calque de l'objet cliqué (*VARIE* pour une sélection mixte) ; sans sélection et pendant le dessin, elle affiche le calque courant.
+- **« Créer un appareil depuis la sélection » indique que le masque manque :** Le masque doit aussi être sélectionné. Tracez la fenêtre de gauche à droite assez grande pour que le texte du masque soit entièrement à l'intérieur. Si le masque fait déjà partie d'un bloc inséré, décomposez d'abord le bloc (commande `X`).
+- **Un fil ne se crée pas :** Les points de raccordement doivent se trouver exactement l'un sous l'autre ou l'un à côté de l'autre et leurs directions doivent concorder.
+- **Les listes affichent « → L1 » ou similaire :** Le trajet de courant se termine à un renvoi sans vis-à-vis clair ou à un potentiel comme L1. C'est voulu.
+- **Des bornes apparaissent sans barrette de bornes :** Saisissez IND sur la première borne de la rangée. Les bornes à sa droite la reprennent.
 
-Les nouveaux objets démarrent désormais **Du calque** — changez la couleur d'un calque et tous les objets qu'il contient changent avec lui. Ce n'est que si vous choisissez délibérément votre propre couleur dans le champ de couleur que les nouveaux objets la gardent. Pour des objets dessinés plus tôt avec leur propre couleur, utilisez Sélection › Propriétés › Couleur › « Du calque ».
+### Enregistrer et fichiers
 
-Édition › Propriétés ouvre une fenêtre pour la sélection courante, même mixte (lignes, textes, symboles ...) : calque, couleur (ou « Du calque »), type de ligne, épaisseur de trait et — dès que des textes en font partie — hauteur, angle et police du texte. Les valeurs différentes s'affichent comme *VARIÉ* ; une modification s'applique aussitôt à tous les objets sélectionnés.
+- **Les feuilles de dessin sont enregistrées automatiquement au changement de feuille.** Avec Ctrl+S, vous pouvez enregistrer le projet à tout moment.
+- **Un fichier est endommagé ou mal enregistré :** Cherchez à côté du fichier la sauvegarde `<nom du fichier>.bak`.
+- **Anciens fichiers :** Les fichiers dans l'ancien format (`.cadjson`, `.katieblock`, `.katieprj`) peuvent toujours être ouverts et modifiés. À l'enregistrement, ils sont écrits dans le nouveau format ; l'ancien fichier reste comme `.bak`.
 
-## Échelle et symétrie
-**Édition › Échelle** (commande `SCALE`/`SC`, aussi dans le menu du clic droit) : sélectionnez des objets, Entrée, choisissez le point de base, saisissez le facteur (par ex. `2` ou `0,5`). Les blocs sont mis à l'échelle avec leurs dimensions ; les éléments électriques à taille fixe (jonctions, renvois, masques, bornes) gardent leur taille et se déplacent seulement vers la nouvelle position.
+### Affichage
 
-**Ordre d'affichage :** ce qui se trouve au-dessus de quoi suit l'ordre dans lequel les objets ont été dessinés (le dernier dessiné est au-dessus). Sélectionnez des objets, puis **Édition › Ordre d'affichage** (aussi dans le menu du clic droit) : **Premier plan**, **Avancer**, **Reculer** ou **Arrière-plan**. L'ordre entre les objets sélectionnés est conservé ; dans une présentation, cela s'applique aux objets de la présentation. Annuler avec Ctrl+Z.
+- **Tout est trop petit (écran 4K) :** Sous **Paramètres › Taille de l'interface**, choisissez 150 % ou 200 % et redémarrez.
+- **Sur Mac, l'affichage est incorrect :** Décochez **Paramètres › Affichage net (Retina)** et redémarrez.
+- **La vue 3D saccade ou affiche des erreurs :** KatieCAD dessine la 3D avec la carte graphique. En cas d'erreur, il passe de lui-même à un affichage classique. Vous pouvez aussi désactiver le dessin par la carte graphique en démarrant KatieCAD avec la variable d'environnement `KATIECAD_GPU3D=0`.
+- **Sous Linux, la barre de menus a un autre aspect :** KatieCAD la dessine lui-même. Si vous souhaitez les menus standard de Tk, démarrez avec `KATIECAD_NATIVE_MENU=1`.
+- **Le plein écran ne peut pas être quitté :** Appuyez sur F11 ou choisissez **Affichage › Plein écran**.
 
-**Édition › Symétrie** (commande `MIRROR`/`MI`, aussi dans le menu du clic droit) : sélectionnez des objets, Entrée, choisissez deux points de l'axe de symétrie (aperçu en direct), puis décidez si les originaux sont supprimés. Les textes restent lisibles (non symétrisés) ; les blocs, broches et étiquettes comprises, sont symétrisés correctement et restent des appareils.
+### Aide en cas d'erreurs
 
-## Projet entier en un seul fichier DXF / DWG
-**Projet › Exporter le projet en DWG / DXF…** (type de fichier dans la boîte de dialogue d'enregistrement) évalue toutes les feuilles comme à l'impression (présentation avec cadre, cartouche et fenêtres de vue) et les place côte à côte dans un fichier DXF : 4 feuilles par ligne, puis une nouvelle ligne. Chaque feuille est sur son propre calque (`Blatt_01` ...), plus `Blattgrenze` et `Blattnamen`.
-
-## Fenêtre d'informations et journal
-Aide › À propos affiche le logo, la version et la licence. **Licence** ouvre le texte de la licence ; **Journal** ouvre le fichier de journal (`katiecad-log.txt` dans le dossier de configuration de KatieCAD) dans votre éditeur de texte par défaut – utile pour les rapports d'erreur. Le journal de la session précédente est conservé sous `katiecad-log.txt.old`.
-
-## Emplacement de montage (propriétés de la feuille)
-Appuyez sur **F2**, double-cliquez une feuille ou faites clic droit > *Propriétés de la feuille…* pour régler le nom de la feuille et son **emplacement de montage** (par ex. « Armoire UV1 »). Il s'applique automatiquement à chaque objet de la feuille et n'est pas copié dans les objets : changez-le et le cartouche et les listes suivent aussitôt. Dans le cartouche, un attribut avec l'étiquette `PLACE` (allemand `EINBAUORT`) l'affiche. Les listes des appareils, bornes et câbles reçoivent une colonne *Emplacement* (seulement si au moins une feuille a un emplacement) ; le même repère d'appareil à des emplacements différents compte comme des appareils différents. Les feuilles de rapport n'ont pas d'emplacement.
-
-Cotations : **Insertion > Cotation > Cotation de rayon (DR)** et **Cotation de diamètre (DD)** — cliquez un cercle ou un arc, puis la position du texte.
-
-## Plan de borniers : pontages
-Ordre des colonnes : bornier, emplacement, type, **connexion haut, borne (NUM), pontage, connexion bas**, feuille/colonne/ligne. Les bornes du même bornier que vous reliez en haut ou en bas comptent comme un pontage : la colonne *Pontage* montre une ligne avec des points aux bornes reliées (les pontages qui se chevauchent utilisent des pistes séparées). La destination n'apparaît alors que sur la première borne du pontage ; les autres cellules restent vides. La colonne n'apparaît que s'il existe au moins un pontage.
-
-Si une borne se trouve sur un rail de potentiel (par ex. PE ou N), « connexion haut/bas » n'affiche que le nom du potentiel. Condition : le réseau contient un point de connexion libre ou un renvoi nommé exactement comme la borne (NUM).
-
-Dans le plan de borniers, chaque bornier (par emplacement) commence sur sa propre feuille ; les longues rangées se poursuivent sur les feuilles suivantes.
-Les feuilles du plan de borniers portent le nom de leur bornier, par ex. « Klemmenplan X1 » (avec un emplacement, placé en premier : « Klemmenplan +1 -X1 » ; plusieurs feuilles pour un bornier : « ... X1 2/3 »). Cela vaut aussi pour le sommaire et le cartouche.
-
-Dans les **propriétés de la feuille (F2)**, vous réglez aussi le **type de feuille** (schéma de circuit, vue de tableau, vue d'ensemble, présentation ou texte libre) et une **description**. Les deux apparaissent dans le sommaire ; sans saisie, le type est « Schéma de circuit » et la description reste vide.
-
-## Importer un PDF
-**Fichier > Importer…** (choisissez un fichier PDF) lit une page d'un PDF comme géométrie vectorielle (pas comme image). Choisissez la page et un **facteur d'échelle** (1 = taille papier ; saisissez 50 pour un tracé au 1:50). Si le PDF contient des calques (comme écrits par AutoCAD ou BricsCAD avec « inclure les informations de calque »), ils deviennent des calques KatieCAD de mêmes noms ; les calques masqués dans le PDF restent masqués. Sans calques, tout va sur le calque « PDF ». Importés : lignes, polylignes, rectangles, courbes, cercles, textes et remplissages pleins. Non importés : images raster (par ex. PDF numérisés), motifs de hachures, types de ligne en pointillés et détourage. Les textes arrivent parfois en fragments. L'import n'utilise que des bibliothèques sous licence libre (pypdf) ; KatieCAD reste sous licence BSD-3-Clause. Pour l'essayer depuis les sources : `pip install pypdf` (aussi dans `requirements.txt`).
-
-## Importer une image
-
-Remarque : l'export PDF écrit les calques KatieCAD comme calques PDF. Vous pouvez les activer ou les désactiver dans les lecteurs PDF et réimporter un tel PDF dans KatieCAD avec les mêmes noms de calques.
-**Fichier > Importer…** (choisissez un fichier image) insère une photo ou un graphique (PNG, JPG, BMP, GIF, TIFF). L'image est stockée dans le dessin, le fichier d'origine n'est donc plus nécessaire. Redimensionnez avec la poignée de coin jaune ou **Échelle** ; déplacer, tourner et symétriser fonctionnent comme pour les autres objets. Les grandes images sont réduites à 2400 pixels au maximum sur le grand côté. Les images apparaissent dans la sortie PDF ; à l'export DXF, le fichier image est écrit à côté du fichier DXF. L'export DXF du projet n'inclut pas les images.
-
-## Aide et guide dans le programme
-**Aide › Guide de l'utilisateur** ouvre ce guide rapide dans une fenêtre à part, en allemand, anglais, espagnol ou français (choix en haut de la fenêtre ; elle démarre dans la langue du programme et ne la modifie pas). Les chapitres sont à gauche, le texte à droite. Si vous saisissez un terme dans le champ de recherche, la liste n'affiche que les chapitres contenant des résultats ; Entrée passe au résultat suivant. Échap ferme la fenêtre. **Aide › Raccourcis clavier et commandes** (F1) liste toutes les touches, actions de la souris et commandes, **Aide › Vérifier les champs du cartouche...** indique quels champs connaît un cartouche, et **Aide › À propos** affiche la version, la licence et le journal.
+- **Aide › À propos › Journal** ouvre le fichier journal `katiecad-log.txt` dans l'éditeur par défaut. Il aide pour les messages d'erreur. Le fichier de la session précédente est conservé sous `katiecad-log.txt.old`.
+- Signalez les erreurs sur GitHub (`Merecete/KatieCAD`) et joignez le fichier journal.

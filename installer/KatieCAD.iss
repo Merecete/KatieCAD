@@ -40,10 +40,10 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
 [Messages]
-german.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nKatieCAD ist ein 2D-CAD-Programm mit Elektro-CAD, Schaltschrank-Planung und einfachem 3D – kostenlos und quelloffen (BSD-3-Clause-Lizenz).%n%nSchließen Sie vor dem Fortfahren bitte alle anderen Anwendungen.
-french.WelcomeLabel2=Cet assistant installe [name/ver] sur votre ordinateur.%n%nKatieCAD est un logiciel de DAO 2D avec schémas électriques, conception d'armoires et 3D simple – gratuit et open source (licence BSD à 3 clauses).%n%nVeuillez fermer toutes les autres applications avant de continuer.
-spanish.WelcomeLabel2=Este asistente instalará [name/ver] en su equipo.%n%nKatieCAD es un programa de CAD 2D con CAD eléctrico, planificación de armarios y 3D sencillo: gratuito y de código abierto (licencia BSD de 3 cláusulas).%n%nAntes de continuar, cierre las demás aplicaciones.
-english.WelcomeLabel2=This wizard installs [name/ver] on your computer.%n%nKatieCAD is a 2D CAD program with electrical CAD, cabinet planning and simple 3D - free and open source (BSD 3-Clause license).%n%nPlease close all other applications before you continue.
+german.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nKatieCAD ist ein 2D-CAD-Programm mit Elektro-CAD, Schaltschrank-Planung und 3D – kostenlos und quelloffen (BSD-3-Clause-Lizenz).%n%nSchließen Sie vor dem Fortfahren bitte alle anderen Anwendungen.
+french.WelcomeLabel2=Cet assistant installe [name/ver] sur votre ordinateur.%n%nKatieCAD est un logiciel de DAO 2D avec schémas électriques, conception d'armoires et 3D – gratuit et open source (licence BSD à 3 clauses).%n%nVeuillez fermer toutes les autres applications avant de continuer.
+spanish.WelcomeLabel2=Este asistente instalará [name/ver] en su equipo.%n%nKatieCAD es un programa de CAD 2D con CAD eléctrico, planificación de armarios y 3D: gratuito y de código abierto (licencia BSD de 3 cláusulas).%n%nAntes de continuar, cierre las demás aplicaciones.
+english.WelcomeLabel2=This wizard installs [name/ver] on your computer.%n%nKatieCAD is a 2D CAD program with electrical CAD, cabinet planning and 3D - free and open source (BSD 3-Clause license).%n%nPlease close all other applications before you continue.
 
 [CustomMessages]
 german.AssocFiles=KatieCAD-Dateien (.kdraw, .kproj) mit KatieCAD öffnen (Doppelklick)

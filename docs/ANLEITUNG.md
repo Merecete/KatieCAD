@@ -33,7 +33,7 @@ KatieCAD ist ein CAD-Programm zum Zeichnen von technischen Plänen. Du zeichnest
 - allgemeine 2D-Zeichnungen mit Linien, Kreisen, Texten und Bemaßungen,
 - Elektro-Schaltpläne mit automatischen Leitungen, Klemmenplänen, Geräte- und Stücklisten,
 - Gebäudegrundrisse mit Wänden, Türen, Fenstern, Räumen, Dach und Treppen,
-- einfache 3D-Modelle, zum Beispiel einen Schaltschrank mit Montageplatte und Sammelschienen.
+- 3D-Modelle, zum Beispiel einen Schaltschrank mit Montageplatte und Sammelschienen.
 
 ### Die wichtigsten Begriffe
 

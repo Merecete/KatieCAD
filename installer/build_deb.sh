@@ -63,7 +63,7 @@ Description: 2D/3D CAD for electrical engineering (open source, BSD-3-Clause)
  .
  Wires, devices, cross references, terminals and cables, projects with
  several sheets, a symbol library, automatic documentation (device list,
- terminal plan, cable plan, parts list) and simple 3D modelling of control
+ terminal plan, cable plan, parts list) and 3D modelling of control
  cabinets. Licensed under the BSD 3-Clause license.
 CTRL
 # refresh the software-centre catalogue after (un)installing, so licence and description show up at once

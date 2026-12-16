@@ -5908,7 +5908,7 @@ def _ebene_tuple(e):
 
 
 class Koerper3D(Element):
-    """Simple 3D body for the wireframe view.
+    """3D body for the wireframe view.
 
     art "prisma":   base polygon `profil` extruded from z0 by `hoehe` (may be
                     negative = downwards): box, cylinder, extruded 2D shapes.

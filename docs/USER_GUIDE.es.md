@@ -1,440 +1,648 @@
-# KatieCAD – Guía rápida (Español)
+# KatieCAD – Manual (Español)
 
 > Versión alemana: [ANLEITUNG.md](ANLEITUNG.md) · Original en inglés: [USER_GUIDE.md](USER_GUIDE.md) · Versión francesa: [USER_GUIDE.fr.md](USER_GUIDE.fr.md)
 
-KatieCAD es un programa de CAD 2D con una ampliación para ingeniería eléctrica. Esta guía
-muestra dónde encontrar las funciones básicas. Sirve para refrescar la memoria si hace
-tiempo que no usas el programa, o si lo ves por primera vez.
+Este manual te explica paso a paso cómo trabajar con KatieCAD. Puedes leerlo desde el principio o abrir un capítulo cuando busques una función concreta. En el programa lo encuentras en **Ayuda › Guía del usuario**; allí también puedes buscar términos.
 
 ## Contenido
 
-1. [Inicio](#1-inicio)
-2. [La ventana de un vistazo](#2-la-ventana-de-un-vistazo)
-3. [Navegar, referencia a objetos, línea de comandos](#3-navegar-referencia-a-objetos-línea-de-comandos)
-4. [Dibujar y editar](#4-dibujar-y-editar)
-5. [Proyectos y hojas](#5-proyectos-y-hojas)
-6. [Modelo, presentación, marco, impresión](#6-modelo-presentación-marco-impresión)
-7. [Bloques y atributos](#7-bloques-y-atributos)
-8. [Eléctrico: dibujar un esquema](#8-eléctrico-dibujar-un-esquema)
-9. [Generar documentación](#9-generar-documentación)
-10. [Importar y exportar](#10-importar-y-exportar)
-11. [Atajos de teclado](#11-atajos-de-teclado)
-12. [Consejos y preguntas frecuentes](#12-consejos-y-preguntas-frecuentes)
+1. [Bienvenida a KatieCAD](#1-bienvenida-a-katiecad)
+2. [Inicio rápido: tu primer dibujo](#2-inicio-rápido-tu-primer-dibujo)
+3. [La ventana del programa](#3-la-ventana-del-programa)
+4. [Vista, referencias y línea de entrada](#4-vista-referencias-y-línea-de-entrada)
+5. [Dibujar](#5-dibujar)
+6. [Seleccionar y editar](#6-seleccionar-y-editar)
+7. [Capas, colores, líneas y fuentes](#7-capas-colores-líneas-y-fuentes)
+8. [Archivos: guardar, importar y exportar](#8-archivos-guardar-importar-y-exportar)
+9. [Proyectos y hojas](#9-proyectos-y-hojas)
+10. [Presentación, cajetín e impresión](#10-presentación-cajetín-e-impresión)
+11. [Bloques, atributos y referencias externas](#11-bloques-atributos-y-referencias-externas)
+12. [Eléctrico: dibujar esquemas](#12-eléctrico-dibujar-esquemas)
+13. [Crear listas y documentación](#13-crear-listas-y-documentación)
+14. [Planificar edificios](#14-planificar-edificios)
+15. [Vista 3D y armario eléctrico](#15-vista-3d-y-armario-eléctrico)
+16. [Atajos de teclado, acciones del ratón y comandos](#16-atajos-de-teclado-acciones-del-ratón-y-comandos)
+17. [Resolver problemas y preguntas frecuentes](#17-resolver-problemas-y-preguntas-frecuentes)
 
 ---
 
-## 1. Inicio
+## 1. Bienvenida a KatieCAD
 
-```
-python main.py
-```
+KatieCAD es un programa de CAD para dibujar planos técnicos. Con él dibujas, por ejemplo:
 
-o `python -m katiecad`. Opcionalmente, instala los paquetes adicionales con
-`pip install -r requirements.txt` (necesarios para importar DXF/DWG y exportar DXF). En Linux
-también necesitas `python3-tk`.
+- dibujos 2D generales con líneas, círculos, textos y acotaciones,
+- esquemas eléctricos con conductores automáticos, planes de bornes, listas de aparatos y listas de materiales,
+- plantas de edificios con muros, puertas, ventanas, habitaciones, tejado y escaleras,
+- modelos 3D, por ejemplo un armario eléctrico con placa de montaje y barras colectoras.
 
-El idioma se cambia en el menú **Configuración > Idioma** (Deutsch / English / Español / Français). Se recuerda.
+### Los términos más importantes
 
-## 2. La ventana de un vistazo
+- **Dibujo:** Un archivo con la extensión `.kdraw`. Contiene todo lo que has dibujado.
+- **Modelo:** El área de dibujo en la que dibujas a tamaño real (1 unidad = 1 milímetro, si no ajustas otra cosa).
+- **Presentación (layout):** La hoja de papel (por ejemplo DIN A4 apaisado). En la presentación están el marco del dibujo, el cajetín y las ventanas gráficas.
+- **Ventana gráfica (viewport):** Una ventana en la presentación que muestra una parte del modelo a una escala determinada.
+- **Proyecto:** Un conjunto de varias hojas de dibujo que van juntas (por ejemplo todas las páginas de un esquema). El archivo de proyecto tiene la extensión `.kproj`.
+- **Hoja:** Un dibujo individual dentro de un proyecto.
+- **Bloque:** Un grupo reutilizable de objetos, por ejemplo un símbolo eléctrico. Lo creas una vez y lo insertas tantas veces como quieras.
+- **Capa:** Una «transparencia» en la que están los objetos. Puedes mostrar y ocultar capas y dar un color a cada una.
 
-| Zona | Qué hace |
-|---|---|
-| **Barra de menús** | Archivo, Proyecto, Editar, Insertar, Ver, Bloques, Eléctrico, Configuración, Ayuda |
-| **Barras de herramientas** (una para herramientas, otra para eléctrico y otra para 3D, colocables libremente) | Herramientas de dibujo (Seleccionar, Línea, Polilínea, Círculo, Arco, Rectángulo, Texto, Acotación, Recortar, Partir) y herramientas eléctricas (Pin, Unión, Referencia cruzada, Máscara, Borne, Cable, …). También capa, tipo de línea, grosor de línea, color, unidad, escala y zoom. |
-| **Barra lateral** (a la izquierda, F4 la muestra/oculta) | la lista de hojas del proyecto (Deshacer / Rehacer son iconos a la izquierda de la segunda barra de herramientas, siempre visibles) |
-| **Área de dibujo** | Aquí dibujas. El modelo es el dibujo a escala 1:1, la presentación es la hoja de papel. |
-| **Línea de entrada** | Debajo del área de dibujo. Aquí se escriben comandos y coordenadas. |
-| **Barras de herramientas** | Las herramientas de dibujo son moradas y las eléctricas rojas; el zoom tiene iconos de lupa (+, -, "+ G" = zoom extensión) y un icono de restablecer. |
-| **Barra de estado** | Coordenadas del ratón, zoom, capa, selección, indicaciones de la herramienta activa y los interruptores de referencia a objetos, rejilla y ortogonal, además de la unidad y la escala del modelo (tras rejilla y captura; ocultas en una presentación) |
+### Idioma y ayuda
 
-La indicación de la barra de estado te dice siempre qué espera la herramienta activa.
-**ESC** cancela la operación en curso.
+- El idioma lo ajustas en **Configuración › Idioma** (Deutsch, English, Español, Français). Se guarda.
+- **Ayuda › Guía del usuario** abre este manual.
+- **Ayuda › Atajos de teclado y comandos** (tecla F1) muestra todas las teclas, acciones del ratón y comandos en una lista con búsqueda.
+- **Ayuda › Acerca de** muestra la versión y la licencia y, si hace falta, abre el archivo de registro (véase el capítulo 17).
 
-## 3. Navegar, referencia a objetos, línea de comandos
+## 2. Inicio rápido: tu primer dibujo
 
-**Con el ratón**
+En diez pasos dibujas un pequeño ejemplo y lo guardas. Todas las funciones se explican con más detalle en los capítulos siguientes.
 
-- Rueda del ratón: zoom (hacia el puntero).
-- Mantén pulsado el botón derecho y arrastra: desplaza la vista.
-- Clic derecho sin arrastrar (herramienta "Seleccionar"): menú contextual.
-- Doble clic con el botón central o derecho: mostrar todo (zoom extensión).
-  La tecla **G** hace lo mismo.
-
-**Referencia a objetos y ayudas** (interruptores en la barra de estado, también como teclas)
-
-| Tecla | Función |
-|---|---|
-| F3 | Referencia a objetos (punto final, punto medio, centro, intersección - también línea x círculo/arco y círculo x círculo -, cuadrante, perpendicular, más cercano) |
-| F7 | Mostrar rejilla |
-| F8 | Ortogonal (solo horizontal / vertical) |
-| F9 | Forzar rejilla |
-| F11 | Pantalla completa sí / no (también Ver > Pantalla completa): sin barra de título ni barra de tareas |
-
-**Tamaño de la interfaz (pantallas 4K / de alta resolución).** Si todo se ve demasiado pequeño en un monitor 4K, ajusta **Configuración > Tamaño de la interfaz** entre 100 y 300 % (p. ej. 150 % o 200 %). Esto agranda todo el programa (menús, barras de herramientas, diálogos, textos, área de dibujo) y se aplica **tras reiniciar**. También puedes usar la variable de entorno `KATIECAD_UI_SKALA` (p. ej. `150`); tiene prioridad. El ajuste se guarda en el archivo de configuración (`ui_skala`). Con 100 % no cambia nada.
-
-**Imagen nítida en Mac (Retina).** KatieCAD dibuja a resolución completa en pantallas Retina, los textos y los iconos son nítidos y el tamaño sigue siendo el habitual. Si algo se muestra mal en tu Mac, desactívalo en **Configuración > Imagen nítida (Retina)** (se aplica tras reiniciar; alternativamente `KATIECAD_RETINA=0`).
-
-**Línea de entrada.** Puedes introducir coordenadas como `x,y` y escribir comandos, por ejemplo
-`L` (línea), `K` (círculo), `REC` (rectángulo), `T` (texto), `M` (mover), `KO` o `CO`
-(copiar), `RO` (girar), `AR` (matriz), `STR` (estirar), `TR` (recortar), `BR` (partir),
-`ZG` (zoom extensión), `U` (deshacer), `B` (crear bloque), `I` (insertar bloque),
-`X` (descomponer bloque). Los comandos existen en alemán y en inglés.
-
-## 4. Dibujar y editar
-
-1. Elige una herramienta (barra de herramientas o menú **Insertar**), haz clic en puntos del dibujo o escribe
-   coordenadas en la línea de entrada.
-2. Con la herramienta **Seleccionar** seleccionas objetos: haz clic en un objeto o arrastra un
-   rectángulo. *De izquierda a derecha* selecciona solo los objetos que quedan completamente dentro del
-   rectángulo. *De derecha a izquierda* selecciona todo lo que toca el rectángulo. Los objetos nuevos
-   se añaden a la selección; **ESC** la borra.
-3. Edita los objetos seleccionados mediante el menú **Editar**: copiar, cortar, pegar, duplicar, mover,
-   copiar con punto base, girar, estirar, matriz, borrar (Supr).
-4. Arrastra los pinzamientos amarillos de un objeto seleccionado para modificarlo.
-5. Con doble clic sobre un objeto se abre su diálogo de edición (atributos de bloque, pin, referencia
-   cruzada, unión, máscara, borne, cable, campo de coordenadas …). En una ventana gráfica
-   la activa.
-6. **Deshacer** (Ctrl+Z) y **Rehacer** (Ctrl+Y) también están en la barra lateral.
+1. **Inicia el programa.** Se abre un dibujo vacío.
+2. **Dibuja un rectángulo.** Elige la herramienta **Rectángulo** (icono de la barra de herramientas o menú **Insertar › Rectángulo**). Haz clic en dos esquinas opuestas del área de dibujo.
+3. **Dibuja una línea.** Elige la herramienta **Línea**, haz clic en el punto inicial y luego en el punto final. Con **Esc** terminas la herramienta.
+4. **Dibuja con precisión.** Activa la **referencia a objetos** (tecla **F3**). Si ahora haces clic cerca de una esquina, el punto se engancha allí. Como alternativa, escribe coordenadas como `x,y` en la línea de entrada situada bajo el área de dibujo y confirma con Intro.
+5. **Escribe un texto.** Elige la herramienta **Texto**, haz clic en el lugar del dibujo y escribe el texto en el cuadro de diálogo.
+6. **Acota.** Elige la herramienta **Acotación**, haz clic en dos puntos y luego en el lugar de la línea de cota.
+7. **Cambia algo.** Elige la herramienta **Seleccionar**, haz clic en un objeto y muévelo con **Editar › Mover (punto base)**. Con los tiradores amarillos de un objeto seleccionado cambias directamente su tamaño y su forma.
+8. **Deshacer.** Con **Ctrl+Z** deshaces el último paso, con **Ctrl+Y** lo restableces.
+9. **Guardar.** Pulsa **Ctrl+S**. La primera vez eliges carpeta y nombre en el cuadro de archivos. El archivo recibe la extensión `.kdraw`.
+10. **Sacar como PDF.** Elige **Archivo › Imprimir…** (Ctrl+P) y luego **Guardar PDF…**.
 
-Más ayudas de dibujo: **acotaciones** (incluidos radio y diámetro), **selección de
-sombreado** (menú Insertar), **capas** (botón "Capas…") y color, tipo de línea y
-grosor de línea en la barra de herramientas.
+En el Mac usa la tecla **Cmd** en lugar de **Ctrl**.
 
-**Buscar y reemplazar (Ctrl+F, Editar > Buscar y reemplazar, comando `FIND`):** introduce el texto buscado y el texto nuevo y elige el ámbito *Hoja actual*, *Todo el proyecto* o **Solo la selección** (busca y reemplaza únicamente en los objetos seleccionados antes; si al abrir la ventana hay algo seleccionado, el ámbito ya está ajustado a ello). KatieCAD lista todas las coincidencias con hoja, tipo de objeto y campo y muestra al lado el texto nuevo. Busca en textos, textos de cotas, referencias cruzadas, máscaras (IND/TYP/PER ...), bornes, cables, pins y atributos de bloque (por tanto, también en la designación de los aparatos). **Haz doble clic en una coincidencia** para saltar al objeto: KatieCAD abre la hoja si hace falta, selecciona el objeto y hace zoom sobre él; la ventana de búsqueda permanece abierta y se aparta. Opcional: distinguir mayúsculas, solo palabras completas. *Reemplazar seleccionados* modifica solo las filas marcadas, *Reemplazar todo* todas. Los cambios en la hoja abierta se pueden deshacer con Ctrl+Z; los cambios en otras hojas se guardan de inmediato y allí no se pueden deshacer (KatieCAD pregunta antes).
+## 3. La ventana del programa
 
-**Igualar propiedades (Editar > Igualar propiedades, comando `MA`):** haz clic primero en el objeto de origen y después, uno tras otro, en los objetos de destino. Se copian capa, color, tipo de línea y grosor de línea; en los textos también altura y fuente, en los sombreados ángulo y espaciado. ESC o clic derecho termina.
+De arriba abajo, la ventana se compone de estas áreas:
 
-**Rotulación normalizada (fuentes "ISO" e "ISO kursiv"):** una fuente de trazo único integrada en KatieCAD, basada en ISO 3098 / DIN 6776 (tipo B): mayúsculas 10/10 h, minúsculas 7/10 h con astas descendentes 3/10 h, grosor de trazo 1/10 h (negrita: 1,5/10 h), espaciado de letras y palabras como es habitual en la norma; la variante inclinada se inclina 15 grados. Se elige como cualquier otra fuente en la lista de fuentes de la barra de herramientas, en el diálogo de texto, en las propiedades, para cotas y habitaciones, y en el diálogo de documentación para todas las hojas de informe. No hace falta instalarla en ningún sitio y se ve igual en todos los ordenadores, en pantalla y en el PDF (los trazos se dibujan como líneas, así que no se necesita ningún archivo de fuente). Contiene A-Z, a-z, 0-9, diéresis y la ß, Ø ø Ω µ ° ± ² ³ € y los signos de puntuación y matemáticos habituales; los caracteres que faltan aparecen como un cuadradito. Nota: la fuente es un dibujo original que sigue las proporciones de la norma, no una plantilla normalizada oficial. **Exportación DXF (Configuración > Exportación DXF de la fuente ISO):** *Como texto* escribe textos DXF normales con el estilo de texto "ISO" (archivo de fuente `isocp.shx`, disponible en AutoCAD y BricsCAD; el aspecto, el ancho y la inclinación pueden diferir ligeramente): el texto sigue siendo editable allí. *Como líneas* escribe cada trazo como una polilínea: se ve igual en todos los programas, pero ya no es texto y el archivo crece. La elección se recuerda.
+- **Barra de menús:** Archivo, Proyecto, Editar, Insertar, Ver, Bloques, Eléctrico, 3D, Configuración, Ayuda.
+- **Barras de herramientas:** Iconos de las funciones más importantes. Hay una barra para herramientas de dibujo (morada), una para herramientas eléctricas (roja), una para 3D y una para construcción y otra para armario. Si dejas el ratón un momento sobre un icono, aparece su nombre. La herramienta activa tiene un fondo más claro.
+- **Ajustes para objetos nuevos:** En la barra eliges capa, color, tipo de línea, grosor de línea, unidad y escala. Valen para todo lo que dibujes a continuación.
+- **Barra lateral** (izquierda): En un proyecto muestra la lista de hojas. **F4** la oculta y la muestra.
+- **Área de dibujo:** Aquí dibujas. Si tienes varios dibujos abiertos, cada uno tiene su propia pestaña.
+- **Línea de entrada** (bajo el área de dibujo): Aquí escribes coordenadas y comandos.
+- **Barra de estado** (abajo del todo): Muestra coordenadas del ratón, zoom, capa y selección, además de una indicación de lo que espera a continuación la herramienta activa. Allí también activas y desactivas referencia a objetos, cuadrícula y orto.
 
-**Fuentes propias (Configuración > Gestionar fuentes...):** elige cualquier fuente instalada en este ordenador (TrueType/OpenType); aparece entonces junto a las siete fuentes estándar en la lista de fuentes de la barra de herramientas, el diálogo de texto y las propiedades. La elección se guarda; para **quitar** una fuente, desmárcala en la misma ventana ("Solo seleccionadas" muestra únicamente las activas, "Deseleccionar todo" vacía la lista). El ancho del texto se calcula con los anchos reales de los caracteres de la fuente, y el **PDF incrusta las fuentes** (legible en ordenadores sin esa fuente). Las fuentes marcadas "(solo pantalla)" (p. ej. OTF con contornos CFF) o con una restricción de incrustación aparecen en Helvetica en el PDF. Si abres un dibujo que usa una fuente instalada aquí pero no elegida, se activa automáticamente durante la sesión; si falta por completo, KatieCAD muestra una fuente sustituta. La fuente de trazo de los textos 3D no se ve afectada.
+### Colocar las barras de herramientas
 
-**Esquema de colores (Configuración > Esquema de colores):** menús, barras de herramientas, barras laterales y diálogos tienen tres esquemas de color: **Violeta** (predeterminado), **Negro** y **Claro**. El cambio se aplica al instante y se recuerda para el próximo inicio. El fondo del dibujo no se toca (se ajusta con *Fondo*; elige allí uno claro). **El fondo (modelo y presentación) es solo un ajuste del programa:** se guarda en tu ordenador y ya no en el archivo de dibujo o de proyecto; un archivo guardado por alguien con fondo blanco se abre con tu propio fondo (los archivos antiguos se leen igual, se ignora su fondo guardado); el contenido del dibujo, las capas y la salida impresa/PDF no cambian. Los diálogos que ya están abiertos adoptan el nuevo esquema la próxima vez que se abran.
+- Arrastra una barra por el tirador ⋮⋮ de su comienzo hasta el borde superior, inferior, derecho o izquierdo de la ventana. Allí se engancha.
+- Con un clic derecho sobre una barra la ocultas. El mismo menú vuelve a mostrar las barras ocultas y restablece la disposición predeterminada.
+- Todos los ajustes los encuentras también en **Ver › Colocar barras de herramientas (iconos)**.
 
-**Fondo del dibujo (Configuración > Fondo del modelo... / Fondo de la presentación...):** ajusta el color de fondo de la vista del modelo o de la presentación, a elección libre o mediante el campo **Preajuste** (Predeterminado, Blanco/papel, Negro, Gris oscuro, Gris claro, Azul, Beige) (se recuerda en el programa y vale para todos los dibujos).
+### Ajustar el aspecto
 
-**Color de la rejilla (Configuración > Color de la rejilla... / Restablecer color de la rejilla; desde 1.1.6):** ajusta el color de la rejilla en el área del modelo. En la barra inferior, junto a *Fondo*, hay el campo de color *Rejilla:* y una lista (Predeterminado, Violeta, Gris, Azul, Verde, Rojo, Naranja, Blanco, Negro); *Predeterminado* vuelve al color original de la rejilla. Los puntos y las líneas menores y mayores se mezclan a partir del color elegido y del fondo, de modo que la rejilla sigue siendo discreta sobre fondos claros y oscuros. La elección se recuerda en el programa y vale para todos los dibujos.
+- **Configuración › Combinación de colores:** Violeta (predeterminado), Negro o Claro. El cambio se aplica enseguida.
+- **Configuración › Fondo del modelo… / Fondo de la presentación…:** Color de fondo del área de dibujo. Vale para tu programa, no para el archivo de dibujo.
+- **Configuración › Color de la cuadrícula…:** Color de la cuadrícula.
+- **Configuración › Tamaño de la interfaz:** Si en una pantalla de alta resolución (4K) todo se ve demasiado pequeño, elige aquí 150 % o 200 %. El cambio se aplica tras reiniciar.
+- **Ver › Pantalla completa** (tecla F11): Oculta la barra de título y la barra de tareas.
 
-**Mostrar velocidad de dibujo (Configuración; desde 1.1.6):** tras cada redibujado, la barra de estado muestra cuánto tardaron el cálculo del modelo, los elementos y la rejilla, además del número de elementos y objetos. Útil para encontrar cuellos de botella en dibujos grandes; no se guarda.
+## 4. Vista, referencias y línea de entrada
 
-**Barra de herramientas:** las herramientas son iconos (dibujo morado, eléctrico rojo). Deja el ratón sobre un icono para ver su nombre. La herramienta activa tiene el fondo más claro.
+### Navegar con el ratón
 
-**Equidistancia (Editar > Equidistancia, comandos `OFFSET` / `O`):** introduce la distancia, haz clic en un objeto y después en el lado donde se debe crear la copia. Funciona con líneas, círculos, arcos, rectángulos y polilíneas (las esquinas se ajustan a inglete). Si la distancia es demasiado grande (hacia el interior), KatieCAD indica "no es posible".
+- **Rueda del ratón:** Hace zoom hacia el puntero.
+- **Mantener pulsado el botón derecho y arrastrar:** Desplaza la vista. Un clic derecho breve abre el menú contextual.
+- **Doble clic con el botón central o el derecho** (o la tecla **G**): Muestra todo el dibujo (zoom extensión).
 
-**Cambiar longitud (Editar > Cambiar longitud, barra de herramientas, comando `LAENGE`):** haz clic en la línea cerca del extremo que debe cambiar. Después, o bien haces clic en el nuevo extremo (se proyecta sobre la dirección de la línea, la referencia a objetos funciona), o escribes el cambio en la línea de entrada: `+5` alarga 5, `-5` acorta 5, `=50` fija la longitud en 50 (unidad del proyecto). Luego haz clic en la siguiente línea o pulsa ESC.
+### Dibujar con precisión: referencia, cuadrícula y orto
 
-**Alinear en dos puntos (Editar > Alinear > En dos puntos, comando `ALIGN` / `AUSRICHTEN` / `AL`, como en AutoCAD):** selecciona objetos (Intro); después **1.er punto de origen** (un punto del objeto) → **1.er punto de destino**, **2.º punto de origen** → **2.º punto de destino**. Con un solo par de puntos (Intro en el 2.º punto de origen) los objetos simplemente se desplazan; con dos pares además se giran alrededor del 1.er punto de destino de modo que la recta origen 1-2 quede en la dirección destino 1-2. Al final el programa pregunta "¿Escalar objetos según los puntos de alineación?" (por defecto **No**); con **Sí** se escalan de modo que ambas distancias sean iguales. La referencia a objetos, ortogonal y las coordenadas escritas funcionan como en Mover, una vista previa muestra el resultado; bloqueado en 3D.
+Estas ayudas las activas y desactivas en la barra de estado o con una tecla:
 
-**Alinear bordes (Editar > Alinear, comandos `AUSLINKS`, `AUSRECHTS`, `AUSOBEN`, `AUSUNTEN`, `AUSMITTEH`, `AUSMITTEV`):** selecciona al menos dos objetos; se desplazan al borde izquierdo/derecho/superior/inferior o al centro del recuadro de toda la selección.
+- **Referencia a objetos (F3):** El puntero se engancha a puntos finales, puntos medios, centros de círculos, intersecciones, puntos de cuadrante, puntos perpendiculares y al punto más cercano de un objeto. En 3D vale para esquinas de cuerpos, puntos medios de aristas y centros.
+- **Mostrar cuadrícula (F7):** Muestra una cuadrícula de puntos o de líneas.
+- **Forzar cuadrícula (F9):** El puntero se engancha a los puntos de la cuadrícula.
+- **Orto (F8):** Limita las líneas a horizontal y vertical.
 
-**Manipulador (Editar > submenú Manipulador, barra de herramientas, comando `MANIP`):** activa/desactiva una cruz de ejes sobre la selección. Haz clic en la **flecha roja X** o en la **flecha verde Y**: el objeto se mueve solo a lo largo de ese eje. Al hacer clic en el punto de destino solo cuenta su componente a lo largo del eje; aunque la referencia a objetos coja un punto junto al eje, el aparato permanece sobre su línea. O escribe la distancia (`25`, `-10`). El **cuadrado amarillo** mueve libremente. ESC cancela.
+### La línea de entrada
 
-**Tamaño del cursor en cruz (comando `CURSORSIZE` o `FADENKREUZ`):** un número de 1 a 100 fija el tamaño del cursor en cruz en porcentaje del área de dibujo; **100** (predeterminado) significa que las líneas cruzan toda el área. El valor se recuerda. Sin número, el programa lo pregunta.
+La línea de entrada está bajo el área de dibujo. Siempre está lista para escribir mientras no haya otro campo de entrada activo.
 
-**Estructura alámbrica 3D (grupo de la barra de herramientas "3D:" después de Eléctrico, menú 3D, comando `3D`):** el símbolo 3D (cubo) cambia el área de dibujo a la vista 3D en la misma ventana; otro clic para volver; las herramientas 2D están bloqueadas en 3D. Deshacer/rehacer, capa, color, grosor de línea y todas las demás funciones de la ventana principal funcionan sin cambios. En 3D el dibujo 2D yace plano sobre el plano del suelo (z = 0); los cuerpos 3D se muestran como una simple estructura alámbrica (en 2D como vista en planta).
-- **Vista:** botón central del ratón = órbita, **Ctrl + botón central** (o arrastrar con el botón derecho) = desplazar, rueda = zoom, doble clic con el botón central = "Mostrar todo". El **cubo de vistas** (arriba a la derecha, se puede mostrar/ocultar) fija Superior/Inferior/Frontal/Posterior/Izquierda/Derecha al hacer clic en una cara; las cuatro **flechas** alrededor del cubo pasan a las vistas vecinas; arrastrar dentro del cubo gira libremente. Los iconos de la parte superior del área 3D activan/desactivan cubo de vistas, perspectiva y **rejilla**, fijan la vista isométrica y muestran todo.
-- **Capa, color, grosor en 3D:** la barra con capa, color y grosor también funciona aquí; **doble clic** en un objeto abre su diálogo de tamaño (cuerpos/croquis) o sus propiedades, **clic derecho** (sin arrastrar) abre un menú: propiedades, cambiar tamaño, **copiar**, **ocultar la capa de este objeto**, mostrar todas las capas, gestionar capas, borrar. **Copiar** (también para armarios de distribución y todos los demás cuerpos 3D): la copia cuelga del ratón como vista previa amarilla, la referencia a objetos engancha las esquinas de otros objetos, un clic la deposita; clic derecho > Copiar de nuevo para más copias, Esc cancela, Ctrl+Z la deshace. **A otra hoja:** selecciona los objetos, Ctrl+C (o Ctrl+X), cambia de hoja, pulsa Ctrl+V en la vista 3D: la copia cuelga del ratón, un clic la deposita. Así puedes ocultar objetos que estorban sin cambiar a 2D.
-- **Dibujar sobre caras:** con las **herramientas normales** Línea, Polilínea, Círculo, Arco, Elipse, Spline, Rectángulo y Acotación de la barra de herramientas (en la vista 3D actúan automáticamente sobre el plano de trabajo / como cota 3D; no hay iconos duplicados) basta con mover el ratón sobre un cuerpo: la **cara bajo el cursor se resalta en azul** y el primer clic dibuja directamente sobre esa cara (plano de trabajo = esta cara, amarillo con rejilla y ejes). Sin cuerpo bajo el cursor rige el plano de trabajo anterior o el plano del suelo. "Elegir cara" permite fijar una cara de antemano: el icono queda activado y el plano de trabajo se mantiene fijo (también tras Esc y con cualquier otra herramienta) hasta que pulses de nuevo el icono; entonces vuelves al plano base. Radio, ancho[xprofundidad] o longitud se pueden escribir en la línea de entrada (Intro; cierra una polilínea con Intro). El croquis se puede después **extruir hacia arriba** (flecha Z o "Extruir", saliente sobre la cara), vaciar en el cuerpo como **taladro / cajeado** (icono "Agujero", profundidad 0 = pasante) o tirar hacia abajo (valor negativo = cajeado). Una línea está abierta y no se puede extruir.
-- **Referencia a objetos en 3D (OSNAP):** al dibujar sobre caras y al acotar, una **marca visible** con etiqueta muestra el punto de referencia bajo el cursor: cuadrado = punto final (esquinas de cuerpos, extremos de líneas/croquis, puntos de cuadrante de círculos), triángulo = punto medio (puntos medios de aristas), círculo con cruz = centro (círculos, tapas de cilindros/conos/esferas), cruz = punto de rejilla. Las cotas enganchan a todos ellos en el espacio; el dibujo engancha a los puntos situados en el plano de dibujo.
-- **Referencia a objetos al colocar y mover (OSNAP, F3):** al colocar un cuerpo/bloque (la vista previa sigue al ratón), sus esquinas y puntos medios de aristas se enganchan a puntos de referencia de objetos existentes (cuadrado amarillo con etiqueta), de modo que los armarios se pueden alinear o apilar con exactitud. Al arrastrar una flecha del manipulador (X/Y/Z), una esquina de la selección se engancha a la coordenada de un punto de referencia de otros objetos. En los bloques cuentan los bordes exteriores (las piezas finas como puerta, manilla y placa de montaje no). Sin OSNAP solo rige la rejilla.
-- **Selector de color con RAL (donde quiera que se elija un color):** diálogo propio con el diseño de KatieCAD en lugar de la ventana del sistema. A la izquierda la **paleta RAL Classic** (filtro por grupo 1xxx amarillo … 9xxx blanco/negro, al pasar el ratón se muestran número y nombre), a la derecha la entrada del **número RAL** (cuatro dígitos, p. ej. `5015` azul cielo, `3020` rojo tráfico; con o sin "RAL"; al escribir, la paleta muestra los colores coincidentes, Intro aplica sin cerrar el diálogo), el **valor hex** o **rojo/verde/azul**; para colores libres se muestra el RAL más parecido. Tercera pestaña **"ACI (AutoCAD)"** con el índice de colores de AutoCAD 1-255 (introduce el **número ACI** a la derecha o haz clic en la tabla; 1 rojo, 2 amarillo, 3 verde, 4 cian, 5 azul, 6 magenta, 7 blanco/negro, 10-249 matices, 250-255 gris); la exportación DXF usa el color ACI más parecido. Segunda pestaña **"Campo de color"**: franja de tono más un cuadrado de saturación/valor, con campos numéricos **tono 0-360** (p. ej. 10 = rojo, 140 = verde, 240 = azul), **saturación** y **valor 0-100**. Los valores RAL son aproximaciones de pantalla. "Selector de color del sistema ..." abre el diálogo del sistema operativo si hace falta.
-- **Rejilla en 3D:** rige el mismo interruptor que en 2D (barra de estado "Rejilla", F7, icono en el área 3D). El botón "Punteado" de la barra de estado muestra la rejilla (también en el plano del suelo y en el plano de trabajo) como puntos en lugar de líneas.
-- **Extruir como en AutoCAD:** dibuja un rectángulo, círculo o polilínea cerrada en 2D, selecciónalo en 3D y arrastra la **flecha azul Z** hacia arriba o abajo (o haz clic en la flecha, escribe la altura, Intro).
-- **Seleccionar con ventana (como en 2D):** haz clic y arrastra sobre un espacio vacío. De **izquierda a derecha** (cian) se seleccionan solo los objetos totalmente incluidos, de **derecha a izquierda** (verde) todos los que toca la ventana; las coincidencias se iluminan en magenta de antemano. Mayús/Ctrl + ventana añade a la selección, un simple clic en espacio vacío la borra. Órbita/desplazar siguen en el botón central o Ctrl+botón central y el botón derecho.
-- **Estirar en 3D (Editar > Estirar, comando `STRETCH` / `ST`, como en 2D):** selecciona objetos 3D (también armarios), inicia el comando, **haz clic en el punto base en el lado que debe moverse** (p. ej. en el borde superior; esquinas, puntos medios y centros se enganchan), después **haz clic en el punto de destino o escribe la distancia** (p. ej. `200`, Intro; estira hacia el lado donde está el ratón respecto al punto base; `-200` invierte). El eje es la dirección principal del movimiento del ratón; la vista previa muestra el resultado en amarillo. El lado del punto base se mueve esa distancia: las piezas grandes (armazón, puerta, paneles laterales) se alargan o acortan, las piezas pequeñas de ese lado (carriles, herrajes) se desplazan con él, todo lo demás permanece. Los cuerpos sobre planos de trabajo, esferas, cuerpos fusionados y cuerpos con recortes no se pueden estirar; permanecen sin cambios (el mensaje los cuenta). Ctrl+Z lo deshace.
-- **Girar (icono "Girar", menú 3D > Girar alrededor de un eje..., `3DDREHEN`):** gira la selección alrededor del eje X, Y o Z que pasa por el origen del manipulador (ángulo en grados, positivo = sentido antihorario). Los cuerpos 3D, bloques, croquis y cotas 3D giran alrededor de cualquier eje, las formas 2D solo alrededor de Z. Los taladros verticales se mueven con el cuerpo. En el menú contextual de una selección están **Girar** (haz clic en el punto base, después el ángulo con el ratón o en grados en la línea de entrada; alrededor del eje vertical) y **Girar 3D** (diálogo, eje seleccionable, como aquí).
-- **Redondear aristas (icono "Redondear aristas", `3DABRUNDEN`):** diálogo con un radio y la elección de **aristas superiores** (borde de la cara superior, "redondeado desde arriba"), **aristas inferiores** y/o **aristas verticales** (esquinas vistas desde arriba). Funciona con cajas, prismas y cilindros (las aristas verticales solo en cuerpos con esquinas); los radios demasiado grandes se limitan. El redondeo se muestra como líneas de capa en la estructura alámbrica.
-- **Mover el manipulador:** haz clic en el pequeño **círculo naranja** en diagonal bajo el cuadrado amarillo (o en el icono "Mover manipulador", `3DPIVOT`), después haz clic en un punto (esquinas, puntos medios, centros se enganchan); el manipulador queda entonces allí y es el pivote para girar. Sigue al objeto y vuelve al centro con una nueva selección (o menú 3D > Centrar manipulador). **En 2D:** haz clic también en el círculo naranja (o Editar > Mover manipulador), después en el nuevo origen (la referencia a objetos funciona); "Centrar manipulador" restablece el centro.
-- **Recortes en la vista 2D:** los recortes que no están abiertos hacia arriba (caras laterales, parte inferior) aparecen **discontinuos** (ocultos) en la vista en planta; los agujeros abiertos hacia arriba permanecen continuos. Si varios cuerpos tienen caras en el mismo plano, el taladro se practica en el cuerpo cuya cara contiene el croquis.
-- **Manipulador 3D:** las flechas X (roja), Y (verde), Z (azul) mueven la selección solo a lo largo de ese eje; con la referencia activada la distancia se ajusta a la rejilla. Con el icono "La flecha Z cambia la altura", la flecha Z cambia la altura de un prisma/pirámide en lugar de moverlo. **Distancia exacta:** mientras arrastras una flecha (botón del ratón pulsado) escribe el número, p. ej. `300` (Retroceso borra, `-` para la dirección opuesta) y confirma con **Intro**: el cuerpo se mueve exactamente esa cantidad (en la unidad seleccionada) a lo largo del eje; el ratón se ignora mientras tanto. También funciona tras hacer clic en una flecha sin arrastrar: escribe el número, Intro; o escribe el número en la línea de entrada inferior o en el campo "Valor".
-- **Cuerpos directos:** caja, cilindro, cono, pirámide, esfera (iconos, menú 3D o comandos `BOX`, `CYLINDER`, `CONE`, `PYRAMID`, `SPHERE`). **Flujo como en 2D:** primero haz clic en la cara sobre la que debe estar el cuerpo (suelo o parte superior de un cuerpo), luego escribe las medidas en la línea de entrada inferior y pulsa Intro – caja `largo,ancho,alto` (p. ej. `600,400,200`), cilindro/cono `radio,altura`, pirámide `esquinas,ancho,fondo,altura`, esfera `radio`. Intro sin medidas (o una entrada errónea) abre la ventana con la posición clicada; otro clic cambia la posición. Armario, placa de montaje y pletina: haz clic en la cara y se abre su ventana.
-- **Esc en 3D:** un Esc descarta el dibujo en curso y cambia de inmediato a Selección (también con el cursor en la línea de entrada).
-- **Armario de distribución (icono "Armario de distribución", menú 3D, comando `CABINET`):** bloque prefabricado de cuerpos simples. En el diálogo elige un tamaño habitual de la lista (11 tamaños estándar, de compacto a armario de suelo, dados como ancho x alto x fondo) o "Dimensiones libres"; los valores siguen siendo editables. Opcionalmente **con/sin placa de montaje** (el tamaño coincide con el armario; ajustable libremente para dimensiones libres), opcionalmente una **pared trasera** (por defecto: sí), una **puerta** (con manilla rectangular y cerradura, manilla a la derecha o a la izquierda) y **panel lateral izquierdo/derecho** (chapas finas, ligeramente retranqueadas para que se vean en la estructura alámbrica) y un **zócalo** (ninguno, 100, 150 o 200 mm de la lista, o escribe cualquier altura en mm) como caja bajo el armario. El frente mira hacia delante (-Y). **Construido como un armario real:** en el centro está el **armazón** de 4 montantes y 8 travesaños (perfil **45 x 45 mm**; automáticamente más estrecho en cajas compactas para que la placa de montaje aún quepa). **Techo, suelo, pared trasera, paneles laterales y puerta** se montan directamente por fuera del armazón y no están en el mismo plano; el armazón se hace más pequeño según los paneles presentes, de modo que las **dimensiones exteriores se mantienen como se introdujeron**. La **placa de montaje** está centrada en el armazón y se apoya contra los travesaños traseros (donde se fija). Sin panel lateral, puerta o pared trasera, ese lado queda abierto y se ve el armazón. El bloque se puede mover, girar, estirar (los travesaños siguen a los montantes) y descomponer como cualquier bloque 3D (partes: zócalo, armazón, suelo, techo, pared trasera, placa de montaje, puerta ...). Los archivos antiguos con el anterior cuerpo macizo de armario se siguen mostrando correctamente; los armarios recién insertados tienen el armazón. Un **armario existente** se puede modificar después: **doble clic** en el armario; se abre el mismo diálogo que al insertar, con los valores actuales (tamaño, placa de montaje, pared trasera, puerta, manilla izquierda/derecha, paneles laterales, zócalo, posición). Tras Aceptar, el armario se reconstruye en el mismo lugar (Ctrl+Z lo deshace). Una placa de montaje del mismo tamaño se conserva con sus taladros; los aparatos y canaletas de la placa son objetos independientes y no se mueven si cambia la posición de la placa. El antiguo cuerpo macizo de armario sin armazón no se puede editar (insértalo de nuevo).
-- **Placa de montaje y pletina colectora como bloques 3D independientes (iconos "Placa de montaje" y "Pletina colectora" en la barra *Armario de distribución*, menú 3D, comandos `MOUNTINGPLATE` / `BUSBAR`):** **Colocar sin coordenadas:** cada bloque tiene un **punto de inserción** fijo: **abajo, en el fondo, centrado** (borde inferior, lado trasero / de montaje, centro del ancho; en las barras horizontales el centro de la longitud). El bloque se levanta desde ahí hacia delante y hacia arriba. **Colocar en dos pasos:** con "Elegir posición con un clic" el punto de inserción (cruz naranja) queda exactamente bajo el ratón y se engancha a la referencia a objetos (F3), p. ej. a una esquina del armario. Tras el clic, una segunda ventana pide la **posición relativa al punto pulsado**: profundidad (+ hacia atrás, negativo = hacia delante) y altura sobre el punto de inserción (+ arriba, negativo = abajo); lateralmente no hace falta, el bloque está centrado. Así nunca hay que conocer las coordenadas absolutas X/Y/Z; Cancelar no coloca nada. El punto de inserción es también el **origen del manipulador** (flechas X/Y/Z) y un punto de referencia del bloque; sigue al mover, girar, escalar y reflejar, y se guarda con el bloque. **Arrastrar objetos (3D):** haz clic en un objeto y arrastra para moverlo en el plano de trabajo (sin cara elegida: plano del suelo, la altura se mantiene); rigen la referencia a objetos y la rejilla. Para la altura (Z) y valores exactos usa las flechas de eje: haz clic en un eje, escribe el número, Intro. El antiguo campo "Valor" de la barra ha desaparecido. **Deseleccionar una cara (3D):** abandona el plano de trabajo elegido con **Esc** (cuando no queda nada más que cancelar) o con la herramienta *Plano de trabajo = plano del suelo*. **Referencia de intersección (3D):** en el plano de trabajo la referencia a objetos también engancha cruces de líneas y aristas de cuerpos (X amarilla, "Intersección"). Si no hay nada en el plano, la referencia a objetos también engancha puntos fuera de él (p. ej. una esquina de canaleta o el borde de la placa mientras el plano es la cara superior de la canaleta); se fija la proyección sobre el plano. **Plano de trabajo sobre la placa de montaje:** en un armario sin puerta o con un lado abierto, la placa se puede seleccionar directamente con *Seleccionar cara (plano de trabajo)* (el cuerpo del armario se atraviesa por los lados abiertos); los centros de los agujeros son puntos de referencia (centro). Con puerta, oculta la puerta por ventana gráfica. **Agujeros de fijación:** cada placa de montaje (también la del bloque de armario) tiene dos pares de agujeros en las cuatro esquinas, siguiendo el modelo de una placa de montaje parcial: **agujero 1** dia 16 mm, centro a 17 mm de ambos bordes (queda completamente en la placa); **agujero 2** dia 12,5 mm, a 87 mm del borde lateral y 12 mm del borde superior o inferior. Los agujeros atraviesan la placa, giran y se reflejan con ella y se guardan. En placas demasiado pequeñas se omiten los agujeros que no caben. Las placas ya dibujadas no los reciben a posteriori; coloca de nuevo el armario o la placa. **Placa de montaje:** una placa prefabricada sin armario; tamaño de la lista (las placas de los armarios estándar) o libre, grosor ajustable, en posición vertical. **Pletina colectora:** un juego de 1 a 5 pletinas planas de cobre (L1 arriba o a la izquierda, L2, L3, N, PE). Perfiles desde 12x5 hasta **200x10** (50x10, 80x10, 100x10, 120x10, 150x10, 200x10 ...) o libres; cada perfil también puede colocarse **doble** (2 x 200 x 10 = 200 x 20, una sobre otra sin hueco). Sistemas de separación de polos **60, 100 y 185 mm** (habituales para interruptores-seccionadores fusibles NH, el valor sigue siendo editable libremente), dirección horizontal o vertical, posición del perfil plana o de canto (las pletinas anchas con separación de 185 mm de canto; en caso contrario el programa avisa cuando las pletinas se solaparían). La **distancia pletina - carcasa** (altura del soporte, por defecto 40 mm) es ajustable libremente; los **soportes de pletina** (aisladores) llenan esta distancia, al principio, al final y como máximo cada 500 mm entre ambos. Ambos bloques se pueden mover, girar, copiar y descomponer (partes: placa de montaje, pletina L1..., soporte de pletina). Las medidas son medidas estándar generales, no datos de fabricante; no se modelan taladros, terminales de conexión ni aparatos.
-- **Editar pletinas colectoras después:** doble clic en un juego de pletinas abre el mismo diálogo que al insertar, con los valores actuales (perfil, longitud, polos, separación de polos, dirección, posición del perfil, soportes, posición). Al cambiar la longitud, el extremo izquierdo de un juego horizontal permanece fijo (como el armario) y crece hacia +X. Capa, color y grosor se conservan; los juegos cuyo nombre se cambió a mano no se pueden editar.
-- **Cambiar el tamaño después (`3DMASS`, doble clic):** selecciona un cuerpo o croquis; cambia ancho, fondo, altura, radio (formas libres: escala en %).
-- **Cotas 3D:** icono "Cota 3D", haz clic en dos puntos (las esquinas de cuerpos se enganchan), después en la posición de la línea de cota. Funciona desde cualquier dirección de vista sin cambiar a 2D; en 2D aparece proyectada.
-- **Texto en 3D:** la herramienta "Texto" de la barra de herramientas (automáticamente texto 3D en 3D): mueve el ratón sobre una cara de un cuerpo (la cara se resalta, el enganche funciona), haz clic en un punto, introduce texto, altura del texto y ángulo dentro de la cara en el diálogo (salto de línea con ` | `). El texto **yace sobre la cara o plano de trabajo elegido** (como las líneas 3D) como un sencillo texto de trazos; su esquina inferior izquierda está en el punto pulsado. **Doble clic** lo edita; mover/girar/borrar funcionan como en otros objetos. En 2D aparece como texto normal en las caras superiores y como líneas en las caras verticales.
-- **Distancia en 3D (`MEASURE`, `DI`):** en la vista 3D MEASURE da la distancia entre dos puntos del espacio (enganche a esquinas/puntos medios/centros) y muestra distancia más dX, dY, dZ en la barra de estado, sin crear una cota. Mide más pares de puntos; ESC termina (las líneas de medición desaparecen entonces).
-- **Propiedades (doble clic):** línea con un campo **Longitud** (al cambiarlo se mueve el punto final, el punto 1 permanece); rectángulo con **Ancho/Alto** y cambio de tamaño desde la esquina 1 o por ambos lados alrededor del centro.
-- **Escribir mientras se dibuja en 3D:** la **línea de entrada** inferior funciona como en 2D: primer punto como `x,y` en el plano de trabajo, después círculo = radio, rectángulo = `ancho,alto` (o `ancho x alto`), línea = longitud o `longitud<ángulo`, polilínea = `x,y` o `@dx,dy` (Intro en una línea vacía cierra).  **OSNAP (F3)** y **ORTHO (F8)** también rigen en 3D: sin OSNAP solo se engancha la rejilla; ORTHO restringe líneas/polilíneas a la dirección X o Y de la cara y cotas/distancias a un eje del espacio.
-- **Funciones 2D en 3D:** Arco, Elipse, Spline, Recortar, Partir, las herramientas eléctricas, así como Longitud, Empalme/Chaflán, Equidistancia y Alinear están **atenuadas y bloqueadas** en la vista 3D (mensaje "solo 2D"); permaneces en 3D y puedes usarlas tras volver.
-- **3D en una ventana gráfica (presentación):** haz clic en una ventana gráfica y pulsa el icono 3D en la presentación; la ventana gráfica muestra el modelo como estructura alámbrica isométrica (la presentación permanece, la ventana 3D ya no la sustituye). Activa la ventana gráfica con doble clic (un doble clic en otra ventana gráfica cambia directamente a ella, un doble clic fuera abandona la vista de la ventana gráfica, de modo que cada ventana gráfica puede mostrar su propia vista), después **arrastra con el botón central = girar**, botón derecho = desplazar, rueda = zoom. Clic derecho > "Vista 3D en esta ventana gráfica" ofrece vistas estándar (isométrica, superior, frontal ...) o toma la cámara de la vista 3D. La ventana gráfica se imprime a escala y se exporta a PDF. Pulsar de nuevo el icono 3D o "Volver a la vista 2D" restablece el estado normal.
-- **Planta por ventana gráfica (presentación):** En la presentación cada ventana gráfica tiene su propio campo **Planta** (barra de la ventana gráfica, propiedades de la ventana gráfica con doble clic, o Ver > Planta con una ventana gráfica activa / seleccionada). "Todas" muestra todas las plantas, un número muestra solo esa planta (como Ver > Planta en el modelo: sin tejado, el techo sobre la planta oculto, una escalera desde abajo discontinua). Se aplica a ventanas gráficas 2D y 3D, en pantalla, impresión, PDF, DXF y DWG, independientemente de la vista de planta del modelo. Así un dibujo puede llevar varias presentaciones (o ventanas gráficas) con una planta distinta cada una.
-- **Bloque 3D:** selecciona varios cuerpos 3D › icono "Crear bloque 3D" (`3DBLOCK`); el bloque se selecciona y mueve como una unidad. Es solo para visión de conjunto y no tiene función eléctrica. "Descomponer bloque 3D" lo separa de nuevo.
-- **Fusionar cuerpos 3D (menú 3D, comando `3DVERSCHMELZEN` / `3DUNION`, clic derecho > "Fusionar cuerpos"):** selecciona al menos dos cuerpos 3D (también bloques 3D completos como armarios). Se unen en **un** cuerpo (unión booleana): los solapes y las aristas interiores desaparecen, solo queda la piel exterior común; los agujeros y recortes de las partes se conservan. El nuevo cuerpo se puede mover, girar, escalar, copiar y borrar como cualquier otro, se guarda con el proyecto y funciona con "Ocultar aristas ocultas" y en el PDF. **Límites:** las partes ya no se pueden editar individualmente (extruir la altura, agujeros y redondeo no son posibles para el cuerpo fusionado, tamaño solo por factor; Ctrl+Z restablece los cuerpos individuales). Los cuerpos redondos se fusionan como polígonos (las transiciones suaves no se dibujan como aristas, se conservan las líneas de los cuerpos originales). Los cuerpos que no se tocan se combinan igualmente en un objeto (con partes separadas). Un armario se convierte en una simple envolvente exterior: la placa de montaje del interior desaparece.
-- **Carril DIN (3D):** icono *Carril DIN* en la barra *Armario de distribución* (también menú 3D, comando `DINRAIL`). Bastan dos clics: haz clic en la canaleta superior y en la inferior (paralelas sobre la misma placa de montaje). El carril DIN (35 x 7,5 mm) se crea centrado en el hueco entre las canaletas, tan largo como las canaletas (rango solapado), sobre la placa. El punto medio inferior (centro de la línea de asiento) se puede enganchar, de modo que los aparatos 3D se colocan fácilmente sobre el carril.
-- **Ocultar aristas ocultas:** el botón *Ocultar aristas ocultas* de la barra 3D (cubo con aristas traseras discontinuas) muestra los cuerpos como un modelo sólido: las aristas tapadas por un cuerpo delantero desaparecen (deliberadamente no hay aristas traseras discontinuas) y un armario tiene una única lectura posible. Un **armario sin puerta está abierto por delante** y **un lado sin panel lateral también está abierto** (se ve a través hasta el interior, p. ej. pletinas colectoras), también sin placa de montaje: el interior (y la placa de montaje, si la hay) permanecen visibles, también con el armario girado. Con el **renderizado GPU** (predeterminado, ver abajo) la prueba de aristas ocultas la hace en vivo la tarjeta gráfica y permanece activa al girar, desplazar y hacer zoom; en el renderizado clásico KatieCAD muestra mientras tanto toda la estructura alámbrica por velocidad y recalcula después. Los cuerpos seleccionados se resaltan solo a lo largo de sus aristas visibles.
-- **Renderizado GPU de la vista 3D (desde 1.2.4):** las aristas y caras de los cuerpos se suben una vez a la tarjeta gráfica (OpenGL mediante Kivy); girar, desplazar y hacer zoom solo cambian la cámara, de modo que un fotograma cuesta unos milisegundos incluso con modelos grandes. "Ocultar aristas ocultas" usa el búfer de profundidad de la tarjeta gráfica **mientras se gira, desplaza y hace zoom** (las caras escriben profundidad, las aristas se dibujan con prueba de profundidad). **En cuanto la vista queda quieta**, KatieCAD calcula exactamente las aristas ocultas (cada arista a lo largo de su línea central), de modo que la imagen en reposo es idéntica píxel a píxel al renderizado clásico. Durante el movimiento algunas aristas pueden diferir ligeramente; esto desaparece con la imagen en reposo. Selección, resaltado, puntos de referencia, cotas, vista previa, cubo de vistas y manipulador siguen siendo elementos normales del lienzo por encima. La geometría solo se reconstruye cuando cambian el modelo o la selección. **Alternativa:** ante cualquier error (p. ej. un controlador sin las funciones OpenGL necesarias) KatieCAD cambia automáticamente al renderizado clásico e imprime una línea en la consola. La variable de entorno `KATIECAD_GPU3D=0` desactiva el renderizado GPU. Las aristas están ligeramente suavizadas y se ven algo más suaves que antes.
-- **Aristas ocultas en la presentación y en el PDF:** en la presentación existe el mismo ajuste por ventana gráfica: clic derecho en la ventana gráfica > *Vista 3D en esta ventana gráfica* > *Ocultar aristas ocultas* (marca = sí). Se guarda con el proyecto, se mantiene al cambiar la vista estándar y también vale para la salida PDF. "Tomar cámara de la vista 3D" toma también el estado del botón 3D. Así se puede preparar un armario una vez en 3D, con aristas ocultas, e imprimirlo limpio.
-- **Ocultar puertas de armario por ventana gráfica (desde 1.1.3):** clic derecho en la ventana gráfica > *Vista 3D en esta ventana gráfica* > *Ocultar puertas de armario* (marca = sí). Puerta, manilla y cerradura de todos los armarios desaparecen solo en esta ventana gráfica; el modelo en sí no cambia. Un armario con placa de montaje puede así aparecer en la misma presentación una vez con y otra sin puerta, sin dibujarlo dos veces (ventana gráfica 1: frontal con puerta, ventana gráfica 2: abierto con placa de montaje, ventana gráfica 3: lateral). Un armario sin puerta está abierto por delante (ver aristas ocultas). El ajuste se guarda, se aplica a la referencia a objetos, la acotación y la salida PDF, y se mantiene al cambiar la vista estándar.
-- **Cubo de vistas y botón "Ocultas" en la presentación:** una ventana gráfica 3D **seleccionada o activa** (al activar "Vista 3D" se selecciona automáticamente) muestra arriba a la derecha el cubo de vistas con flechas de giro: un clic en una cara del cubo fija la vista estándar (Superior, Frontal, Izquierda ...), las flechas giran en pasos de 90°/45°, arrastrar el cubo gira libremente. Debajo está el botón **Ocultas** (marca = sí), que activa/desactiva las aristas ocultas de esta ventana gráfica; es el mismo ajuste que el del menú contextual. El cubo aparece solo en pantalla, nunca en la impresión ni el PDF, y solo en ventanas gráficas lo bastante grandes. Cada cambio se puede deshacer con Ctrl+Z.
-- **Mover y copiar de punto a punto en 3D:** selecciona objeto(s), después usa Editar > Mover (punto base), clic derecho > *Mover con punto base* o el comando `V`/`M`, copiar con `CO`; en la ventana 3D ahora funcionan en el espacio). Primero haz clic en el **punto base**, p. ej. una esquina del armario, después en el **punto de destino**, p. ej. la esquina de otro objeto. Con la referencia a objetos activada (F3) ambos puntos se enganchan a **esquinas, puntos medios de aristas y centros** (marca amarilla con etiqueta); ORTHO (F8) restringe el movimiento a un eje. Mientras apuntas, una vista previa discontinua muestra la selección movida con la distancia. ESC cancela, Ctrl+Z deshace. Ambos también están en el **menú contextual** (*Mover con punto base*, *Copiar con punto base (múltiple)*). **Copias múltiples:** tras el primer punto de destino el punto base sigue activo; cada clic adicional deposita otra copia del original (distancia siempre desde el punto base); termina con **ESC**, después quedan seleccionadas las últimas copias. Arrastrar los ejes del manipulador sigue enganchando por ejes. **Límites:** los puntos de referencia son esquinas, puntos medios y centros; las intersecciones de líneas y aristas se enganchan en el plano de trabajo (ver *Referencia de intersección*), no en el espacio libre.
-- **Referencia a objetos en la presentación sobre el contenido de ventanas gráficas:** en la presentación, línea, cota, texto y todas las demás herramientas ahora también se enganchan a puntos **dentro de ventanas gráficas**, sin tener que activar la ventana gráfica. En **ventanas gráficas 2D** rigen todos los tipos de referencia del modelo (punto final, punto medio, centro, cuadrante, intersección ...), en **ventanas gráficas 3D** las **esquinas, puntos medios de aristas y centros** de los cuerpos de la vista mostrada (con aristas ocultas activadas, solo puntos de aristas visibles). Los objetos de la propia presentación tienen prioridad. Los tipos de referencia se pueden desactivar individualmente como de costumbre (F3 desactiva todos). Una **cota en la presentación** cuyos puntos estén en una ventana gráfica muestra ahora el **valor del modelo** (distancia en papel dividida por la escala de la ventana gráfica) en lugar de milímetros de papel; así un armario construido en 3D se puede acotar a escala en la presentación. Si los puntos están fuera de una ventana gráfica se mantiene la medida del papel; "sustituir texto" cambia el valor en cualquier momento. Las cotas angulares no se ven afectadas.
-- **Ocultar campos de bornes:** en el diálogo de bornes (al colocar y con doble clic) cada campo (IND, MAN, TYP, PER, NUM) tiene la casilla *mostrar*, como en los aparatos. Los campos ocultos no aparecen en el dibujo pero siguen disponibles para el plano de bornes, la lista de aparatos y la lista de materiales; las líneas visibles suben. Lo mismo vale para la máscara de aparato. La elección se mantiene mientras colocas varios bornes seguidos.
-- **Tamaño de la ventana:** la ventana principal tiene un tamaño mínimo (1010 × 600 píxeles, el tamaño de pantalla en pantallas más pequeñas) para que las barras de herramientas, la barra de estado y la línea de entrada sigan siendo siempre utilizables.
-- **Medidas reales en una ventana gráfica:** una cota en la presentación mide la **proyección** de los puntos sobre el papel. Solo muestra la longitud real si la vista está alineada exactamente con un eje (Frontal, Posterior, Izquierda, Derecha, Superior, Inferior) y no es perspectiva. Unos pocos grados de inclinación ya falsean la medida (p. ej. zócalo de 150 mm -> 149,70 mm, y los puntos a distinta profundidad, como el borde delantero y el trasero, se desplazan entre sí). Por eso, al girar una ventana gráfica (botón central del ratón o cubo de vistas) la vista **se ajusta exactamente a una dirección estándar cuando está a menos de 4 grados**. Para una vista ya inclinada: clic derecho > *Vista 3D en esta ventana gráfica* > *Frontal* (etc.).
-- **Clic derecho en la presentación sobre una ventana gráfica:** si hay un objeto bajo el puntero (cota, texto, línea ...), se abre su menú con *Mover (punto base)*, *Copiar (punto base, múltiple)* y *Copiar con punto base*; el menú de la ventana gráfica solo aparece sobre la ventana gráfica libre. El propio menú de la ventana gráfica tiene ahora las mismas tres entradas para el marco de la ventana gráfica.
-- **Texto de cota y otras propiedades de la cota:** doble clic en una cota (o clic derecho > Propiedades, Ctrl+1) abre las propiedades de la cota, incluido el campo *Texto mostrado* con el valor medido al lado. Puede contener cualquier texto, p. ej. **150**, aunque la medida sea otra; `<>` representa el valor medido ("<> mm", "aprox. <>"); *Restablecer valor medido* (o un campo vacío) vuelve a mostrar el valor medido. El comando `MASSTEXT` abre las mismas propiedades. El texto se guarda con el dibujo, aparece en el PDF y Ctrl+Z lo deshace. Ahí también se ajustan **altura de texto, fuente, tamaño de flecha y terminación** (*Flecha* o *Marca diagonal*: el trazo diagonal de la acotación arquitectónica; para cotas nuevas también en la barra de herramientas); en la ventana de propiedades (Ctrl+1) esto funciona también para varias cotas a la vez (el ángulo del texto permanece bloqueado en las cotas, sigue la dirección de medida). Los **decimales** (0 a 6, p. ej. 800 u 800,0000) se ajustan también allí o con clic derecho > *Decimales*; las cotas nuevas usan el valor de la barra de herramientas.
-- Todo lo demás sigue siendo una simple estructura alámbrica (sin caras, sin renderizado).
-
-**Colocar las barras de herramientas (Ver > Barras de herramientas, o arrastrar el asa ⋮⋮):** hay una barra para **Herramientas**, otra para **Eléctrico** y otra para **3D**. El botón ☰ que muestra/oculta la barra lateral tiene un lugar fijo en la **parte inferior izquierda** de la barra de estado (también F4) y permanece visible mientras la barra lateral está oculta. Cada una se puede acoplar por separado arriba, abajo o a la derecha: arrastra el asa del inicio de la barra al borde de ventana deseado y suelta, se engancha allí. Arriba/abajo las barras se colocan una al lado de otra y pasan a una fila nueva en una ventana estrecha; a la derecha los símbolos se reparten en varias columnas. El **orden** se cambia con Ver > Barras de herramientas > "Mover hacia delante / atrás" o soltando el asa sobre otra barra (p. ej. Eléctrico antes de Herramientas). La elección se guarda por barra. **Izquierda:** una barra también se puede acoplar a la **izquierda**, junto a la barra lateral del proyecto (arrastra el asa sobre la barra lateral o al borde izquierdo y suelta, o Ver > Barras de herramientas > barra > Izquierda). **Ocultar / mostrar:** clic derecho en una barra (también en sus símbolos) > "Ocultar barra de herramientas ..."; el mismo menú ofrece cada barra oculta para mostrarla de nuevo, "Mostrar todas las barras de herramientas" y "Restablecer la disposición predeterminada"; lo mismo está en Ver > Barras de herramientas (entrada con marca "Mostrar" por barra). Si todas las barras están ocultas, queda arriba un pequeño botón "Mostrar barras de herramientas...", de modo que siempre se puede restablecer la vista original. La elección se guarda.
-
-**Recortar (Editar > Recortar, comando `TR`):** los objetos seleccionados antes son los bordes de corte; sin selección lo son todos los objetos visibles. Después haces clic en la parte que debe desaparecer; en polilíneas y rectángulos se elimina hasta el punto de corte más cercano a ambos lados, también a través de esquinas. Intro, clic derecho o ESC termina la herramienta. **Partir (`BR`):** haz clic en el objeto (ese punto es el 1.er punto de ruptura), después en el 2.º punto de ruptura; la parte intermedia se elimina.
-
-**Selección rápida (Editar > Selección rápida, comando `QS`):** selecciona todos los objetos de un tipo de objeto, capa, color o tipo de línea. Varios criterios se aplican juntos (Y). Opcionalmente selecciona todo excepto las coincidencias o añade a la selección actual.
-
-**Cota encadenada (Insertar > Acotación > Cota encadenada, comando `KETTE`):** dos puntos de medida y la posición de la línea de cota como en la cota normal; después basta un clic por cada punto adicional, y cada cota nueva empieza en el último punto sobre la misma línea de cota. ESC o clic derecho termina.
-
-**Medir (Editar > Medir, comandos `MEASURE` / `DI`):** haz clic en dos puntos (la referencia a objetos funciona). KatieCAD muestra distancia, dX, dY y ángulo en la barra de estado y dibuja el segmento medido. Más clics inician una nueva medición, ESC o clic derecho termina. Los valores usan la unidad actual.
-
-**Empalme y chaflán (Editar > Empalme / Chaflán, comandos `FILLET` o `F`, `CHAMFER`):** introduce el radio o las distancias del chaflán y haz clic en dos líneas una tras otra. Las líneas se recortan (o se prolongan) en la esquina y se unen con un arco o una línea de chaflán; se conserva el lado más largo de cada línea. Radio 0 / distancia 0 simplemente cierra la esquina. También puedes hacer clic en un **rectángulo o polilínea**: un clic en una esquina redondea solo esa esquina, un clic en un lado redondea todas las esquinas; se crean arcos verdaderos y las **esquinas sin tratar siguen siendo una polilínea** (las líneas conectadas no se rompen en líneas sueltas), de modo que después puedes redondear o achaflanar las esquinas restantes una a una (solo cuando se trataron todas las esquinas a la vez permanecen líneas sueltas y arcos). Líneas paralelas o un radio demasiado grande dan "no es posible". El diálogo recuerda los últimos valores; ESC termina.
-
-**Elipse y spline (Insertar > Elipse / Spline, comandos `ELLIPSE`, `SPLINE`):** *Elipse:* centro, extremo del primer eje, después la longitud del segundo semieje (clic o coordenadas en la línea de entrada). Los pinzamientos cambian el centro y ambos semiejes; girar, escalar y reflejar también funcionan. *Spline:* coloca los puntos de apoyo uno tras otro, la curva pasa suavemente por todos ellos; Intro o clic derecho termina, un clic en el punto inicial cierra la curva. Cada punto de apoyo tiene un pinzamiento. La exportación DXF escribe ambas como polilíneas (las elipses/splines DXF importadas siguen siendo polilíneas). Dentro de bloques / al descomponer se convierten en simples polilíneas.
-
-**Habitaciones (Insertar > Habitación, botón "Habitación", comando `ROOM`; desde 1.1.3):** haz clic en las **esquinas de la habitación** una tras otra (cualquier número, también en forma de L o U, con referencia a objetos en las esquinas interiores de los muros si quieres); un clic en el primer punto (o Intro / clic derecho) cierra la habitación. Después introduce número y nombre de la habitación. Debajo aparece la **superficie en m²**, calculada automáticamente (unidad de dibujo mm). El recuadro es **invisible**: solo se muestra el texto. Al hacer clic en el texto se selecciona la habitación y se muestra el recuadro con **pinzamientos en las esquinas**: úsalos para cambiar el tamaño de la habitación (la superficie se recalcula); el pinzamiento central solo mueve el texto. Doble clic en el texto (o clic derecho > *Editar habitación*) cambia número, nombre, **fuente** (también negrita) y altura del texto. Las habitaciones están en la capa "Räume" (se puede ocultar); el PDF y el DXF contienen solo el texto.
-
-**Muros, puertas y ventanas (Insertar > Muro / Puerta en muro / Ventana en muro, comandos `WALL`, `DOOR`, `WINDOW`; desde 1.1.3):** para construir plantas, solo 2D. *Muro:* la herramienta pregunta primero el **espesor del muro** (mm) y la **posición de la línea dibujada** (eje del muro, cara izquierda o derecha). Después haz clic en los vértices uno tras otro (o escribe coordenadas o longitud y ángulo en la línea de entrada); Intro o clic derecho termina, un clic en el punto inicial (o `S`) cierra una habitación. El muro aparece con ambas caras y esquinas a inglete en su **propia capa "Wände"**, creada automáticamente. Se puede mover, girar, escalar, reflejar y copiar como cualquier objeto, tiene referencia a objetos en todos los bordes y esquinas (para acotar) y se selecciona haciendo clic en el cuerpo del muro; **doble clic** cambia espesor, posición de la línea y el **sombreado** (ninguno, diagonal 45°, cruzado o **relleno sólido**; espaciado de líneas ajustable, por defecto 180 mm): el sombreado rellena solo el cuerpo del muro, deja libres los huecos de puertas y ventanas y no necesita ningún comando de sombreado; clic derecho > *Sombrear muro (sí/no)* o el comando `WALLHATCH` lo hacen con un clic. **Unir muros:** el botón *Unir muros* de la barra de herramientas (o *Insertar > Unir muros*), después haz clic en los dos muros uno tras otro; se unen al instante. Alternativamente, selecciona dos muros y usa clic derecho > *Unir muros* o el comando `WALLJOIN`. Ambos muros se funden por sus extremos más próximos en **un** muro con una esquina a inglete limpia: los ejes se prolongan o recortan hasta su intersección común, también para dos extremos opuestos alineados (se salva un pequeño hueco). Las puertas y ventanas conservan su aspecto. No es posible: muros cerrados (habitaciones), muros paralelos muy separados y extremos demasiado lejos del punto de esquina (aparece un mensaje); **Cerrar muro:** haz clic de nuevo en el mismo muro (o selecciona un muro > clic derecho > *Cerrar muro*): inicio y fin se unen en una esquina a inglete limpia y el muro queda cerrado. **Encuentro en T:** si el extremo de un muro está delante o en medio del otro, se prolonga o recorta hasta su eje (los dos muros permanecen). **Los muros que se tocan o se solapan forman automáticamente un contorno común:** las caras de muro y el sombreado dentro de otro muro no se dibujan. Con **Ortogonal (F8)** los puntos del muro también se pueden arrastrar por sus pinzamientos horizontal/verticalmente respecto al punto vecino. (El botón "Cambiar longitud" junto a él es una herramienta aparte, más antigua, y no tiene nada que ver con los muros.) *Modelos de puerta:* al elegir "Puerta" o "Ventana" se muestra primero la **ventana de propiedades** (los valores valen para todos los clics siguientes); para puertas elige el **modelo**: *Una hoja*, *Puerta doble* (dos hojas iguales), *Puerta doble con una hoja mayor* (proporción en % ajustable; la marca "Hoja grande en el otro lado" cambia el lado), *Persiana enrollable* (línea discontinua en el hueco del muro, sin hoja) o *Puerta corredera* (flecha en el sentido de deslizamiento, sin arco; la marca la desliza al otro lado). **Toda puerta** muestra en la planta líneas discontinuas a través del hueco en ambas caras del muro (el marco de la puerta); en la vista 3D las hojas se muestran **abiertas** (90 grados, hacia el lado de giro), la puerta corredera queda junto al hueco, delante del muro. Al cambiar el modelo se sugieren los tamaños habituales. *Puertas y ventanas* son **objetos propios, completamente normales:** elige la herramienta y haz clic en el muro; el objeto queda allí y sigue la dirección y el espesor del muro; una puerta recorta automáticamente el hueco en el muro. Después se pueden **seleccionar, mover (pinzamiento central o Mover con punto base), copiar, reflejar, girar y borrar como cualquier objeto**; los dos pinzamientos de los extremos cambian el ancho. **Doble clic en una puerta/ventana** abre solo sus propias propiedades: ancho, altura (las ventanas también antepecho) y, para las puertas, las marcas *Bisagra en el otro lado* y *La puerta se abre hacia el otro lado del muro*. Los mismos dos interruptores están en el menú contextual. Un muro puede tener cualquier número de puertas y ventanas. DXF y PDF lo emiten todo como líneas; guardado como bloque, el muro, las puertas y las ventanas se convierten en simples líneas. **Altura del muro y 3D (desde 1.2.1):** cada muro tiene una **altura de muro** (por defecto 2500 mm; en el diálogo antes de dibujar y con doble clic). En la vista 3D los muros aparecen como sólidos de esa altura; las puertas recortan un hueco hasta la altura de la puerta, las ventanas un hueco entre la **altura sobre el suelo** (antes "antepecho") y antepecho + altura de la ventana; el muro permanece encima y debajo. La hoja de la puerta y el cristal de la ventana se muestran como losas finas. Los archivos antiguos reciben 2500 mm. El muro es un solo sólido (sin líneas de corte en puertas / ventanas). **Construir directamente en 3D:** los botones de la barra "Construcción" (Muro, Puerta, Ventana, Abertura, Unir muros, Habitación) también funcionan en la vista 3D: *Muro* y *Habitación*: haz clic en los vértices en el suelo (referencia a objetos, ORTHO, escribe coordenadas / longitud / `longitud<ángulo`; Intro termina, Esc cancela; la habitación sigue siendo una superficie 2D plana); *Puerta/Ventana/Abertura*: haz clic en el muro. Doble clic en un muro, puerta o ventana abre las mismas propiedades que en 2D (incluida la altura sobre el suelo); el menú contextual tiene los interruptores de bisagra / lado de apertura. Con la **flecha azul Z** del manipulador mueves una ventana / puerta en altura (altura sobre el suelo), X/Y a lo largo del muro. **Suelo / techo** (Insertar > Suelo / techo, comando `CEILING`/`FLOOR`, barra "Construcción"; también en 3D): la herramienta pregunta el **tipo**, el **espesor** y la **altura** (suelo: altura = borde superior, la losa queda debajo; techo: altura = cara inferior, la losa queda encima, p. ej. altura del muro); después haz clic en los vértices como en la habitación, un clic en el primer punto (o Intro) crea la losa (capa "Decken", contorno discontinuo en 2D, un sólido en 3D). Doble clic cambia tipo, espesor y altura. **Tejado** (Insertar > Tejado, comando `ROOF`, barra Construcción; también en 3D): la herramienta pregunta primero la **pendiente del tejado** (grados, para todos los lados), la casilla **Tejado a cuatro aguas con cumbrera** (el tejado sube hasta la cumbrera / vértice) o en su lugar una **altura del tejado** sobre el alero (el tejado se corta horizontalmente allí, parte superior plana), la **altura del alero** sobre el suelo de la planta (sugerida a partir del techo de la planta), **bordes de hastial** y la **planta**. Después haz clic una tras otra en los vértices del contorno del tejado (el alero); un clic en el primer punto (o Intro) crea el tejado. Un rectángulo se convierte en un tejado a cuatro aguas; cualquier contorno (L, T, U, con salientes) obtiene cumbreras, limas tesas y limas hoyas limpias. **Bordes de hastial:** números de los bordes (borde 1 = del primer al segundo punto pulsado, borde 2 = del segundo al tercero y así sucesivamente), p. ej. "2, 4" para los dos lados cortos de un rectángulo da un **tejado a dos aguas**; un borde de hastial es vertical y se dibuja doble en la planta. Doble clic cambia todos los valores. La planta muestra contorno, cumbreras, limas tesas y limas hoyas; en 3D el tejado es una superficie con todas las aristas (referencia a objetos en los puntos del alero y la cumbrera). La vista de planta (Ver > Planta...) oculta el tejado para poder mirar al interior. **Buhardilla (desde 1.2.4):** en el diálogo del tejado fijas **la altura a la que empieza el tejado** (muro de rodilla, en mm sobre el suelo de la planta elegida; se usa exactamente este valor, no se sugiere nada a partir de los techos). En la vista 3D el tejado corta por arriba **todos los muros situados bajo él** donde la pendiente es más baja que el muro, sea cual sea la planta a la que pertenezca el muro (marca **Cortar por el tejado** en el diálogo del muro, activada por defecto; los muros de hastial llegan por tanto hasta la cumbrera). Basta dibujar los muros de la buhardilla más altos que la pendiente, p. ej. 3500 mm. Los muros que sobresalen del tejado no se tocan. En la vista de planta el tejado de la planta elegida permanece visible; la marca **Ocultar superficie del tejado** (barra de plantas o Ver > Planta...) oculta la superficie del tejado, los muros siguen cortados como están. Con el tejado mostrado, la vista de aristas ocultas muestra solo la superficie del tejado; los bordes superiores de los muros cortados que quedan en la superficie del tejado no se dibujan. En la planta el tejado muestra **líneas guía** discontinuas donde la pendiente está a 1 m (trazos largos) y 2 m (trazos cortos) sobre el suelo de la planta (se pueden desactivar en el diálogo del tejado; solo visibles cuando el alero está a menos de 2 m). Los muros más bajos que la pendiente (p. ej. el propio muro de rodilla) permanecen sin cambios. Aún no incluido: voladizo, espesor del tejado, buhardillas, ventanas de tejado. **Escaleras** (Insertar > Escaleras, comando `STAIR`, barra Construcción; también en 3D): la herramienta pregunta el **tipo** (recta, dos tramos con descansillo en cuarto L, dos tramos con descansillo en semicírculo U, de caracol), **ancho de la escalera**, **altura entre suelos**, **número de contrahuellas** (0 = automático, unos 175 mm; el último peldaño es el suelo de la planta siguiente), **profundidad de huella**, **construcción** (maciza: bloques hasta el suelo; libre: huellas finas con grosor de huella), **giro a la izquierda/derecha**, para U el **hueco** entre los tramos, para escaleras de caracol **radio interior** y **ángulo de barrido**, y la **planta**. Con plantas se sugiere la altura entre suelos hasta el suelo de la planta siguiente. Después haz clic en el **punto de inicio** (centro del primer peldaño, en las escaleras de caracol el centro de la columna) y en la **dirección de marcha** (ORTHO para pasos de 90 grados). La planta muestra los peldaños con línea de paso y flecha, 3D un sólido. La barra de estado muestra contrahuella, huella y paso (2 x contrahuella + huella, ideal 600-640 mm). Doble clic cambia todos los valores, el pinzamiento de la flecha gira la escalera. **Barandilla** (ninguna, izquierda, derecha o ambos lados en el sentido de la marcha, altura ajustable; pasamanos y postes, también alrededor de descansillos y caracoles), **zancas** (vigas laterales), **línea de rotura** (en la planta: línea en zigzag a 1 m de altura de corte, las huellas por encima son discontinuas) y **hueco en el techo** (el techo de la misma planta recibe automáticamente un hueco donde la escalera supera los 2 m de altura libre; solo se corta cuando el hueco queda completamente dentro del techo; en caso contrario dibuja el techo más grande; se puede desactivar con *Hueco en el techo superior*). En la vista de planta (Ver > Planta...) la planta superior muestra el **hueco como contorno en el suelo** y la escalera que viene de abajo **discontinua** (solo cuando el hueco está activado). Aún no incluido: peldaños compensados (huellas alabeadas dentro de un tramo). **Ver > Planta...:** se abre una ventana; "Todas" muestra todas las plantas, elige "Planta n" (la ventana lista solo las plantas en las que dibujaste elementos de construcción; son posibles las plantas 0 a 15) para ver solo los muros, puertas, ventanas y escaleras de esa planta más su suelo (la losa del techo de la planta inferior o una losa de suelo de esta planta); el techo sobre la planta se oculta para poder mirar al interior; todo lo demás se oculta (2D y 3D, también para selección, referencia y selección por ventana) y los elementos nuevos se crean en esa planta. "Todas" vuelve a mostrar todo. La elección es solo una vista y no se guarda. **Barra de plantas (desde 1.2.4):** la ventana **Ver > Planta...** tiene un botón **Acoplar**; convierte la elección en una barra a la izquierda o a la derecha del área de dibujo (la ✕ de la barra la cierra): basta un clic en "Todas" o "Planta n", la barra permanece abierta y muestra por sí sola las plantas nuevas. En una presentación la elección se aplica a la ventana gráfica activa o seleccionada. Como en el explorador de bloques, arrastra la cabecera o usa ⇄ para moverla al otro lado y el borde junto al dibujo para cambiar el ancho; lado y ancho se recuerdan. Ambas barras pueden estar en el mismo lado. **Plantas:** muro, puerta, ventana, abertura y suelo/techo tienen un campo **Planta** en su diálogo (escribe un número, 0 = planta baja). La planta 1 empieza sobre el **techo de la planta 0**, la planta 2 sobre el techo de la planta 1 y así sucesivamente; si ese techo aún no existe, el programa indica que la planta no existe. El techo también se elige por planta ("techo sobre la planta n"); su altura cuenta desde el suelo de esa planta (por defecto 2500 = altura del muro). La última planta introducida se aplica a todos los elementos de construcción siguientes (2D y 3D); las puertas/ventanas pertenecen automáticamente a la planta del muro en el que se colocan. En la vista en planta (2D) todas las plantas están superpuestas; oculta capas para verlo con más claridad. **Línea de comandos:** la línea de entrada está siempre lista para escribir mientras no haya una ventana adicional abierta y no estés trabajando en otro campo de entrada.
-
-**Canaletas (Insertar > Canaleta / Unir canaletas, comandos `DUCT`, `DUCTJOIN`; desde 1.1.6):** las herramientas están en la nueva barra **"Construcción:"** (junto con Muro, Puerta, Ventana, Unir muros y Habitación; la barra se puede mover como las demás, Ver > Barras de herramientas). Las canaletas están en su propia capa **"CD"** (roja), creada automáticamente. *Canaleta:* la herramienta pregunta el **ancho** (en 3D también la **altura**) y la **posición de la línea dibujada** (eje de la canaleta, borde izquierdo o derecho de la canaleta, como en los muros); después haz clic en los puntos uno tras otro: cada tramo entre dos clics es una canaleta recta independiente (Intro o clic derecho termina; se pueden escribir coordenadas, longitud y ángulo como en el muro). **En 2D** se dibuja una canaleta plana en el área del modelo, **en la vista 3D** se crea automáticamente un cuerpo con ancho y altura sobre la cara bajo el ratón (o sobre el plano de trabajo). **Sombreado:** como en los muros (ninguno, diagonal 45°, cruzado o relleno sólido, espaciado de líneas ajustable, por defecto 20 mm), en el diálogo antes de dibujar o después con **doble clic** (ahí también ancho y altura; en las piezas de unión solo el sombreado); solo 2D. **Abertura en muro** (Insertar > Abertura en muro, comando `OPENING`, en la barra "Construcción:"): como una ventana, pero sin acristalamiento; haz clic en el muro y el muro recibe un hueco abierto con líneas de jambas; ancho, altura y antepecho con doble clic. *Unir canaletas:* haz clic en las dos canaletas una tras otra; se crea la pieza de unión adecuada como **componente propio**: **manguito** (extremos alineados), **codo** (esquina) o **T** (una canaleta termina en el lado de la otra); las medidas (ancho, altura) se derivan de las canaletas. En 3D ambas canaletas deben estar en el mismo plano. Las piezas de unión no tienen tamaño propio; bórralas y vuelve a crearlas. Las canaletas se pueden mover, girar, copiar y borrar como cualquier objeto; DXF y PDF las emiten como líneas. **Canaleta de armario (desde 1.2.5):** la misma herramienta existe también con un icono rojo en la barra *Armario eléctrico* (comando `DUCTCABINET`). Las canaletas son los mismos objetos, solo que las esquinas y derivaciones se dibujan de otro modo: **no se solapan**. En cada esquina la canaleta más larga pasa hasta la esquina exterior y la otra termina en su borde. Si una canaleta nueva empieza o termina dentro de una existente, se acorta hasta su borde (derivación; la existente pasa). Después se pueden editar como siempre (doble clic, tiradores, unir). En la vista 3D la herramienta dibuja como *Canaleta*.
-
-**Cancelar un muro o habitación (desde 1.1.4):** **ESC** descarta el muro / habitación en curso y mantiene activa la herramienta; un segundo ESC vuelve a la selección.
-
-**Cota angular (Insertar > Acotación > Cota angular (3 puntos) / (2 líneas), comandos `ANGULAR`, `WINKELLINIEN`):** *3 puntos:* vértice, punto en el primer lado, punto en el segundo lado, después haz clic en la posición del arco de cota. *2 líneas:* haz clic en ambas líneas (el vértice es su intersección, el lado pulsado selecciona el lado), después coloca el arco. El sector angular es el que contiene el arco de cota, de modo que también se pueden acotar ángulos superiores a 180°. Pinzamientos para vértice, ambos lados, arco y texto; altura de texto, flecha y decimales funcionan como en las demás cotas.
-
-**Purgar capas:** en la ventana de capas ("Capas...") **Purgar** borra todas las capas que no usa ningún objeto; en un proyecto, en todas las hojas (también presentaciones y bloques). La capa 0 y la capa activa permanecen. KatieCAD pregunta antes con la lista. Ctrl+Z lo deshace solo para la hoja abierta; las demás hojas se guardan de inmediato.
-
-**Importar capas y plantilla:** los colores de capa pertenecen al dibujo; un bloque solo lleva el nombre de la capa. Para no tener que ajustarlo todo de nuevo en cada dibujo nuevo, la ventana de capas tiene tres botones: **Importar desde archivo...** copia las capas (con color y grosor) de otro dibujo o proyecto al actual; las capas existentes permanecen, si el color/grosor difiere se pregunta una vez si sobrescribir. **Guardar como plantilla** recuerda todas las capas del dibujo actual para los dibujos **nuevos** (Archivo > Nuevo, nuevo proyecto); los archivos abiertos o existentes nunca se modifican. **Restablecer plantilla** restaura las capas predeterminadas. Las capas que falten y necesite un bloque se crean automáticamente al insertarlo (color de la plantilla o del bloque).
-
-**Sombreado como en AutoCAD:** sin nada seleccionado, elige Insertar > Sombreado, ajusta patrón, espaciado y ángulo, y haz clic directamente en una zona cerrada. KatieCAD encuentra la región más pequeña alrededor del punto pulsado (las líneas pueden cruzarse; círculos, rectángulos y polilíneas también cuentan) y la sombrea. Haz clic en varias zonas una tras otra; ESC o clic derecho termina. Si ya hay un contorno cerrado seleccionado, se sombrea ese como antes.
-
-**Estirar con preselección:** si seleccionaste objetos antes con una ventana de captura (de derecha a izquierda), **Estirar** (`STR`) salta directamente al punto base; no hace falta una segunda ventana. Solo se estiran los objetos seleccionados. Con otro tipo de preselección (p. ej. clic simple) se mantiene la selección y solo arrastras la ventana.
-
-**Estirar muros:** los muros se estiran como polilíneas: arrastra una ventana de captura alrededor del extremo del muro (y de las puertas/ventanas que le pertenecen); los vértices dentro de la ventana se mueven, las puertas y ventanas cuyo centro está dentro de la ventana los acompañan. Los muros que solo tocan otro muro (encuentro en T) no lo siguen automáticamente: la ventana debe coger también el muro contiguo, de lo contrario aparece un hueco.
-
-## 5. Proyectos y hojas
-
-Un **proyecto** es una carpeta con un archivo de proyecto (`*.kproj`), un archivo por hoja
-(`004_Gestellansicht Gesamt, außen.kdraw` …) y una carpeta `Bloecke` para los archivos de bloques. **Los nombres de archivo siguen al proyecto:** siempre son `<número de hoja>_<nombre de hoja>.kdraw`. Siempre que renombres, muevas, borres, insertes o dupliques una hoja, o generes la documentación (portada, índice, listas), los archivos (incluido `.bak`) se renombran automáticamente y las XREF a esas hojas dentro del proyecto se ajustan. Las hojas generadas (portada, índice, lista de aparatos, planos de bornes y de cables) también son archivos normales editables (se reconstruyen en la siguiente actualización de la documentación). Una hoja abierta en otra ventana de KatieCAD se omite. **Proyecto › Igualar nombres de archivo del proyecto** convierte a mano proyectos antiguos (`Blatt_001.kdraw` …). Las referencias de dibujos *fuera* del proyecto no se pueden ajustar.
-
-**Formatos de archivo (desde 1.2.5):** los dibujos y hojas son `*.kdraw`, los proyectos `*.kproj` y las copias de seguridad `*.kdraw.bak`. Los bloques y aparatos también son `*.kdraw` (el mismo formato, como en AutoCAD) pero llevan internamente el tipo de archivo «block»: el explorador de bloques solo muestra bloques. **Editar bloques:** un archivo de bloque se abre como un dibujo (Archivo > Abrir o doble clic en el archivo); el origen del dibujo es el punto de inserción del bloque. Todo lo dibujado pasa a ser el bloque; *Guardar* escribe de nuevo el archivo de bloque (si el bloque tiene variantes, se edita la primera y las demás se conservan). Un bloque vacío no se guarda. **Los archivos antiguos** (`*.cadjson`, `*.katieblock`, `*.katieprj`) se siguen pudiendo abrir, editar y usar como XREF. Al guardar se escriben automáticamente en el formato nuevo; el archivo antiguo se conserva como `<nombre>.kdraw.bak` o `<nombre>.kproj.bak`. En un proyecto, al guardar por primera vez se renombran todos los archivos de hoja y se ajustan las rutas XREF entre hojas; un XREF a un `*.cadjson` encuentra solo el `*.kdraw` renombrado. La biblioteca de símbolos incluida (`symbols/`) permanece sin cambios en el formato antiguo y se sigue leyendo.
-
-**Vista al cambiar de hoja:** bajo la lista de hojas, la barra lateral permite elegir qué aparece al cambiar de hoja: *Último uso (como se guardó)*, siempre el *área del modelo* o siempre el *área de la presentación*. El ajuste pertenece al programa y se mantiene.
-
-
-Menú **Proyecto**:
-
-- **Crear proyecto…**: elige un nombre y una ubicación. Se crea la primera hoja.
-- **Abrir / guardar / cerrar / renombrar… / borrar proyecto…**
-- **Hoja nueva, duplicar hoja, propiedades de la hoja (F2: nombre y lugar de montaje), borrar hoja**
-- **Imprimir proyecto…**
-- **Crear / actualizar documentación…** y **Exportar listas…** (ver sección 9)
-
-En la **barra lateral**, un clic cambia de hoja. La hoja actual se guarda
-automáticamente. Un doble clic renombra una hoja. Selecciona varias hojas con **Ctrl** o **Mayús** + clic
-para moverlas juntas con los botones de flecha o borrarlas con "−" (mientras haya varias
-hojas seleccionadas, la hoja actual permanece abierta). Deshacer se conserva por hoja.
-
-Sin un proyecto trabajas en un único dibujo (menú **Archivo**: Nuevo, Abrir, Guardar …).
-
-## 6. Modelo, presentación, marco, impresión
-
-- **Modelo** (menú **Ver**): el dibujo propiamente dicho a tamaño real (mm).
-- **Presentación**: la hoja de papel (p. ej. DIN A4 apaisado). Contiene el marco, el cajetín
-  y las **ventanas gráficas**, que son ventanas al modelo con su propia escala.
-  Crea una ventana gráfica con **Insertar > Colocar ventana gráfica**.
-- **Insertar > Marco + cajetín…**: coloca el margen de la hoja y un cajetín a partir de una
-  plantilla. Tus propios cajetines son dibujos normales (`*.kdraw`) en la carpeta
-  `title_blocks/`; su origen es la esquina inferior derecha del marco de la hoja.
-  Campos como `PAGE`, `PAGES`, `SHEET`, `PROJECT`, `DATE`, `SCALE`, `FORMAT` se
-  rellenan automáticamente. **Cajetín sin proyecto (desde 1.2.5):** una hoja abierta sola (no a través de un proyecto) permite **rellenar todos los campos a mano** (doble clic en el cajetín); solo el formato y la escala siguen siendo automáticos. Si luego abres la hoja a través del proyecto, los campos del proyecto se sobrescriben de nuevo con los valores del proyecto. **Logotipo de la empresa:** los cajetines suministrados tienen un marco para el logotipo en el campo *Empresa*; **doble clic** en el marco: elegir el archivo de imagen (se ajusta al marco, proporción conservada). En un **proyecto** el logotipo se define en **Proyecto > Propiedades del proyecto… › Logotipo de la empresa** y vale para todas las hojas. **Insertar > Campo de logotipo** (comando `LOGOFIELD`) dibuja un marco así independiente del cajetín (tamaño y posición como un rectángulo). Con **Proyecto > Propiedades del proyecto…** introduces una sola vez cliente,
-  dibujado por / comprobado por, número de dibujo y la tabla de revisiones (4 filas: índice, cambio,
-  nombre, fecha); aparecen en los cajetines de todas las hojas. El título se compone de
-  cliente, nombre del proyecto y nombre de la hoja; el formato de papel sigue al formato de la presentación.
-  Los nombres de campo (p. ej. `CUSTOMER`, `DRAWN`, `REV1_INDEX`) figuran en
-  `title_blocks/README.md`.
-- **Insertar > Guardar dibujo como plantilla de cajetín…** convierte un dibujo en una nueva
-  plantilla.
-- **Archivo > Imprimir** (Ctrl+P) y **Proyecto > Imprimir proyecto…** crean un PDF
-  (varias hojas en un archivo) o abren la vista previa de impresión. Si una hoja tiene **varias presentaciones** (p. ej. A0 y A1), cada presentación se imprime en una página propia (mismo número de hoja, una tras otra); las presentaciones vacías se omiten.
-
-## 7. Bloques y atributos
-
-Un **bloque** es un grupo reutilizable de objetos (por ejemplo un símbolo). Menú **Bloques**:
-
-- **Crear bloque (B)**: selecciona objetos, pulsa `B`, haz clic en el punto base, elige un
-  nombre y una ubicación de guardado.
-- **Insertar bloque/aparato (I)** abre el explorador de bloques. Un doble clic en un bloque lo coloca
-  en el dibujo. Los bloques son archivos normales (`*.kdraw`) en las carpetas que muestra
-  el explorador (incluida la carpeta del proyecto `Bloecke`).
-  Con **Ver > Barra del explorador de bloques** (o el botón "Acoplar como barra") se puede acoplar a la izquierda
-  o a la derecha del área de dibujo. Cambia las alturas de la lista de carpetas y de la vista previa
-  arrastrando las finas barras divisorias bajo la lista de carpetas y sobre la vista previa (el ancho
-  con el borde junto al dibujo); todo se recuerda.
-- **Descomponer bloque (X)** separa de nuevo un bloque; los atributos siguen siendo atributos (el valor actual pasa a ser el predeterminado). Al arrastrar un pinzamiento del extremo de una línea, la referencia a objetos y Ortogonal funcionan.
-- **Guardar bloque/aparato en archivo / cargar bloque desde archivo** (una entrada común en el menú Bloques; la entrada duplicada del menú Eléctrico ha desaparecido).
-- **Definir atributo (ATTDEF)**: un campo de texto dentro del símbolo cuyo valor difiere
-  en cada bloque insertado. Selecciónalo junto con la geometría del símbolo y crea el
-  bloque. KatieCAD pide los valores al insertar. **Editar atributos (ATTEDIT)**
-  los cambia después. En aparatos con muchísimos pins (p. ej. módulos PLC de 16 canales) la lista de la ventana se puede **desplazar** (rueda del ratón o barra a la derecha); Aceptar y Cancelar permanecen siempre visibles.
-- **Textos legibles al girar:** los textos y atributos de un bloque nunca quedan boca abajo. Si el bloque se gira (p. ej. 180 grados) de modo que un texto quedaría invertido, KatieCAD gira el texto 180 grados de vuelta y refleja su anclaje: sigue siendo legible y en el mismo lado del símbolo. Los textos verticales (90 / 270 grados) siguen siendo posibles. No hace falta ningún ajuste; los símbolos para planos de edificación se pueden girar libremente sin que los textos de función (p. ej. la "E" en el cuadrado) se vuelvan ilegibles.
-- **Variantes (como EPLAN):** un bloque / aparato puede tener varias variantes, p. ej. una toma de corriente en cuatro orientaciones, cada una con textos de función bien colocados. **Crear:** crea el bloque con la primera variante. Selecciona otro dibujo (misma referencia de punto base, con textos de atributo como `IND`) > *Bloques > Añadir variante al bloque...* > haz clic en el punto base > elige el **archivo de bloque** (`.kdraw`) al que pertenece la variante > introduce el nombre de la variante (sugerencia A, B, C ...). El mismo nombre sustituye la variante. KatieCAD la añade al propio archivo; todas las variantes quedan entonces juntas en este único archivo. **Elegir:** al insertar y después con doble clic o *Editar atributos* el campo **Variante** está arriba. Los valores de atributo, los ajustes del aparato y los vínculos se conservan al cambiar; las posiciones de texto movidas libremente de la variante anterior se restablecen. El giro adicional sigue siendo posible (textos nunca boca abajo). Los aparatos ya colocados adoptan las variantes añadidas después en cuanto abres su diálogo (doble clic), siempre que el bloque esté cargado en la biblioteca (p. ej. tras añadir la variante o volver a insertarlo desde el explorador de bloques).
-
-### Referencias externas (XREF; desde 1.1.7)
-
-Una **referencia** coloca otro dibujo bajo el actual (p. ej. una planta bajo un plano de instalación) sin copiarlo. El menú **Bloques > Referencias externas (XREF)...** o el comando `XREF` abre la ventana con todas las referencias del dibujo.
-
-- **Añadir...** (o `XATTACH`): elige un archivo (`*.kdraw`, también `*.dxf` y `*.dwg`) y haz clic o escribe el punto de inserción, como con un bloque. Gira, escala y mueve el objeto para ajustar posición y escala.
-- **Sí / No** (o doble clic en la fila): activa o desactiva la referencia. Desactivada = no se dibuja ni se puede enganchar.
-- **Actualizar** vuelve a leer el archivo. Si el archivo de origen cambia, la referencia también se actualiza sola.
-- **Cambiar ruta...** apunta a otro archivo (p. ej. tras moverlo). **Quitar** borra la referencia.
-- La referencia es **solo de visualización y no se puede editar**, pero la referencia a objetos funciona sobre ella. No se puede descomponer. Las capas ocultas del archivo de origen no se adoptan. Muros, puertas, ventanas, habitaciones y cotas aparecen como en el origen.
-- Solo se guarda la ruta (relativa a la carpeta del proyecto o del archivo cuando es posible, si no absoluta). Si falta el archivo, la ventana indica "Archivo no encontrado" y puedes cambiar la ruta. Un dibujo no puede referenciarse a sí mismo; las referencias dentro de referencias se leen hasta cinco niveles de profundidad.
-- Las referencias existen en el área del modelo; en una presentación aparecen en las ventanas gráficas. No participan en la evaluación eléctrica (lista de aparatos, referencias cruzadas) y aparecen en DXF/DWG y PDF como geometría simple.
-- **Contenido 3D y hojas de proyecto:** si el archivo de origen contiene cuerpos 3D (p. ej. un armario), aparecen en la vista 3D y en las ventanas gráficas 3D de la presentación en la posición de la referencia (rigen punto de inserción, giro alrededor de Z y escala; la altura se mantiene). Así puedes reunir varios armarios individuales de una hoja en una vista general sin copiarlos; cuando cambia un armario, cambia también la vista general. En la vista 3D la referencia se pulsa y se selecciona como un todo; a sus cuerpos se puede enganchar, pero se editan solo en la hoja de origen. El diálogo de archivo de *Añadir...* se abre en la carpeta del proyecto. Si renombras o renumeras hojas en el proyecto, las referencias las siguen automáticamente (ver nombres de archivo en el proyecto). Las capas ocultas del archivo de origen tampoco aparecen en 3D.
-- **Insertar una XREF en la vista 3D:** menú **3D > Referencia externa (XREF3D)...** (o el comando `XREF3D`): elige el archivo, después haz clic en el punto de inserción en el suelo (con referencia a objetos, como al colocar un cuerpo).
-- **Vista previa y marco 2D:** al colocar en 3D la referencia cuelga del ratón como vista previa discontinua (también cuando el archivo se eligió en la ventana XREF; ESC cancela). La vista 2D no dibuja cuerpos 3D, de modo que la huella del contenido 3D aparece allí como un marco discontinuo: la referencia es visible y seleccionable y Zoom extensión la abarca.
-## 8. Eléctrico: dibujar un esquema
-
-Todas las herramientas están en el menú **Eléctrico** y en la barra de herramientas.
-
-**Capas automáticas:** los objetos eléctricos ya no van a la capa 0, sino a capas que KatieCAD crea según se necesitan: **E_DEVICES** (aparatos), **E_LINES** (conductores, uniones, referencias cruzadas), **E_CABLE** (definiciones de cable), **E_CLAMPS** (bornes) y **E_PIN** (pins sueltos mientras no estén combinados en un aparato; dentro de un aparato pertenecen a E_DEVICES). Los objetos existentes no cambian; las capas se pueden ocultar o recolorear como cualquier otra.
-
-### Elementos básicos
-
-| Elemento | Finalidad |
-|---|---|
-| **Pin** (PIN) | Punto de conexión con una etiqueta (p. ej. `1`, `2`, `A1`). Los conductores terminan aquí. |
-| **Máscara eléctrica** (MASKE) | Campo de etiqueta de un aparato: **IND** (identificador del equipo, p. ej. `K1`), **TYP** (tipo), **PER** (descripción). **REF** se rellena solo. |
-| **Unión** (VERBINDUNG) | Esquina, derivación en T o cruce. En el diálogo marca las direcciones (Norte/Oeste/Este/Sur) que reciben una conexión de conductor (al menos 2) y opcionalmente "Con punto" (= conectado eléctricamente). El punto también funciona para una derivación en T con 3 direcciones; un cruce de 4 direcciones sin punto es solo un cruce de conductores. |
-| **Referencia cruzada** (QV) | Flecha que continúa un camino de corriente en otra hoja. Mismo texto = van juntas. |
-| **Borne** (KLEMME) | Borne de regleta con dos conexiones (arriba/abajo) y los campos IND (regleta de bornes), TYP, PER, NUM (número). En el diálogo del borne (al colocar y con doble clic) *Aspecto* ofrece **Círculo** (como antes) o **Rectángulo con número**: 5 × 8 mm, NUM en el centro, IND a la izquierda, conexiones arriba y abajo en el centro. Los bornes colocados a 5 mm de distancia (entrada o rejilla 5) quedan a ras y forman una regleta de bornes; las esquinas y los puntos medios laterales funcionan con la referencia a objetos. Desmarca *mostrar* para IND en los bornes 2, 3 … para que la designación (p. ej. -X1) aparezca solo una vez delante de la fila. Ambos aspectos se pueden mezclar; el plano de bornes, las redes y las comprobaciones se comportan igual. Los dibujos antiguos no cambian (círculo). |
-| **Cable** (KABEL) | Línea horizontal con una etiqueta. Donde un conductor vertical la cruza aparece automáticamente una marca de hilo (L1, L2, L3, N, PE …); la designación se puede cambiar. Los textos CAB, MAN y TYP se pueden ocultar en el diálogo (al colocar y con doble clic) con la casilla "mostrar", como en aparatos y bornes. |
-| **Campo de coordenadas** (FELD) | Cuadrícula de columnas/filas de la hoja, para poder dar referencias como "hoja/columna/fila". En el diálogo elige **DIN A4** (287 × 164 mm, 6 × 4), **DIN A3** (395 × 252,59 mm, 8 × 5) o introduce tus propios valores. |
-| **Texto de función** (FTEXT) | Texto normal de varias líneas en la capa **F-Text** (creada automáticamente). Indica para qué sirven los aparatos y bornes **detrás** de su punto de inserción. Regla: un aparato/borne pertenece al texto de función más próximo **de la misma hoja** que esté **a su izquierda (o directamente encima)**. En el plano de bornes un texto sin cambios se muestra solo en el **primer** borne de la regleta. El texto aparece en el extremo **derecho** de la lista de aparatos y del plano de bornes en la columna **Función** (la columna se omite si no hay textos de función). |
-
-### Símbolos prefabricados
-
-El explorador de bloques (**Bloques > Insertar bloque/aparato**, tecla `I`) contiene una entrada
-**symbols** (la biblioteca de símbolos) con símbolos básicos (contactos, pulsadores, fusibles, interruptores automáticos,
-bobinas, motores, componentes, contadores …). Un doble clic coloca un símbolo; la máscara y los pins
-ya están preparados. La lista está en `symbols/README.md`.
-
-### Crear un aparato
-
-1. Dibuja el símbolo (líneas, rectángulos …) y añade los **pins**.
-2. Coloca una **máscara eléctrica** a su lado. Elige el tipo: **aparato principal** (p. ej. una
-   bobina) o **aparato auxiliar** (p. ej. un contacto auxiliar).
-3. Selecciona símbolo, pins y máscara **juntos**. El rectángulo de selección debe contener también
-   todo el texto de la máscara, que queda a la izquierda, encima del punto de anclaje
-   de la máscara.
-4. **Eléctrico > Crear aparato a partir de la selección…**, haz clic en el punto base, introduce un
-   nombre y confirma aparato principal/auxiliar. El aparato es ahora un bloque y se guarda
-   como archivo en la carpeta de bloques.
-5. Colócalo con **Insertar bloque/aparato (I)** o **Bloques > Cargar bloque/aparato desde archivo…**.
-   Al insertar, el programa pide IND, MAN, TYP, PER y los nombres de los pins.
-
-Los aparatos con el **mismo IND** van juntos: el aparato principal muestra en REF las hojas de
-todos los aparatos auxiliares, un aparato auxiliar muestra el aparato principal. Así
-obtienes, por ejemplo, una bobina `K1` en la hoja 3 y sus contactos `K1` en las hojas 5 y 6.
-Cada aparato puede contener solo **una** máscara. Para aparatos con varios contactos, crea
-cada contacto como su propio aparato auxiliar.
-
-**Representación unipolar (segundo dibujo):** si dibujas el mismo aparato una vez
-multipolar (esquema de circuitos) y otra unipolar (p. ej. vista general, plano del cuadro de
-distribución), marca **Representación unipolar** en el diálogo del símbolo unipolar
-(máscara de aparato, bloque, borne o cable). Un símbolo marcado así **no se cuenta
-en ningún sitio**: ni en la lista de aparatos, lista de materiales, plano de bornes, lista de cables o PLC, ni en
-la red (listas de conexiones y bornes), ni en las referencias cruzadas/REF, ni en la
-comprobación del proyecto ("aparato principal duplicado") ni en la numeración automática. Da al
-símbolo unipolar el mismo identificador (IND) que al multipolar para que se puedan
-emparejar. Nota: un aparato dibujado **solo** unipolar no aparece en ninguna lista; cuéntalo con un
-símbolo multipolar o marca **Evaluar también la representación unipolar** en el diálogo **Proyecto > Crear / actualizar documentación...**. Entonces los símbolos unipolares se cuentan, numeran, comprueban y usan en la red como símbolos normales, de modo que también se pueden evaluar proyectos dibujados **solo con símbolos unipolares**. Si dibujas el mismo aparato multipolar **y** unipolar, deja la marca desactivada; de lo contrario aparece dos veces. El ajuste es por proyecto y se guarda con él. Si cambias el identificador del símbolo multipolar, cámbialo a mano en el unipolar.
-
-**Número de polos:** para tus propios aparatos introdúcelo en el mismo diálogo en el campo
-**Número de polos** (p. ej. `3` o `3+N`; el campo está activo cuando se ha marcado la casilla). Se
-muestra exactamente como lo escribes (`3`, `/3` ...) encima del identificador (IND) y se puede mover como los demás textos de la máscara.
-Los símbolos de la biblioteca "12 Unipolar" tienen en su lugar el atributo **POLE** (un trazo
-en la línea con el número); entonces el campo no aparece dos veces.
+- **Coordenadas:** Escribe `x,y` (por ejemplo `100,50`) y confirma con Intro. Con `@dx,dy` indicas un punto relativo al último punto.
+- **Comandos:** Escribe el comando corto y confirma con Intro. Comandos habituales son:
+  - `L` línea, `CIRCLE` círculo, `REC` rectángulo, `T` texto
+  - `M` mover, `CO` copiar, `RO` girar, `AR` matriz, `STR` estirar
+  - `TR` recortar, `BR` partir, `O` desfase, `F` empalme
+  - `ZG` zoom extensión, `U` deshacer
+  - `B` crear bloque, `I` insertar bloque, `X` descomponer bloque
+
+Todos los comandos con sus formas cortas los ves en **Ayuda › Atajos de teclado y comandos**. Los comandos también existen en alemán.
+
+### Cancelar y terminar
+
+- **Esc** cancela la operación actual y vuelve a la herramienta **Seleccionar**. En muro, habitación, suelo/techo, tejado y canaleta, el primer Esc solo descarta lo que has empezado. Solo el segundo Esc vuelve a Seleccionar.
+- **Intro** en la línea de entrada vacía o un **clic derecho** termina una herramienta como polilínea, muro o habitación.
+
+## 5. Dibujar
+
+Elige una herramienta en la barra de herramientas o en el menú **Insertar**. Después haces clic en puntos del dibujo o escribes coordenadas en la línea de entrada. La indicación de la barra de estado te dice qué espera a continuación la herramienta.
+
+### Línea, polilínea, círculo, arco
+
+- **Línea:** Haz clic en el punto inicial y en el punto final. La herramienta sigue activa, de modo que puedes dibujar enseguida la siguiente línea. Esc la termina.
+- **Polilínea:** Haz clic en varios puntos uno tras otro. Intro o clic derecho la termina. Un clic en el punto inicial la cierra.
+- **Círculo:** Haz clic en el centro, luego haz clic en el radio o escríbelo en la línea de entrada.
+- **Arco:** En la barra de herramientas eliges el tipo. Con **Centro-Inicio-Fin** (predeterminado) haces clic en el centro, en el punto inicial (que determina el radio) y en el punto final; el sentido sigue al ratón. Con **3 puntos** haces clic en el punto inicial, en un punto del arco y en el punto final.
+
+### Rectángulo, elipse, spline
+
+- **Rectángulo:** Haz clic en dos esquinas opuestas.
+- **Elipse:** Indica el centro, el extremo del primer eje y luego la longitud del segundo semieje.
+- **Spline:** Coloca puntos de control uno tras otro. La curva pasa suavemente por todos los puntos. Intro o clic derecho la termina, un clic en el punto inicial la cierra.
+
+### Texto
+
+Elige la herramienta **Texto**, haz clic en el lugar e introduce el texto en el cuadro de diálogo. Allí ajustas también altura del texto, ángulo y fuente. Un doble clic en un texto existente vuelve a abrir el cuadro de diálogo.
+
+### Acotar
+
+El menú **Insertar › Acotación** contiene:
+
+- **Cota lineal:** Haz clic en dos puntos y luego en la posición de la línea de cota.
+- **Acotación de radio** y **Acotación de diámetro:** Haz clic en un círculo o arco y luego en la posición del texto de la cota.
+- **Acotación en cadena:** Como la cota lineal. Después basta un clic por cada punto adicional, y cada nueva cota empieza en el último punto.
+- **Acotación angular (3 puntos):** Vértice, punto del primer lado, punto del segundo lado y luego la posición del arco de cota.
+- **Acotación angular (2 líneas):** Haz clic en ambas líneas y coloca el arco de cota.
+
+Con un doble clic en una cota cambias el texto mostrado, la altura del texto, la fuente, la forma de la flecha y los decimales. En el campo *Texto mostrado* puedes escribir un texto propio. El carácter `<>` representa allí el valor medido. *Restablecer valor medido* vuelve a mostrar el valor real.
+
+### Sombreado
+
+Elige **Insertar › Sombrear selección** y luego patrón, separación y ángulo. Después haz clic dentro de un área cerrada: KatieCAD encuentra la superficie más pequeña alrededor del punto y la sombrea. Puedes hacer clic en varias áreas seguidas. Esc o clic derecho termina. Si ya hay un contorno cerrado seleccionado, se sombrea ese.
+
+### Insertar imágenes y logotipos
+
+- **Imagen:** Con **Archivo › Importar…** insertas una foto o un gráfico (PNG, JPG, BMP, GIF, TIFF). La imagen se guarda en el dibujo; después ya no necesitas el archivo original. El tamaño lo cambias en el tirador amarillo de la esquina. Mover, girar y reflejar funcionan como con otros objetos.
+- **Campo de logotipo:** Con **Insertar › Campo de logotipo** dibujas un marco con dos puntos de esquina. Un doble clic en el marco abre un cuadro de archivos; la imagen elegida se ajusta, manteniendo la proporción. Tamaño y posición los cambias como en un rectángulo. En pantalla el marco es muy fino y no se imprime.
+
+## 6. Seleccionar y editar
+
+### Seleccionar objetos
+
+Con la herramienta **Seleccionar** marcas objetos:
+
+- **Clic** en un objeto lo selecciona. Más clics añaden objetos a la selección.
+- **Arrastrar una ventana:** Si arrastras de izquierda a derecha, solo se seleccionan los objetos que quedan completamente dentro de la ventana. Si arrastras de derecha a izquierda, se seleccionan todos los que la ventana toca.
+- **Ctrl+A** selecciona todo. **Esc** anula la selección.
+- **Editar › Selección rápida** (comando `QSELECT`) selecciona todos los objetos con un tipo de objeto, capa, color o tipo de línea determinados. Varias condiciones valen a la vez.
+
+Los objetos seleccionados muestran tiradores amarillos. Si arrastras un tirador, cambias el objeto directamente. En líneas, la referencia a objetos y el orto funcionan al hacerlo. Un doble clic en un objeto abre su cuadro de edición.
+
+### Mover, copiar, girar
+
+Selecciona primero los objetos. Después encuentras todo en el menú **Editar** y en el menú del clic derecho:
+
+- **Mover (punto base):** Haz clic en un punto base del objeto y luego en el punto de destino. También puedes escribir una distancia.
+- **Copiar:** Como mover, pero el original se conserva. **Copiar con punto base** y **Copiar con precisión** colocan varias copias seguidas; Esc termina.
+- **Duplicar** (Ctrl+D): Crea una copia con un pequeño desfase.
+- **Girar…:** Haz clic en un punto base y luego indica el ángulo.
+- **Escala** (comando `SCALE` o `SC`): Haz clic en un punto base e introduce el factor (por ejemplo `2` o `0,5`). Los bloques se escalan con su tamaño. Los elementos eléctricos de tamaño fijo (uniones, referencias cruzadas, máscaras, bornes) conservan su tamaño y solo se desplazan a la nueva posición.
+- **Simetría** (comando `MIRROR` o `MI`): Haz clic en dos puntos del eje de simetría y decide si se borran los originales. Los textos siguen siendo legibles.
+- **Matriz…:** Crea muchas copias en un patrón regular.
+- **Cortar, copiar, pegar:** Ctrl+X, Ctrl+C, Ctrl+V. El portapapeles funciona también entre hojas.
+
+El **manipulador** (Editar › Manipulador activado/desactivado, comando `MANIP`) muestra unos ejes en la selección. Haz clic en la flecha roja X o en la flecha verde Y y el objeto se mueve solo sobre ese eje. También puedes escribir la distancia. El cuadrado amarillo mueve libremente.
+
+### Cambiar formas
+
+- **Estirar** (comando `STR`): Arrastra una ventana de derecha a izquierda sobre los puntos que se van a mover. Luego haz clic en punto base y punto de destino. Si ya has seleccionado los objetos con una ventana así, se continúa directamente con el punto base.
+- **Recortar** (comando `TR`): Los objetos seleccionados antes son los bordes de corte; sin selección lo son todos los objetos visibles. Haz clic después en la pieza que debe desaparecer. Intro, clic derecho o Esc termina.
+- **Partir** (comando `BR`): Haz clic en el objeto en el primer punto de ruptura y luego en el segundo punto de ruptura. La pieza intermedia desaparece.
+- **Desfase** (comandos `OFFSET` o `O`): Introduce la distancia, haz clic en el objeto y luego en el lado en el que debe crearse la copia paralela. Funciona con líneas, círculos, arcos, rectángulos y polilíneas.
+- **Cambiar longitud** (comando `LENGTHEN`): Haz clic en la línea cerca del extremo que debe cambiar. Luego haz clic en el nuevo extremo o escribe `+5` (alargar 5), `-5` (acortar 5) o `=50` (poner la longitud en 50).
+- **Empalme** (comando `FILLET` o `F`) y **Chaflán** (comando `CHAMFER`): Introduce el radio o la distancia y haz clic en dos líneas. También puedes hacer clic en un rectángulo o una polilínea: un clic en una esquina trata solo esa esquina, un clic en un lado trata todas las esquinas. Si el redondeo no es posible (por ejemplo con líneas paralelas), KatieCAD te lo indica.
+- **Alinear:** En **Editar › Alinear** hay **Alinear en dos puntos** (como en AutoCAD) y la alineación de varios objetos al borde izquierdo, derecho, superior o inferior o al centro.
+
+### Cambiar propiedades
+
+- **Propiedades** (Ctrl+1 o **Editar › Propiedades…**): Abre una ventana para la selección actual con capa, color, tipo de línea y grosor de línea, y en los textos también altura del texto, ángulo y fuente. Los valores distintos aparecen como *VARIOS*. Un cambio vale enseguida para todos los objetos seleccionados.
+- **Igualar propiedades** (comando `MA`): Haz clic primero en el objeto de origen y luego, uno tras otro, en los objetos de destino. Se transfieren capa, color, tipo de línea y grosor de línea, en los textos también altura y fuente.
+- **Orden de dibujo:** Qué queda encima de qué lo decides en **Editar › Orden de dibujo** (Traer al frente, Adelante un nivel, Atrás un nivel, Enviar al fondo).
+
+### Buscar, reemplazar y medir
+
+- **Buscar y reemplazar** (Ctrl+F): Introduce el texto buscado y el texto nuevo y elige el ámbito: *Hoja actual*, *Proyecto completo* o *Solo selección*. KatieCAD lista todas las coincidencias con hoja, tipo de objeto y campo. Un doble clic en una coincidencia salta al objeto. Se buscan textos, textos de cota, referencias cruzadas, máscaras, bornes, cables, pines y atributos de bloque. *Reemplazar selección* cambia solo las líneas marcadas, *Reemplazar todo* cambia todas. Los cambios de la hoja abierta puedes deshacerlos con Ctrl+Z; los cambios en otras hojas se guardan enseguida (KatieCAD pregunta antes).
+- **Medir** (comandos `MEASURE` o `DI`): Haz clic en dos puntos. La barra de estado muestra distancia, dX, dY y ángulo. Esc termina.
+
+### Deshacer y rehacer
+
+**Ctrl+Z** deshace el último paso, **Ctrl+Y** lo restablece. En un proyecto esto vale para cada hoja por separado.
+
+## 7. Capas, colores, líneas y fuentes
+
+### Capas
+
+Una capa es un nivel en el que están los objetos. Con las capas mantienes la visión de conjunto: puedes ocultar capas y dar a cada una un color y un grosor de línea.
+
+- **Administrar capas:** El botón **Capas…** de la barra de herramientas abre la ventana de capas. Allí creas capas, las renombras y ajustas color y grosor.
+- **Cambiar la capa de un objeto:** Selecciona objetos y elige otra capa en la lista de capas de la barra de herramientas. La capa actual para objetos nuevos no cambia.
+- **Depurar:** El botón *Depurar* de la ventana de capas borra todas las capas que ningún objeto utiliza. La capa 0 y la capa actual se conservan. KatieCAD pregunta antes y muestra una lista.
+- **Tomar capas:** *Tomar de archivo…* copia las capas con color y grosor de otro dibujo o de un proyecto.
+- **Plantilla:** *Guardar como plantilla* recuerda todas las capas del dibujo actual para dibujos nuevos. *Restablecer plantilla* restaura las capas estándar. Los archivos existentes nunca cambian por ello.
+
+### Color y grosor de línea
+
+- En la barra de herramientas ajustas color, tipo de línea y grosor de línea para objetos nuevos.
+- **Por capa:** Si el color o el grosor están en *Por capa*, los objetos nuevos toman el valor de la capa. Si cambia el color de la capa, cambian con él todos los objetos que hay en ella. Es el ajuste predeterminado.
+- **Selector de color:** Siempre que eliges un color se abre el selector de color de KatieCAD. Tiene tres pestañas: **RAL** (paleta RAL Classic, introducción del número RAL de cuatro cifras), **Campo de color** (tono, saturación, brillo, valor hexadecimal o rojo/verde/azul) y **ACI** (índice de color de AutoCAD de 1 a 255). Los valores RAL son aproximaciones en pantalla.
+
+### Fuentes
+
+- De forma predeterminada están disponibles las fuentes habituales de tu equipo.
+- **Escritura normalizada:** Las fuentes **ISO** e **ISO cursiva** están integradas en KatieCAD (fuente de trazos al estilo de ISO 3098). Se ven igual en cualquier equipo y en el PDF y no hay que instalarlas en ninguna parte.
+- **Fuentes propias:** En **Configuración › Administrar fuentes…** eliges fuentes adicionales instaladas en tu equipo. Después aparecen en la lista de fuentes. En el PDF se incrustan.
+- **Exportación DXF de la fuente ISO** (Configuración): *Como texto* escribe texto DXF normal con el estilo de texto ISO, que sigue siendo editable en otros programas. *Como líneas* se ve igual en todas partes, pero ya no es texto.
+
+## 8. Archivos: guardar, importar y exportar
+
+### El cuadro de archivos
+
+KatieCAD tiene su propio cuadro de archivos, que se ve igual en todos los sistemas. A la izquierda están los lugares (Inicio, Escritorio, unidades), en el centro la lista de carpetas. Un doble clic abre una carpeta o un archivo. Arriba está la línea de ruta: allí puedes escribir una ruta y saltar a ella con Intro. La flecha ↑ va a la carpeta superior. Abajo eliges nombre y tipo de archivo. *Nueva carpeta* crea una carpeta. Si al guardar ya existe un archivo con ese nombre, KatieCAD pregunta antes de reemplazarlo.
+
+### Abrir y guardar
+
+- **Archivo › Nuevo:** Abre un dibujo vacío en una pestaña nueva. Si hay un proyecto abierto, KatieCAD lo cierra tras preguntar.
+- **Archivo › Abrir…:** Abre `.kdraw`, pero también `.dwg` y `.dxf` como dibujo propio. También puedes abrir un archivo con doble clic en el explorador de archivos.
+- **Archivo › Guardar** (Ctrl+S): Guarda. Si el dibujo aún no tiene archivo, se te pregunta el nombre. En un proyecto, Ctrl+S guarda todo el proyecto.
+- **Archivo › Guardar como…** (Ctrl+Mayús+S): Guarda con un nombre nuevo. Puedes elegir `.kdraw`, `.dxf` o `.dwg`. Después Ctrl+S sigue guardando en ese formato.
+
+Nota sobre DXF y DWG: Estos formatos no conocen las definiciones de bloque de KatieCAD con atributos ni las presentaciones en el sentido de KatieCAD. Lo que no pueden contener se pierde al guardar en ese formato. KatieCAD te muestra qué se ha visto afectado. Por eso debes guardar además el dibujo completo como `.kdraw`.
+
+### Copias de seguridad
+
+- **Archivo › Conservar copia de seguridad (.bak)** (activado de forma predeterminada): Al guardar, la versión anterior queda junto al archivo como `<nombre de archivo>.bak`. Para recuperarla, copia el archivo `.bak` y quita la terminación `.bak`.
+- **Archivo › Guardado automático…:** Deja una copia de seguridad a un intervalo ajustable (predeterminado 10 minutos, 0 = desactivado) cuando hay cambios sin guardar. El archivo original nunca se toca. Tras un fallo, KatieCAD pregunta en el siguiente inicio si debe restaurarse la copia. Guárdala después con un nombre.
+
+### Importar
+
+**Archivo › Importar…** inserta contenido en el dibujo **actual**:
+
+- **DWG y DXF:** KatieCAD pregunta si el archivo debe abrirse como dibujo nuevo o insertarse en el actual. Después la vista hace zoom al dibujo. La importación DWG funciona sin programa adicional. Si un archivo DWG no se lee limpiamente, guárdalo en el programa de origen como DXF o como DWG más reciente (R2013 o R2018).
+- **.kdraw:** Se toman objetos, capas y definiciones de bloque con sus atributos. Los nombres de bloque que ya existen no cambian.
+- **PDF:** Una página del PDF se lee como geometría vectorial, no como imagen. Eliges la página y un factor de escala (1 = tamaño del papel; para un trazado 1:50 introduces 50). Las capas del PDF se convierten en capas de KatieCAD. No se toman imágenes escaneadas, patrones de sombreado ni tipos de línea discontinua.
+- **Imágenes:** Véase el capítulo 5.
+
+### Exportar
+
+- **Archivo › Exportar…:** Escribe el dibujo como DXF, DWG o `.kdraw`. El dibujo abierto conserva su propio archivo. Se exporta el área en la que estás: en el modelo el área del modelo, en la presentación la presentación activa como hoja.
+- **Exportación DWG:** Funciona sin programa adicional (formato R2018). El escritor no conoce todos los tipos de elemento: elipses, splines y polilíneas de arco se toman como líneas y arcos, los sombreados solo como contorno. Tras la exportación KatieCAD muestra qué se ha visto afectado. En entregas importantes conviene exportar además como DXF y comprobarlo en el programa de destino.
+- **Exportar proyecto como DWG / DXF…** (menú Proyecto): Coloca todas las hojas una junto a otra en un archivo, como al imprimir.
+- **PDF y salida en papel:** Véase el capítulo 10.
+- **Listas:** Véase el capítulo 13.
+
+## 9. Proyectos y hojas
+
+Un **proyecto** reúne varias hojas de dibujo. Consta de una carpeta con un archivo de proyecto (`.kproj`), un archivo por hoja y una carpeta `Bloecke` para archivos de bloques. Los archivos de hoja se llaman siempre `<número de hoja>_<nombre de hoja>.kdraw`. Si renombras, mueves, borras o duplicas una hoja, KatieCAD renombra los archivos automáticamente y ajusta las referencias (XREF) entre las hojas.
+
+### Crear y abrir un proyecto
+
+Todo está en el menú **Proyecto**:
+
+- **Crear proyecto…:** Elige nombre y ubicación. Se crea la primera hoja.
+- **Abrir proyecto… / Guardar proyecto / Cerrar proyecto / Renombrar proyecto… / Eliminar proyecto…**
+- **Propiedades del proyecto…:** Aquí introduces instalación, cliente, número de pedido, número de plano, empresa, dibujado/revisado por, fecha, revisión y la tabla de revisiones. Además eliges el **logotipo de la empresa**. Estos datos aparecen automáticamente en los cajetines de todas las hojas.
+- **Ajustar nombres de archivo del proyecto:** Renombra los archivos de proyectos antiguos según el esquema `<número de hoja>_<nombre de hoja>.kdraw`.
+
+### Trabajar con hojas
+
+- En la **barra lateral** cambias de hoja con un clic. La hoja actual se guarda automáticamente.
+- **Nueva hoja** y **Duplicar hoja…** están en el menú Proyecto.
+- **Propiedades de la hoja** (tecla F2, doble clic en una hoja o clic derecho › *Propiedades de la hoja…*): Aquí indicas nombre de la hoja, **lugar de montaje** (por ejemplo «Cuadro UV1»), el **tipo de hoja** (esquema, vista de bastidor, resumen, presentación o texto propio) y una descripción. Lugar de montaje, tipo y descripción aparecen en el cajetín y en el índice.
+- Con **Ctrl** o **Mayús** + clic seleccionas varias hojas. Las mueves con las teclas de flecha o las borras con «−».
+- Bajo la lista de hojas ajustas qué aparece al cambiar de hoja: *Último usado*, siempre el *área del modelo* o siempre el *área de presentación*.
+
+### Trabajar sin proyecto
+
+También puedes usar un dibujo individual sin proyecto (menú **Archivo**). Todo lo de este manual vale también allí; solo no existen las funciones de proyecto como lista de hojas, documentación y comprobación del proyecto.
+
+## 10. Presentación, cajetín e impresión
+
+### Modelo y presentación
+
+En el **modelo** (menú **Ver › Modelo**) dibujas a tamaño real. La **presentación** (**Ver › Presentación**) es la hoja de papel en la que compones el dibujo para imprimirlo.
+
+- **Colocar ventana gráfica** (**Insertar › Colocar ventana gráfica**): Crea en la presentación una ventana que muestra una parte del modelo con su propia escala. Un doble clic en la ventana gráfica la activa; entonces puedes hacer zoom y desplazar dentro de ella. Un doble clic fuera la abandona.
+- Una hoja puede tener **varias presentaciones** (por ejemplo A0 y A1).
+- Una ventana gráfica también puede mostrar una **vista 3D** (véase el capítulo 15).
+
+### Marco y cajetín
+
+**Insertar › Marco + cajetín…** coloca en la presentación el margen de la hoja y el cajetín a partir de una plantilla. Los campos del cajetín (página, número de páginas, nombre de la hoja, nombre del proyecto, fecha, escala, formato, cliente, dibujado por, revisiones …) se rellenan automáticamente.
+
+**En un proyecto:**
+
+- Los datos proceden de **Proyecto › Propiedades del proyecto…** y de las propiedades de la hoja.
+- El formato de la hoja sigue al formato de presentación elegido.
+
+**Sin proyecto:**
+
+- Puedes rellenar todos los campos a mano. Haz doble clic en el cajetín o elige clic derecho › *Editar atributos*. Solo el formato de hoja y la escala siguen siendo automáticos.
+- Al insertar, fecha y página reciben una vez un valor inicial. Puedes cambiar ambos.
+- Si más tarde abres la misma hoja a través de un proyecto, los campos del proyecto se sobrescriben de nuevo con los valores del proyecto. Los campos que no proceden del proyecto se conservan.
+
+### Logotipo de la empresa
+
+Los cajetines suministrados tienen en el campo *Empresa* un marco para tu logotipo.
+
+- **Dibujo individual:** Haz doble clic en el marco y elige la imagen en el cuadro de archivos. Un clic derecho en el cajetín ofrece *Elegir logotipo* y *Quitar logotipo*.
+- **Proyecto:** Elige el logotipo una vez en **Proyecto › Propiedades del proyecto… › Logotipo de la empresa**. Vale entonces automáticamente para todas las hojas y páginas de informe con un cajetín así. En un proyecto, un doble clic en el marco abre las propiedades del proyecto.
+
+Los cajetines que insertaste antes de esta función aún no tienen marco de logotipo. En ese caso inserta de nuevo el cajetín con **Marco + cajetín…**.
+
+### Plantillas de cajetín propias
+
+Los cajetines son dibujos normales (`.kdraw`) en la carpeta `title_blocks`. Con **Insertar › Guardar dibujo como plantilla de cajetín…** creas una plantilla nueva a partir de un dibujo. El punto cero de la plantilla es la esquina inferior derecha del margen de la hoja. Los nombres de los campos están en `title_blocks/README.md`. **Ayuda › Comprobar campos del cajetín…** muestra qué campos conoce un cajetín.
+
+### Imprimir y PDF
+
+- **Archivo › Imprimir…** (Ctrl+P) imprime la hoja actual, **Proyecto › Imprimir proyecto…** varias hojas en un archivo. En el cuadro de diálogo eliges:
+  - **Presentación** (hoja, escala como en las ventanas gráficas) o **Modelo** (ajustado a la hoja).
+  - El **formato de hoja**.
+  - **Blanco y negro** (recomendado) o **Color** (con los colores de capa).
+  - Si se imprimen también los **marcos de las ventanas gráficas**.
+- Después haces clic en **Vista previa**, **Guardar PDF…** o **Imprimir**.
+- Si una hoja tiene varias presentaciones, cada presentación va a una página propia. Las presentaciones vacías se omiten.
+- En el PDF las capas de KatieCAD son capas PDF. En un programa de PDF puedes mostrarlas y ocultarlas.
+
+## 11. Bloques, atributos y referencias externas
+
+### Bloques
+
+Un **bloque** es un grupo de objetos que insertas varias veces como una unidad. Todo sobre ello está en el menú **Bloques**.
+
+- **Crear bloque** (comando `B`): Selecciona objetos, introduce `B`, haz clic en el punto base y elige nombre y ubicación. El punto base es después el punto de inserción.
+- **Insertar bloque/aparato** (comando `I`, Ctrl+B): Abre el explorador de bloques. Con un doble clic en un bloque lo colocas en el dibujo.
+- **Descomponer bloque** (comando `X`): Vuelve a descomponer un bloque en sus partes.
+- **Guardar bloque/aparato en archivo / Cargar bloque/aparato desde archivo:** Los bloques son archivos `.kdraw` normales.
+
+Con **Ver › Barra del explorador de bloques** (o el botón *Acoplar como barra*) acoplas el explorador de bloques a la izquierda o a la derecha del área de dibujo. El explorador muestra también la biblioteca de símbolos suministrada con los símbolos básicos para esquemas (contactos, pulsadores, fusibles, interruptores automáticos, bobinas, motores, instrumentos de medida …) y la carpeta `Bloecke` de tu proyecto.
+
+También puedes abrir un bloque como dibujo y editarlo (Archivo › Abrir). El punto cero del dibujo es entonces el punto de inserción del bloque. Guardar vuelve a escribir el archivo de bloque.
+
+Los textos de los bloques nunca quedan boca abajo. Si un bloque se gira de modo que un texto quedaría invertido, KatieCAD vuelve a girar el texto y lo mantiene legible.
+
+### Atributos
+
+Un **atributo** es un campo de texto en el bloque cuyo valor puede ser distinto en cada bloque insertado (por ejemplo la designación del aparato).
+
+1. Dibuja el símbolo y añade los atributos con **Bloques › Definir atributo…** (comando `ATTDEF`).
+2. Selecciona juntos símbolo y atributos y crea el bloque.
+3. Al insertar, KatieCAD pregunta los valores.
+4. Más tarde los cambias con **Bloques › Editar atributos…** (comando `ATTEDIT`) o con doble clic en el bloque.
+
+### Variantes
+
+Un bloque puede tener varias **variantes**, por ejemplo un enchufe en cuatro orientaciones.
+
+1. Crea el bloque con la primera variante.
+2. Dibuja la otra variante y selecciónala.
+3. Elige **Bloques › Añadir variante al bloque…**, haz clic en el punto base, elige el archivo de bloque e introduce un nombre de variante.
+
+Al insertar y más tarde en el cuadro de edición eliges la variante en el campo **Variante** de arriba. Los valores de atributo se conservan al cambiar.
+
+### Referencias externas (XREF)
+
+Con una **referencia** colocas otro dibujo debajo del actual, por ejemplo una planta debajo de un plano de instalación, sin copiarlo. Si cambia el archivo de origen, la referencia se actualiza sola.
+
+Abre **Bloques › Referencias externas (XREF)…**. Allí encuentras:
+
+- **Añadir…:** Elige un archivo (`.kdraw`, `.dxf` o `.dwg`) y haz clic en el punto de inserción.
+- **Activar / Desactivar:** Conecta o desconecta la referencia (también con doble clic en la fila).
+- **Actualizar:** Vuelve a leer el archivo.
+- **Cambiar ruta…:** Apunta a otro archivo, por ejemplo tras moverlo. Si falta el archivo, la ventana dice «Falta el archivo».
+- **Quitar:** Borra la referencia.
+
+La referencia solo se muestra y no se edita, pero la referencia a objetos se engancha a ella. También aparece en DXF, DWG y PDF. Si el archivo de origen contiene cuerpos 3D, aparecen en la vista 3D en el lugar de la referencia. El menú **3D › Referencia externa (XREF3D)…** inserta una referencia directamente en la vista 3D.
+
+## 12. Eléctrico: dibujar esquemas
+
+Todas las herramientas eléctricas están en el menú **Eléctrico** y en la barra de herramientas roja. Los objetos eléctricos van automáticamente a capas propias: **E_DEVICES** (aparatos), **E_LINES** (conductores, uniones, referencias cruzadas), **E_CABLE** (cables), **E_CLAMPS** (bornes) y **E_PIN** (pines sueltos).
+
+### Los elementos básicos
+
+- **Pin** (`PIN`): Un punto de conexión con denominación (por ejemplo `1`, `2`, `A1`). Aquí terminan los conductores.
+- **Máscara eléctrica** (`MASKE`): El campo de rotulación de un aparato con los campos **IND** (designación del aparato, por ejemplo `K1`), **MAN** (fabricante), **TYP** (tipo) y **PER** (denominación). El campo **REF** se rellena solo.
+- **Unión** (`VERBINDUNG`): Una esquina, una derivación en T o un cruce. En el cuadro de diálogo marcas las direcciones (norte, oeste, este, sur) en las que se conecta un conductor (al menos dos). Con «Con punto» la unión está conectada eléctricamente. Un cruce sin punto es solo un cruce sin conexión.
+- **Referencia cruzada** (`QV`): Una flecha que continúa un camino de corriente en otra hoja. El mismo texto significa: van juntas.
+- **Borne** (`KLEMME`): Un borne de regleta con dos conexiones (arriba y abajo) y los campos IND (regleta de bornes), MAN, TYP, PER y NUM (número).
+- **Cable** (`KABEL`): Una línea horizontal con rótulo. Donde la cruza un conductor vertical se crea automáticamente una marca de hilo (L1, L2, L3, N, PE …).
+- **Cuadrícula de coordenadas** (`FELD`): Una cuadrícula de columnas y filas de la hoja para poder indicar referencias como «hoja/columna/fila». En el cuadro de diálogo eliges DIN A4, DIN A3 o valores propios.
+- **Texto de función** (`FTEXT`): Un texto de varias líneas que describe para qué sirven los aparatos y bornes que hay detrás de su punto de inserción. Un aparato o borne pertenece al texto de función más cercano de la misma hoja que esté a su izquierda o directamente encima. El texto aparece en la lista de aparatos y en el plan de bornes en la columna *Función*.
+
+En los cuadros de diálogo de aparatos, bornes y cables puedes desmarcar **mostrar** en cada campo de texto. Entonces el texto no aparece en el dibujo, pero se conserva para las listas. Los rótulos se pueden mover libremente en el tirador amarillo. *Restablecer posiciones de texto* en el menú del clic derecho restaura la posición predeterminada.
+
+### Usar símbolos ya preparados
+
+En el explorador de bloques (**Bloques › Insertar bloque/aparato…**, comando `I`) encuentras la biblioteca de símbolos. Un doble clic inserta un símbolo. Máscara y pines ya están preparados. Al insertar, KatieCAD pregunta designación (IND), fabricante (MAN), tipo (TYP), denominación (PER) y los nombres de los pines.
+
+### Crear un aparato propio
+
+1. Dibuja el símbolo con líneas, rectángulos y demás y coloca los **pines** en él.
+2. Coloca una **máscara eléctrica** al lado. Elige la clase: **aparato principal** (por ejemplo una bobina) o **aparato auxiliar** (por ejemplo un contacto auxiliar).
+3. Selecciona **juntos** símbolo, pines y máscara. La ventana de selección debe contener también por completo el texto de la máscara.
+4. Elige **Eléctrico › Crear aparato a partir de la selección…**, haz clic en el punto base y asigna un nombre.
+5. Inserta el aparato con **Insertar bloque/aparato** (comando `I`) o **Cargar bloque/aparato desde archivo…**.
+
+Los aparatos con la **misma designación (IND)** van juntos: El aparato principal muestra en REF las hojas de todos los aparatos auxiliares, un aparato auxiliar muestra el aparato principal. Así tienes, por ejemplo, una bobina `K1` en la hoja 3 y sus contactos `K1` en las hojas 5 y 6. Cada aparato solo puede contener una máscara. En aparatos con varios contactos creas cada contacto como aparato auxiliar propio.
 
 ### Conductores
 
-- **Automático:** si dos puntos de conexión (pins, uniones, bornes, referencias
-  cruzadas) quedan exactamente uno encima del otro o uno junto al otro y sus direcciones
-  coinciden, el conductor rojo aparece solo. Desaparece de nuevo si quitas uno de
-  los puntos. Si algún punto de una red de conductores conectada (conductores unidos mediante
-  uniones) está rotulado **PE** o **PEN** (texto de pin, número de borne o referencia cruzada, da igual
-  mayúsculas o minúsculas), **todos** los conductores automáticos de esa red se dibujan **discontinuos** para **PE** y
-  con **trazo y punto** para **PEN** (PEN gana si ambos aparecen en la red). Los aparatos no conectan sus pins.
-- **A mano:** herramienta **Dibujar conductor (LEITUNG)**, después haz clic en dos conexiones una tras
-  otra.
-- Si colocas un pin, aparato, borne o unión **sobre** un conductor existente, el conductor
-  se interrumpe allí y se conecta.
-- Doble clic en una unión para cambiar sus direcciones y el punto.
+- **Automáticos:** Si dos puntos de conexión (pines, uniones, bornes, referencias cruzadas) están exactamente en una línea horizontal o vertical y sus direcciones encajan, el conductor rojo se crea solo. Desaparece cuando quitas uno de los puntos.
+- **A mano:** Elige la herramienta **Conductor** (`LEITUNG`) y haz clic en dos conexiones una tras otra.
+- **Interrumpir un conductor:** Si colocas un pin, un aparato, un borne o una unión sobre un conductor existente, el conductor se interrumpe allí y queda conectado.
+- **Conductor de protección:** Si un punto de una red de conductores conectados está rotulado **PE** o **PEN**, se dibujan todos los conductores automáticos de esa red: a trazos para PE, a trazo y punto para PEN.
+- Un doble clic en una unión cambia direcciones y punto.
 
-### Entre hojas: referencias cruzadas
+Si no se crea un conductor, comprueba que los puntos de conexión estén exactamente uno debajo de otro o uno junto a otro. Con la referencia a objetos (F3) activada aciertas con exactitud.
 
-**Cadena a lo largo de varias hojas:** no necesitas `L1.1`, `L1.2` ... Con el mismo nombre una flecha *de salida* apunta a la flecha *de entrada* de la hoja **siguiente**, una *de entrada* a la *de salida* de la hoja **anterior** (de izquierda a derecha, en el orden de las hojas). Así `L1` puede ir de la hoja 1 pasando por la 2 y la 3 hasta la 4 y cada flecha nombra solo a su vecina. Si no hay un compañero correspondiente en esa dirección, se muestran como antes todos los demás lugares con ese nombre.
+### Referencias cruzadas entre varias hojas
 
-Al final de un conductor, coloca una **referencia cruzada** (tipo *de salida* o *de entrada*,
-dirección, texto, p. ej. `L1`) y coloca otra con el mismo texto en la otra hoja. El
-destino (hoja/columna/fila) se muestra automáticamente. Para las listas, KatieCAD sigue el
-camino de corriente actual a través de estos pares cuando hay exactamente una flecha de salida y al menos una
-de entrada con el mismo texto. Un potencial como `L1` que aparece en muchos
-lugares sigue siendo un punto final.
+Al final de un conductor coloca una **referencia cruzada** (clase *saliente* o *entrante*, dirección, texto por ejemplo `L1`) y en la otra hoja una con el mismo texto. El destino (hoja/columna/fila) aparece automáticamente.
 
-**Textos de referencia cruzada:** el identificador (p. ej. `L1`) y la nota de destino (p. ej. "(Hoja 6/1/D)") están por defecto uno junto al otro en una línea y tienen alturas predeterminadas de 2,5 mm y 1,5 mm. En el diálogo de la referencia cruzada (doble clic) ajustas ambas alturas por separado. Ambos textos también se pueden mover con sus pinzamientos amarillos. **Restablecer posiciones de texto** en el diálogo los devuelve a la posición predeterminada.
+- **Cadena a lo largo de varias hojas:** Con el mismo nombre, una flecha saliente apunta a la flecha entrante de la hoja siguiente y una entrante a la saliente de la hoja anterior. Así `L1` va de la hoja 1 por la 2 y la 3 hasta la 4, sin que tengas que escribir `L1.1`, `L1.2` ….
+- **Transferencia / externo:** Las referencias cruzadas que se quedan a propósito sin pareja (por ejemplo una alimentación) las marcas en el cuadro de diálogo de la referencia cruzada con *Transferencia / externo*. No aparecen en la comprobación del proyecto.
+- **Textos:** Denominación y destino tienen alturas ajustables por separado y se pueden mover en el tirador amarillo.
 
-**Mover textos libremente:** las etiquetas de bornes, máscaras (IND/MAN/TYP/PER/REF), cables, pins y bloques de aparato también se pueden mover. Selecciona el objeto y arrastra el pinzamiento amarillo del texto. En un aparato insertado el movimiento se aplica solo a esa instancia. **Restablecer posiciones de texto** en el menú contextual devuelve los textos a su posición predeterminada. Desde 1.0.3 el número de borne (NUM) es más legible con 1,75 mm.
+### Colocar bornes y cables
 
-### Bornes y cables
+- **Bornes:** Coloca los bornes uno junto a otro. **NUM** cuenta solo hacia arriba la siguiente vez. La regleta de bornes (IND) solo tienes que introducirla en el primer borne de una fila; los bornes de su derecha la toman. En *Representación* eliges un círculo o un rectángulo con número. Rectángulos a una distancia de 5 mm forman una regleta de bornes a ras.
+- **Cables:** Coloca el cable con dos clics (inicio, fin) cruzando los conductores verticales. CAB es el identificador del cable (por ejemplo `W1`). El final se puede alargar en el tirador.
 
-- Coloca los bornes uno junto a otro. **NUM** cuenta solo hacia arriba en la siguiente
-  colocación. Solo necesitas introducir la regleta de bornes (IND) en el primer borne de
-  una fila; los bornes a su derecha en la misma fila la adoptan.
-- Coloca el **cable** con dos clics (inicio, fin) a través de los conductores verticales. El extremo
-  se puede prolongar después con su pinzamiento. CAB es el identificador del cable (p. ej. `W1`).
-## 9. Generar documentación
+### Representación unipolar
 
-**Proyecto > Crear / actualizar documentación…** crea hojas normales en el
-proyecto, en **DIN A4** o **DIN A3** (se elige en el diálogo; en A3 las superficies, textos y alturas de fila se escalan):
+Si dibujas el mismo aparato una vez multipolar (esquema de circuitos) y otra unipolar (por ejemplo plano de distribución), marca en el cuadro de diálogo del símbolo unipolar **Representación unipolar**. Un símbolo marcado así no se cuenta en listas, red, referencias cruzadas ni comprobación del proyecto. Da al símbolo unipolar la misma designación (IND) que al multipolar. En el campo **Número de polos** introduces por ejemplo `3` o `3+N`; aparece sobre la designación.
 
-- **portada** e **índice** (delante de las hojas de dibujo)
-- **lista de aparatos**, **plano de bornes** y **plano de cables** (detrás de ellas)
-- **lista PLC** (lista de E/S de todos los módulos PLC: controlador, módulo, ranura, tipo, dirección, tipo de dato, símbolo, comentario, conexión, ubicación). Un bloque es un módulo PLC si tiene el atributo `SPS` = `DI`, `DO`, `AI` o `AO` (los símbolos de "10 PLC" lo tienen). Rellena los campos adicionales con **Editar atributos**: `STATION` (controlador), `PLATZ` (ranura) y por canal `VPn_SYM` (símbolo) y `VPn_KOM` (comentario). La dirección es el texto del pin (p. ej. `I0.0`).
-- más listas (se activan en el diálogo): **lista de conexiones** (de/a con cable y hilo), **lista de materiales** (agrupada por TYP con fabricante, número de pedido, descripción y designaciones), **lista de referencias cruzadas**, **vista general de potenciales** (L1, N, PE, +24V ... con todas las conexiones), **vista general de conectores** (asignación de pins de todos los conectores; los conectores son aparatos con una designación `X...` o un tipo como "conector"/"enchufe") , **lista de etiquetas** (aparatos, bornes, cables para el etiquetado) y **vista general de revisiones** (de la tabla de revisiones en las propiedades del proyecto)
+Un aparato dibujado solo unipolar no aparece en ninguna lista, salvo que marques en el cuadro de diálogo de documentación **Evaluar representación unipolar**. Si dibujas el mismo aparato multipolar y unipolar, deja sin marcar esta casilla; si no, aparecería dos veces.
 
-En el diálogo eliges las hojas, la plantilla de cajetín, la **fuente de los documentos** (por defecto Arial, p. ej. "ISO") y los datos del proyecto
-(instalación, cliente, número de pedido, número de dibujo, empresa, dibujado / comprobado por,
-revisión, fecha) y el formato de hoja. Las hojas de informe se reconstruyen por completo en cada ejecución. Los cambios
-manuales en ellas se pierden; tus hojas de dibujo no se tocan.
+### Espejo de contactos
 
-- **Fabricante (campo `MAN`):** además de IND, TYP y PER, la máscara de aparato tiene el campo **MAN** (*fabricante*). Orden de arriba abajo: **IND, MAN, TYP, PER, REF**. El fabricante aparece en la **lista de aparatos** (columna *Fabricante*) y en la **lista de materiales**: se usa primero el campo MAN del aparato; si está vacío, el fabricante del catálogo de piezas para el TYP; el mismo tipo de distintos fabricantes figura en filas separadas. **Bornes y cables** también tienen el campo MAN: en un borne se dibuja debajo de IND, y TYP y PER bajan una línea; en un cable está entre CAB y TYP (CAB sube). Esto solo se aplica cuando MAN está rellenado; en caso contrario bornes y cables se ven como antes. El fabricante aparece en el plano de bornes, el plano de cables, la fila de regleta de bornes de la lista de aparatos y la lista de materiales. **En las listas las columnas tienen nombres legibles:** *ID* (IND), *Fabricante* (MAN), *Designación de tipo* (TYP) y *Datos nominales* (PER); los dibujos conservan las etiquetas cortas. Un campo vacío no se dibuja; los aparatos ya colocados en proyectos antiguos permanecen como están hasta que introduces MAN (doble clic en el aparato). **Actualizar símbolos existentes:** `python tools/symbole_man_ergaenzen.py` (en la carpeta del proyecto) añade el campo MAN a cada máscara de `symbols/` y no cambia nada más; con `--pruefen` solo muestra lo que cambiaría.
-- Las listas se construyen a partir de las máscaras (IND/MAN/TYP/PER), bornes, cables y los conductores
-  entre ellos. Las ubicaciones se dan como hoja/columna/fila.
-- **Catálogo de piezas (Proyecto > Catálogo de piezas...):** asigna fabricante, número de pedido y descripción a cada TYP. "Adoptar tipos del dibujo" introduce todos los valores TYP encontrados, solo tienes que añadir los detalles. La lista de materiales los usa automáticamente. El catálogo se guarda en el archivo del proyecto.
-- **Numerar aparatos automáticamente (Proyecto > Numerar aparatos automáticamente, comando `NUMMERIEREN`):** los aparatos cuya designación (IND) es solo un prefijo (`-K`, `K?`) reciben el siguiente número libre: `-K1`, `-K2` ... La numeración continúa después del número más alto ya usado en todo el proyecto; los números asignados nunca cambian. Solo se numera el símbolo principal, de arriba abajo y de izquierda a derecha, para todo el proyecto o la hoja actual. Las partes auxiliares (contactos) no se modifican.
-- **Exportar listas…** (menú Proyecto): elige las listas (lista de aparatos, plano de bornes, plano de cables, conexiones, lista de materiales, …; el número entre paréntesis es el número de filas) y obtienes **un archivo .xlsx con una hoja por lista** (fila de encabezado en negrita e inmovilizada, filtro puesto, anchos de columna ajustados, columnas numéricas como números, designaciones como `001` permanecen como texto). No hace falta Excel ni una biblioteca adicional; la selección se recuerda en el proyecto.
-  En el diálogo de guardar eliges el **formato de archivo**: Excel (`.xlsx`, una hoja por lista, características como arriba), hoja de cálculo OpenDocument (`.ods`, para LibreOffice/OpenOffice, también una hoja por lista), texto OpenDocument (`.odt`, un documento de texto con un encabezado y una tabla por lista) o CSV (un archivo por lista, `<nombre>_<lista>.csv`, separado por punto y coma, UTF-8, para Excel).
-- **Personalizar columnas:** copia `report_templates/geraete.example.json` y renómbralo
-  a `geraete.json`, `klemmen.json`, `kabel.json` o `inhalt.json`. Más en
-  `report_templates/README.md`.
+En el cuadro de diálogo del aparato eliges en *Representación*: lista de referencias, espejo de contactos a la derecha del símbolo o (en relés) debajo. KatieCAD determina los contactos a partir de las partes auxiliares con la misma designación. Reconoce contactos normalmente abiertos, normalmente cerrados y conmutados por las denominaciones de los pines (13/14, 21/22, 11/12/14 …). El espejo de contactos lo mueves en el tirador amarillo.
 
-## 10. Importar y exportar
+### Comprobar el proyecto
 
-- **Archivo > Conservar copia de seguridad (.bak)** (activado por defecto): al guardar, la versión anterior queda junto al archivo como `<nombre de archivo>.bak` (una generación, como AutoCAD). Para recuperarla, copia el archivo `.bak` y quita la terminación `.bak` (o cárgalo con Abrir › Todos los archivos). **Archivo > Autoguardado…** escribe una copia de seguridad en la carpeta de configuración a un intervalo ajustable (por defecto 10 minutos, 0 = desactivado) cuando hay cambios sin guardar; el archivo original nunca se toca. Tras un fallo, KatieCAD pregunta en el siguiente inicio si debe restaurar la copia (como dibujo sin guardar, guárdalo después). Se borra al salir normalmente o al guardar.
-- **Diálogo de archivos (desde 1.2.5):** Abrir, Guardar como, Importar, Exportar y la selección de carpeta usan un diálogo propio, igual en todos los sistemas: lugares a la izquierda, lista de carpetas en el centro (doble clic abre carpeta o archivo), línea de ruta arriba (escribir + Intro, ↑ = carpeta superior), **Nombre de archivo** y **Tipo de archivo** abajo. Al guardar, KatieCAD añade la extensión del tipo; una extensión conocida escrita a mano se conserva. *Nueva carpeta* crea una carpeta; si el archivo existe, se pide confirmación antes de reemplazarlo.
-- **DWG y DXF como formatos de archivo normales (desde 1.2.5):** **Archivo > Abrir…** abre .dwg y .dxf como dibujo propio, además de .kdraw. **Archivo > Guardar como…** ofrece .kdraw, .dxf y .dwg; después Ctrl+S sigue guardando en ese formato. DXF/DWG no contienen definiciones de bloque de KatieCAD con atributos ni presentaciones en el sentido de KatieCAD; lo que no pueden contener se pierde al guardar en ese formato. Guarda también como .kdraw para el dibujo completo.
-- **Archivo > Importar…** añade contenido al dibujo **actual**: DWG, DXF, **.kdraw**, PDF e imágenes. Al importar un archivo .kdraw se incorporan objetos, capas y **definiciones de bloque con sus atributos** (los nombres de bloque ya existentes no cambian). **Archivo > Exportar…** escribe el dibujo como DXF, DWG o **.kdraw**; el .kdraw se guarda de forma totalmente normal (todos los datos), pero el dibujo abierto conserva su propio archivo. (La salida PDF y de imagen está en *Imprimir*.)
-- **Abrir archivos con doble clic:** el instalador de Windows ofrece la tarea "Abrir archivos de KatieCAD (.kdraw, .kproj) con KatieCAD" (activada por defecto); en Linux (.deb) y macOS la asociación forma parte de la instalación. Un doble clic abre el archivo en KatieCAD (`.katieprj` como proyecto, `.cadjson` como dibujo individual). La línea de comandos también funciona: `katiecad drawing.cadjson`. Cada doble clic inicia su propia ventana del programa.
-- **DXF y DWG:** DXF funciona directamente. La importación de DWG funciona sin software adicional (`ezdwg` integrado). Si un archivo DWG no se lee limpiamente, guárdalo en el programa de origen como DXF o como un DWG más reciente (R2013/R2018). KatieCAD nunca inicia por sí mismo un programa externo. **Exportar DWG** también funciona sin software adicional desde 1.1.6 (escritor integrado mediante `ezdwg`, licencia MIT, formato R2018, R2000 si hace falta). El escritor no conoce todos los tipos de entidad: elipses, splines y polilíneas con bulge se escriben como líneas/arcos, los sombreados solo como contorno, los elementos no admitidos se omiten; tras la exportación KatieCAD muestra lo afectado. Para entregas importantes exporta también como DXF y compruébalo en el programa de destino. No hace falta ningún programa convertidor externo; solo si instalaste tú mismo LibreDWG (`dwg2dxf`), KatieCAD lo usa como alternativa al leer. **Al importar**, KatieCAD pregunta si el archivo debe abrirse como *dibujo nuevo* o *insertarse en el dibujo actual* (la pregunta se omite si el dibujo está vacío). Después la vista hace zoom al dibujo (Zoom extensión). Para probar con tus propios archivos: `python tools/dwg_test.py`.
-- **¿Qué zona se exporta?** *Exportar…* toma la zona en la que estás: en la vista del **modelo** el área del modelo, en la vista de una **presentación** la presentación activa como hoja en mm (como el DXF del proyecto: marco de hoja, cajetín, contenido de las ventanas gráficas; el nombre de la hoja se coloca encima). La barra de estado nombra la zona exportada.
-- PDF: ver sección 6.
+**Proyecto › Comprobar proyecto…** examina todas las hojas en busca de errores frecuentes: aparatos principales y cables duplicados, partes auxiliares sin aparato principal, bornes duplicados, referencias cruzadas sin pareja, con más de dos apariciones o con el mismo tipo de flecha, y conexiones de bornes abiertas. Un doble clic en un resultado salta al lugar.
 
-## 11. Atajos de teclado
+## 13. Crear listas y documentación
+
+### Crear documentación
+
+**Proyecto › Crear / actualizar documentación…** crea automáticamente hojas en el proyecto a partir de tus esquemas, en DIN A4 o DIN A3:
+
+- **Portada** e **índice** (delante de las hojas de dibujo).
+- **Lista de aparatos**, **plan de bornes** y **plan de cables** (detrás).
+- **Lista PLC:** La lista de E/S de todos los módulos PLC. Cualquier bloque con el atributo `SPS` = `DI`, `DO`, `AI` o `AO` cuenta como módulo PLC (los símbolos de «10 PLC» lo tienen).
+- Más listas que activas en el cuadro de diálogo: **lista de conexiones**, **lista de materiales**, **lista de referencias cruzadas**, **resumen de potenciales**, **resumen de conectores**, **lista de etiquetas** y **resumen de revisiones**.
+
+En el cuadro de diálogo eliges las hojas deseadas, la plantilla de cajetín, los datos del proyecto, la fuente de los documentos (predeterminada Arial, por ejemplo ISO a elección) y el formato de hoja. Las hojas de informe se crean por completo de nuevo en cada ejecución. Los cambios que hagas a mano en ellas se pierden. Tus propias hojas de dibujo no cambian.
+
+### ¿De dónde salen los datos?
+
+Las listas se crean a partir de las máscaras (IND, MAN, TYP, PER), los bornes, los cables y los conductores entre ellos. Los lugares se indican como hoja/columna/fila. En las listas las columnas se llaman: *ID* (IND), *Fabricante* (MAN), *Designación de tipo* (TYP) y *Potencia* (PER).
+
+- **Fabricante (MAN):** Aparece en la lista de aparatos, plan de bornes, plan de cables y lista de materiales. En la lista de materiales vale primero el campo MAN del aparato; si falta, el fabricante del catálogo de componentes.
+- **Catálogo de componentes** (**Proyecto › Catálogo de componentes…**): Aquí asignas a cada TYP fabricante, número de pedido y descripción. *Tomar tipos del dibujo* introduce todos los valores TYP encontrados; solo añades los datos. La lista de materiales los toma automáticamente.
+- **Lugar de montaje:** La columna *Lugar de montaje* aparece en las listas de aparatos, bornes y cables en cuanto al menos una hoja tiene lugar de montaje. Las mismas designaciones en distintos lugares de montaje cuentan como aparatos distintos.
+- **Función:** La columna *Función* procede de los textos de función.
+
+### Numerar aparatos automáticamente
+
+**Proyecto › Numerar aparatos automáticamente** (comando `AUTONUM`) asigna designaciones a los aparatos que solo tienen un prefijo (`-K` o `K?`): `-K1`, `-K2` … Los números continúan tras el más alto ya asignado. Los números ya asignados nunca cambian. Eliges si se numera todo el proyecto o solo la hoja actual.
+
+### El plan de bornes
+
+- Cada regleta de bornes (por lugar de montaje) empieza en una hoja propia. Las regletas largas continúan en hojas siguientes.
+- Las columnas son: regleta de bornes, lugar de montaje, tipo, conexión arriba, borne (NUM), puente, conexión abajo y hoja/columna/fila.
+- Los bornes de la misma regleta que conectas directamente por arriba o por abajo cuentan como **puente**. La columna *Puente* solo aparece si hay al menos un puente.
+- Si un borne está conectado a una barra de potencial (por ejemplo PE o N), en «Conexión» solo aparece el nombre del potencial.
+
+### Exportar listas
+
+**Proyecto › Exportar listas…** guarda listas fuera de KatieCAD. Eliges las listas deseadas (el número entre paréntesis es el número de filas) y en la ventana de guardado el formato de archivo:
+
+- **Excel** (`.xlsx`): Una hoja de cálculo por lista.
+- **Hoja de cálculo OpenDocument** (`.ods`): Para LibreOffice, una hoja por lista.
+- **Texto OpenDocument** (`.odt`): Un documento de texto con título y tabla por lista.
+- **CSV:** Un archivo por lista, separado por punto y coma, UTF-8.
+
+Para ello no necesitas ni Excel ni ninguna biblioteca adicional.
+
+### Adaptar las columnas de las listas
+
+Copia `report_templates/geraete.example.json` y cambia el nombre de la copia a `geraete.json`, `klemmen.json`, `kabel.json` o `inhalt.json`. Después puedes cambiar columnas. Más información en `report_templates/README.md`.
+
+## 14. Planificar edificios
+
+Las herramientas de construcción están en el menú **Insertar** y en la barra de herramientas **Construcción**. Funcionan en la planta 2D y en parte también directamente en la vista 3D.
+
+### Muros
+
+1. Elige **Insertar › Muro (edificio)…**.
+2. Indica el **espesor del muro** y la **posición de la línea dibujada** (centro del muro, borde izquierdo o derecho) así como la **altura del muro** (predeterminada 2500 mm).
+3. Haz clic en los puntos de esquina uno tras otro. También puedes escribir coordenadas o longitud y ángulo.
+4. Intro o clic derecho termina el muro. Un clic en el punto inicial (o escribir `S`) cierra una habitación.
+
+Los muros están en un nivel propio llamado «Wände» (muros). Un doble clic en un muro abre sus propiedades: espesor, posición de la línea, altura y **sombreado** (ninguno, oblicuo 45°, cruz o relleno completo).
+
+- **Unir muros:** Elige **Unir muros** y haz clic en dos muros uno tras otro. Se unen por sus extremos más cercanos formando un muro con una esquina a inglete limpia. Como alternativa, selecciona dos muros y elige clic derecho › *Unir muros*.
+- **Cerrar muro:** Haz clic por segunda vez en el mismo muro (o clic derecho › *Cerrar muro*).
+- **Encuentro en T:** Si un muro termina en otro, se alarga o se acorta hasta su línea central.
+- Si los muros se tocan o se solapan, forman automáticamente un contorno común.
+- Con **Esc** descartas el muro empezado.
+
+### Puertas, ventanas y aberturas
+
+- **Puerta en muro / Ventana en muro:** Primero aparece una ventana de propiedades cuyos valores valen para todos los clics siguientes. Después haces clic en el muro. El objeto se orienta según la dirección y el espesor del muro, y una puerta corta el hueco en el muro.
+- **Modelos de puerta:** De una hoja, doble puerta, doble puerta con hoja mayor, persiana enrollable y puerta corredera.
+- **Abertura en muro:** Como una ventana, pero sin cristal.
+- Puertas y ventanas se pueden seleccionar, mover, copiar, reflejar, girar y borrar como todos los objetos. Con los tiradores de los extremos cambias la anchura.
+- Un doble clic abre las propiedades: anchura, altura, en ventanas la altura sobre el suelo, en puertas las casillas *Bisagra en el otro lado* y *La puerta abre hacia el otro lado del muro*.
+
+### Habitaciones
+
+Elige **Insertar › Habitación** y haz clic en las esquinas de la habitación una tras otra (también en forma de L o de U, mejor con referencia a objetos en las esquinas interiores de los muros). Un clic en el primer punto o Intro cierra la habitación. Después introduces número y denominación de la habitación. KatieCAD calcula automáticamente la **superficie en m²**. Solo es visible el rótulo. Un clic en el rótulo muestra el recuadro con tiradores de esquina con los que cambias el tamaño de la habitación.
+
+### Plantas
+
+Muros, puertas, ventanas, aberturas, suelo y techo tienen en su cuadro de diálogo el campo **Planta** (0 = planta baja). La planta 1 empieza en el borde superior del techo sobre la planta 0, la planta 2 en el techo sobre la planta 1 y así sucesivamente.
+
+**Ver › Planta…** abre una ventana: *Todas* muestra todas las plantas. Con *Planta n* ves solo los componentes de esa planta, y los componentes nuevos se crean en ella. El techo sobre la planta se oculta para que veas el interior. Con **Acoplar** conviertes la selección en una barra junto al área de dibujo. En la presentación la elección vale para la ventana gráfica activa.
+
+### Suelo, techo, tejado y escalera
+
+- **Suelo / techo** (**Insertar › Suelo / techo…**): Indica clase, espesor y altura y haz clic en los puntos de esquina como en una habitación.
+- **Tejado** (**Insertar › Tejado…**): Indica pendiente del tejado, altura del alero y planta. Con *Tejado en punta* el tejado llega hasta la cumbrera; si no, indicas una altura del tejado. Después haces clic en los puntos de esquina del contorno del tejado. De un rectángulo resulta un tejado a cuatro aguas. Con **bordes de hastial** (números de borde, por ejemplo «2, 4») creas un tejado a dos aguas. En la vista 3D el tejado corta los muros que hay debajo. Aún no incluidos están el voladizo, las buhardillas y las ventanas de tejado.
+- **Escalera** (**Insertar › Escalera…**): Elige la clase (recta, en L, en U o de caracol) e indica anchura de la escalera, altura de planta, número de contrahuellas, huella y construcción. Después haces clic en el punto de arranque y en la dirección del tramo. Opcionalmente hay barandillas, zancas, una línea de rotura y una abertura automática en el techo.
+
+Un doble clic en suelo, techo, tejado o escalera cambia todos los valores.
+
+### Canaletas
+
+- **Canaleta** (**Insertar › Canaleta…**): Indica anchura (en 3D también altura) y la posición de la línea dibujada y haz clic en los puntos uno tras otro. Las canaletas están en la capa «CD». En 2D se crea una canaleta plana, en la vista 3D un cuerpo.
+- **Unir canaletas:** Haz clic en dos canaletas una tras otra. KatieCAD crea la pieza de unión adecuada: conector, codo o pieza en T.
+- **Canaleta de armario:** La misma herramienta de la barra *Armario* dibuja las esquinas y derivaciones sin solapamiento.
+
+## 15. Vista 3D y armario eléctrico
+
+La vista 3D muestra tu dibujo como estructura alámbrica. La activas y desactivas con el icono del cubo, con **3D › Vista 3D activada/desactivada** o con el comando `3D`. Tu dibujo 2D está plano sobre el plano base. Las herramientas 2D como arco, elipse, spline, recortar, partir, desfase y las herramientas eléctricas están bloqueadas en 3D.
+
+### Mover la vista
+
+- **Arrastrar con el botón central del ratón:** Gira la vista.
+- **Arrastrar con el botón derecho del ratón:** Desplaza la vista.
+- **Rueda del ratón:** Zoom.
+- **Doble clic con el botón central:** Muestra todo.
+- **Cubo de vistas** (arriba a la derecha): Un clic en una cara fija la vista estándar (Superior, Frontal, Izquierda …). Las flechas giran paso a paso.
+- Los iconos de la parte superior del área 3D activan y desactivan cubo de vistas, perspectiva y cuadrícula y fijan la vista isométrica.
+
+### Crear cuerpos
+
+Elige un cuerpo (caja, cilindro, cono, pirámide, esfera) en la barra o en el menú **3D**. Haz clic primero en la cara sobre la que debe estar el cuerpo. Después escribe las medidas en la línea de entrada y confirma con Intro:
+
+- Caja: `longitud,anchura,altura` (por ejemplo `600,400,200`)
+- Cilindro y cono: `radio,altura`
+- Pirámide: `esquinas,anchura,profundidad,altura`
+- Esfera: `radio`
+
+También puedes dibujar una forma en 2D (rectángulo, círculo, polilínea cerrada), seleccionarla en 3D y arrastrar la flecha azul Z hacia arriba o hacia abajo. Así se crea un cuerpo («levantar»). Con la herramienta **Agujero / taladro** practicas agujeros en cuerpos.
+
+Con las herramientas de dibujo normales dibujas en 3D directamente sobre caras: Mueve el ratón sobre un cuerpo, la cara bajo el cursor se resalta en azul y el primer clic dibuja sobre esa cara.
+
+### Editar cuerpos
+
+- **Manipulador:** Si seleccionas un cuerpo, aparecen las flechas X (roja), Y (verde) y Z (azul). Arrastra una flecha para mover el cuerpo sobre ese eje. Para una distancia exacta, escribe el número mientras mantienes la flecha y confirma con Intro.
+- **Cambiar medidas** (comando `3DMASS`, o doble clic en el cuerpo): Cambia anchura, profundidad, altura o radio.
+- **Girar alrededor de un eje…** (comando `3DROTATE`) y **Redondear aristas…** (comando `3DFILLET`) están en el menú **3D**.
+- **Estirar, mover y copiar** funcionan también en 3D. Mover y copiar piden punto base y punto de destino; ambos se enganchan con la referencia a objetos a esquinas, puntos medios de aristas y centros.
+- **Bloque 3D:** Selecciona varios cuerpos y elige **3D › Crear bloque 3D**. El bloque se selecciona y se mueve como una unidad. *Descomponer bloque 3D* lo separa de nuevo.
+- **Fusionar cuerpos 3D:** Une al menos dos cuerpos en uno. Después las partes ya no se pueden editar por separado (Ctrl+Z las restablece).
+- **Acotación 3D:** Haz clic en dos puntos (las esquinas del cuerpo se enganchan) y luego en la posición de la línea de cota.
+- **Ocultar aristas ocultas:** El botón de la barra 3D muestra los cuerpos como un modelo sólido.
+
+### Armario eléctrico, placa de montaje y barra colectora
+
+En la barra *Armario* y en el menú **3D** encuentras componentes ya preparados:
+
+- **Armario eléctrico** (comando `CABINET`): Haz clic en la cara sobre la que debe estar. En el cuadro de diálogo eliges un tamaño estándar o medidas libres y decides si le pertenecen placa de montaje, pared trasera, puerta (con tirador a la izquierda o a la derecha), paredes laterales y zócalo. El frente apunta hacia delante. Con un doble clic cambias el armario más tarde.
+- **Placa de montaje** (comando `MOUNTINGPLATE`): Una placa sin armario. Tamaño de la lista o libre.
+- **Barra colectora** (comando `BUSBAR`): Un juego de una a cinco barras planas de cobre (L1, L2, L3, N, PE) con perfil, distancia entre polos y trayecto ajustables.
+- **Carril DIN** (comando `DINRAIL`): Haz clic en la canaleta superior y en la inferior y KatieCAD coloca el carril DIN centrado entre ellas.
+
+La placa de montaje y la barra colectora las colocas en dos pasos: primero haces clic en la posición (el punto de inserción se engancha con la referencia a objetos) y después una segunda ventana pregunta profundidad y altura respecto al punto del clic.
+
+### 3D en la presentación
+
+En la presentación, haz clic en una ventana gráfica y activa allí la vista 3D. La ventana gráfica muestra el modelo como estructura alámbrica y se imprime a escala. Activa la ventana gráfica con un doble clic y gírala con el botón central del ratón. Con clic derecho › *Vista 3D en esta ventana gráfica* eliges una vista estándar y activas **Ocultar aristas ocultas** y **Ocultar puertas de armario** para esta ventana gráfica. Así muestras el mismo armario con y sin puerta sin dibujarlo dos veces. Cada ventana gráfica tiene además un campo **Planta** propio.
+
+Si acotas en la presentación puntos dentro de una ventana gráfica, la cota muestra el valor del modelo (no la medida en papel). El valor es la longitud real solo si la vista está alineada exactamente con un eje. Al girar, la vista se engancha por eso exactamente a una dirección estándar hasta 4° de distancia.
+
+## 16. Atajos de teclado, acciones del ratón y comandos
+
+En el Mac usa **Cmd** en lugar de **Ctrl**. Una lista completa con búsqueda de todas las teclas, acciones del ratón y comandos se abre con la tecla **F1** (**Ayuda › Atajos de teclado y comandos**).
+
+### Teclas
 
 | Tecla | Función |
 |---|---|
-| Ctrl+S | Guardar (sin preguntar cuando el dibujo ya tiene archivo, y en un proyecto) |
+| Ctrl+S | Guardar |
 | Ctrl+Mayús+S | Guardar como |
 | Ctrl+P | Imprimir |
 | Ctrl+Z / Ctrl+Y | Deshacer / Rehacer |
@@ -442,90 +650,82 @@ manuales en ellas se pierden; tus hojas de dibujo no se tocan.
 | Ctrl+Mayús+C | Copiar con punto base |
 | Ctrl+D | Duplicar (con desfase) |
 | Ctrl+A | Seleccionar todo |
-| Supr | Borrar la selección |
-| ESC | Cancelar / borrar la selección |
-| F1 | Ventana con todos los atajos de teclado, acciones del ratón y comandos (desplazable, con búsqueda; también Ayuda > Atajos de teclado y comandos) |
-| F2 | Propiedades de la hoja (nombre, lugar de montaje) |
-| F3 / F7 / F8 / F9 | Referencia a objetos / mostrar rejilla / ortogonal / forzar rejilla |
-| F4 | Mostrar / ocultar la barra lateral |
-| F11 | Pantalla completa sí / no |
-| Ctrl+B | Insertar bloque/aparato (selección de bloques) |
 | Ctrl+F | Buscar y reemplazar |
+| Ctrl+B | Insertar bloque/aparato |
+| Ctrl+1 | Propiedades |
+| Supr | Borrar selección |
+| Esc | Cancelar / anular selección |
+| F1 | Atajos de teclado y comandos |
+| F2 | Propiedades de la hoja |
+| F3 | Referencia a objetos activada/desactivada |
+| F4 | Mostrar/ocultar barra lateral |
+| F7 | Mostrar cuadrícula activado/desactivado |
+| F8 | Orto activado/desactivado |
+| F9 | Forzar cuadrícula activado/desactivado |
+| F11 | Pantalla completa activada/desactivada |
 | G | Mostrar todo (zoom extensión) |
-| B / I / BL / X | Crear bloque / insertar / selección de bloques (como I) / descomponer (en la línea de entrada) |
 
-En Mac, Cmd sustituye a Ctrl.
+### Ratón
 
-## 12. Consejos y preguntas frecuentes
+| Acción | Efecto |
+|---|---|
+| Clic izquierdo | Seleccionar o fijar un punto |
+| Arrastrar con el izquierdo | Ventana de selección (izquierda→derecha: completamente dentro, derecha→izquierda: tocando) |
+| Doble clic izquierdo | Propiedades del objeto |
+| Rueda del ratón | Zoom |
+| Arrastrar con botón derecho o central | Desplazar la vista |
+| Clic derecho | Menú contextual; al dibujar: terminar herramienta |
+| Doble clic central o derecho | Mostrar todo |
 
-- **"Crear aparato a partir de la selección" dice que falta la máscara:** la máscara debe formar parte
-  de la selección. Arrastra el rectángulo de izquierda a derecha y lo bastante grande para contener todo
-  su texto. Si la máscara ya está dentro de un bloque colocado, descompón primero ese bloque
-  (X).
-- **No se crea un conductor:** los puntos de conexión deben estar exactamente alineados y sus
-  direcciones deben coincidir. Activa la referencia a objetos (F3) para alcanzarlos con precisión.
-- **Las listas muestran "→ L1" o algo similar:** el camino termina en una referencia cruzada sin
-  una contraparte única (o en un potencial como L1). Es intencionado.
-- **Los bornes aparecen sin regleta de bornes:** introduce IND en el primer borne de
-  la fila; los de su derecha lo adoptan.
-- **Solo un diálogo a la vez:** abrir un diálogo nuevo cierra el anterior.
-- **Seguridad:** las hojas de dibujo se guardan automáticamente al cambiar de hoja. Usa
-  Ctrl+S para guardar el proyecto en cualquier momento.
+### Comandos importantes para la línea de entrada
 
-**Linux - barra de menús:** en Linux KatieCAD dibuja su propia barra de menús (un clic la abre; un clic en otro sitio, ESC o cambiar a otro programa la cierra; funcionan F10 y las teclas de flecha). Para obtener los menús estándar de Tk, inicia con `KATIECAD_NATIVE_MENU=1 python3 main.py`.
+| Comando | Función |
+|---|---|
+| `L`, `CIRCLE`, `REC`, `T` | Línea, círculo, rectángulo, texto |
+| `M`, `CO`, `RO`, `SC`, `MI` | Mover, copiar, girar, escala, simetría |
+| `AR`, `STR`, `TR`, `BR` | Matriz, estirar, recortar, partir |
+| `O`, `F`, `CHAMFER`, `LENGTHEN` | Desfase, empalme, chaflán, cambiar longitud |
+| `MEASURE`, `DI` | Medir distancia |
+| `FIND`, `QSELECT`, `MA` | Buscar y reemplazar, selección rápida, igualar propiedades |
+| `B`, `I`, `X` | Crear, insertar, descomponer bloque |
+| `ATTDEF`, `ATTEDIT` | Definir, editar atributo |
+| `XREF` | Referencias externas |
+| `ZG`, `G` | Mostrar todo |
+| `U` | Deshacer |
+| `WALL`, `DOOR`, `WINDOW`, `ROOM` | Herramientas de construcción |
+| `PIN`, `MASKE`, `KLEMME`, `KABEL`, `QV`, `LEITUNG` | Herramientas eléctricas |
+| `3D`, `CABINET`, `BOX` | Vista 3D, armario eléctrico, caja |
 
-## Comprobación del proyecto / espejo de contactos
-**Proyecto › Comprobar proyecto…** comprueba todas las hojas de dibujo: aparatos principales y cables duplicados, partes auxiliares sin aparato principal, bornes duplicados, referencias cruzadas que aparecen más de dos veces / no tienen contraparte / usan dos veces el mismo tipo de flecha, y conexiones de borne abiertas. Haz doble clic en un hallazgo para saltar a él. Marca las referencias cruzadas que intencionadamente no tienen contraparte (alimentación, entrega) con **Entrega / externo** en el diálogo de la referencia cruzada. Tales referencias no apuntan a ningún sitio y nunca son destino de otras: el mismo texto (p. ej. `L1`) puede aparecer cualquier número de veces, sin necesidad de `L1.1`, `L2.1` ... La vista general de potenciales las sigue listando.
+## 17. Resolver problemas y preguntas frecuentes
 
-**Espejo de contactos:** en el diálogo del aparato (editar atributos o máscara de aparato) elige *Visualización*: lista de referencias, espejo de contactos a la derecha del símbolo o, para relés, debajo. Los contactos se toman de las partes auxiliares con el mismo identificador; contacto normalmente abierto/cerrado/conmutado se deduce de las etiquetas de los pins (13/14, 21/22, 11/12/14 ...).
+### Dibujar y editar
 
-**Mover el espejo de contactos:** selecciona el aparato; aparece un pinzamiento amarillo en la parte superior izquierda del espejo. Arrástralo para mover el espejo libremente; la posición permanece relativa al aparato. Se restablece al cambiar el modo de visualización.
+- **Un punto no acierta con exactitud:** Activa la referencia a objetos (F3). Como alternativa escribe las coordenadas en la línea de entrada.
+- **No se puede seleccionar un objeto:** Comprueba si su capa está oculta y si la herramienta *Seleccionar* está activa.
+- **He hecho algo mal:** Pulsa Ctrl+Z. En un proyecto, deshacer vale para cada hoja por separado.
 
-## Propiedades (Ctrl+1)
-**Por capa (color y grosor):** la zona de color de la barra de herramientas tiene una casilla **Por capa** junto al campo de color, y el diálogo de color tiene un botón **Por capa**: los objetos nuevos toman entonces el color de la capa actual (el campo de color lo muestra). En la lista **Grosor**, **Por capa** es la primera entrada: el grosor de línea procede entonces de la capa y la sigue. Con una selección, cambiar el grosor lo aplica también a los objetos existentes; la ventana de propiedades (doble clic) y la paleta de propiedades (Ctrl+1) ofrecen la misma opción "Por capa".
+### Eléctrico
 
-**Cambiar la capa de una selección:** selecciona objetos y elige una capa en la lista de capas de la barra de herramientas (junto a "Gestionar capas"): todos los objetos seleccionados pasan a esa capa con un clic. La capa actual para objetos nuevos no cambia (como en AutoCAD); sin selección la lista fija la capa actual. Deshacer con Ctrl+Z. La lista también muestra siempre la capa del objeto pulsado (*VARIOS* para una selección mixta); sin nada seleccionado y mientras se dibuja muestra la capa actual.
+- **«Crear aparato a partir de la selección» dice que falta la máscara:** La máscara debe estar seleccionada también. Arrastra la ventana de izquierda a derecha con un tamaño suficiente para que el texto de la máscara quede completamente dentro. Si la máscara ya forma parte de un bloque insertado, descompón primero el bloque (comando `X`).
+- **No se crea un conductor:** Los puntos de conexión deben estar exactamente uno debajo de otro o uno junto a otro y sus direcciones deben encajar.
+- **En las listas aparece «→ L1» o algo parecido:** El camino de corriente termina en una referencia cruzada sin pareja clara o en un potencial como L1. Es lo previsto.
+- **Los bornes aparecen sin regleta de bornes:** Introduce IND en el primer borne de la fila. Los bornes de su derecha la toman.
 
-Los objetos nuevos empiezan ahora con **Por capa**: cambia el color de una capa y todos los objetos de ella cambian con ella. Solo cuando eliges deliberadamente un color propio en el campo de color, los objetos nuevos lo conservan. Para objetos dibujados antes con color propio usa Selección › Propiedades › Color › "Por capa".
+### Guardar y archivos
 
-Editar › Propiedades abre una ventana para la selección actual, también mixta (líneas, textos, símbolos ...): capa, color (o "Por capa"), tipo de línea, grosor de línea y, en cuanto hay textos incluidos, altura de texto, ángulo y fuente. Los valores distintos se muestran como *VARIOS*; un cambio se aplica de inmediato a todos los objetos seleccionados.
+- **Las hojas de dibujo se guardan automáticamente al cambiar de hoja.** Con Ctrl+S puedes guardar el proyecto en cualquier momento.
+- **Un archivo está dañado o se guardó mal:** Busca junto al archivo la copia de seguridad `<nombre de archivo>.bak`.
+- **Archivos antiguos:** Los archivos en el formato antiguo (`.cadjson`, `.katieblock`, `.katieprj`) se pueden seguir abriendo y editando. Al guardar se escriben en el formato nuevo; el archivo antiguo se conserva como `.bak`.
 
-## Escala y simetría
-**Editar › Escala** (comando `SCALE`/`SC`, también en el menú contextual): selecciona objetos, Intro, elige el punto base, introduce el factor (p. ej. `2` o `0,5`). Los bloques se escalan con su tamaño; los elementos eléctricos de tamaño fijo (uniones, referencias cruzadas, máscaras, bornes) conservan su tamaño y solo se desplazan a la nueva posición.
+### Visualización
 
-**Orden de dibujo:** lo que queda encima de qué sigue el orden en que se dibujaron los objetos (el último dibujado queda encima). Selecciona objetos y después **Editar › Orden de dibujo** (también en el menú contextual): **Traer al frente**, **Traer adelante**, **Enviar atrás** o **Enviar al fondo**. Se conserva el orden entre los objetos seleccionados; en una presentación se aplica a los objetos de la presentación. Deshacer con Ctrl+Z.
+- **Todo es demasiado pequeño (pantalla 4K):** En **Configuración › Tamaño de la interfaz** elige 150 % o 200 % y reinicia.
+- **En el Mac la visualización es incorrecta:** Desmarca **Configuración › Visualización nítida (Retina)** y reinicia.
+- **La vista 3D va a saltos o muestra errores:** KatieCAD dibuja el 3D con la tarjeta gráfica. Si se produce un error, cambia sola a una visualización clásica. También puedes desactivar el dibujo con la tarjeta gráfica iniciando KatieCAD con la variable de entorno `KATIECAD_GPU3D=0`.
+- **En Linux la barra de menús tiene otro aspecto:** KatieCAD la dibuja allí por sí misma. Si prefieres los menús estándar de Tk, inicia con `KATIECAD_NATIVE_MENU=1`.
+- **No se puede salir de la pantalla completa:** Pulsa F11 o elige **Ver › Pantalla completa**.
 
-**Editar › Simetría** (comando `MIRROR`/`MI`, también en el menú contextual): selecciona objetos, Intro, elige dos puntos del eje de simetría (vista previa en vivo) y decide después si se borran los originales. Los textos siguen siendo legibles (no se reflejan); los bloques, incluidos pins y etiquetas, se reflejan correctamente y siguen siendo aparatos.
+### Ayuda ante errores
 
-## Todo el proyecto en un solo archivo DXF / DWG
-**Proyecto › Exportar proyecto como DWG / DXF…** (tipo de archivo en el diálogo de guardar) evalúa todas las hojas como al imprimir (presentación con marco, cajetín y ventanas gráficas) y las coloca una junto a otra en un archivo DXF: 4 hojas por fila, después una fila nueva. Si una hoja tiene varias presentaciones, cada presentación se añade como una hoja propia (llamada "hoja (presentación)"). Cada hoja está en su propia capa (`Blatt_01` ...), además de `Blattgrenze` y `Blattnamen`.
-
-## Ventana de información y registro
-Ayuda › Acerca de muestra el logotipo, la versión y la licencia. **Licencia** abre el texto de la licencia; **Registro** abre el archivo de registro (`katiecad-log.txt` en la carpeta de configuración de KatieCAD) en tu editor de texto predeterminado, útil para informes de errores. El registro de la sesión anterior se conserva como `katiecad-log.txt.old`.
-
-## Lugar de montaje (propiedades de la hoja)
-Pulsa **F2**, haz doble clic en una hoja o clic derecho > *Propiedades de la hoja…* para ajustar el nombre de la hoja y su **lugar de montaje** (p. ej. "Cuadro UV1"). Se aplica automáticamente a todos los objetos de la hoja y no se copia en los objetos: cámbialo y el cajetín y las listas lo siguen de inmediato. En el cajetín un atributo con la etiqueta `PLACE` (en alemán `EINBAUORT`) lo muestra. Las listas de aparatos, bornes y cables reciben una columna *Ubicación* (solo si al menos una hoja tiene ubicación); el mismo identificador de equipo en distintas ubicaciones cuenta como aparatos distintos. Las hojas de informe no tienen ubicación.
-
-Cotas: **Insertar > Acotación > Cota de radio (DR)** y **Cota de diámetro (DD)**: haz clic en un círculo o arco, después en la posición del texto.
-
-## Plano de bornes: puentes
-Orden de columnas: regleta de bornes, ubicación, tipo, **conexión superior, borne (NUM), puente, conexión inferior**, hoja/columna/fila. Los bornes de la misma regleta que conectas entre sí por el lado superior o inferior cuentan como un puente: la columna *Puente* muestra una línea con puntos en los bornes conectados (los puentes solapados usan carriles separados). El destino aparece entonces solo en el primer borne del puente; las demás celdas quedan vacías. La columna solo aparece si existe al menos un puente.
-
-Si un borne está en un carril de potencial (p. ej. PE o N), "conexión superior/inferior" muestra solo el nombre del potencial. Requisito: la red contiene un punto de conexión libre o una referencia cruzada con el mismo nombre que el borne (NUM).
-
-En el plano de bornes cada regleta de bornes (por ubicación) empieza en su propia hoja; las regletas largas continúan en las hojas siguientes.
-Las hojas del plano de bornes se llaman como su regleta de bornes, p. ej. "Klemmenplan X1" (con ubicación, colocada primero: "Klemmenplan +1 -X1"; varias hojas para una regleta: "... X1 2/3"). Esto también se aplica al índice y al cajetín.
-
-En **Propiedades de la hoja (F2)** también ajustas el **tipo de hoja** (esquema de circuitos, disposición del cuadro, vista general, presentación o texto personalizado) y una **descripción**. Ambos aparecen en el índice; sin entrada el tipo es "Esquema de circuitos" y la descripción queda vacía.
-
-## Importar un PDF
-**Archivo > Importar…** (elige un archivo PDF) lee una página de un PDF como geometría vectorial (no como imagen). Elige la página y un **factor de escala** (1 = tamaño de papel; introduce 50 para un trazado 1:50). Si el PDF contiene capas (como las escriben AutoCAD o BricsCAD con "incluir información de capas"), se convierten en capas de KatieCAD con los mismos nombres; las capas ocultas en el PDF permanecen ocultas. Sin capas, todo va a la capa "PDF". Se importan: líneas, polilíneas, rectángulos, curvas, círculos, texto y rellenos sólidos. No se importan: imágenes ráster (p. ej. PDF escaneados), patrones de sombreado, tipos de línea discontinuos y recortes. A veces el texto llega fragmentado. La importación solo usa bibliotecas de licencia libre (pypdf); KatieCAD sigue con licencia BSD-3-Clause. Para probarlo desde el código fuente: `pip install pypdf` (también en `requirements.txt`).
-
-## Importar una imagen
-
-**Archivo > Importar…** (elige un archivo de imagen) inserta una foto o gráfico (PNG, JPG, BMP, GIF, TIFF). La imagen se guarda dentro del dibujo, de modo que el archivo original ya no hace falta. Cambia el tamaño con el pinzamiento amarillo de la esquina o con **Escala**; mover, girar y reflejar funcionan como en otros objetos. Las imágenes grandes se reducen a un máximo de 2400 píxeles en el lado largo. Las imágenes aparecen en la salida PDF; en la exportación DXF el archivo de imagen se escribe junto al archivo DXF. La exportación DXF del proyecto no incluye imágenes.
-
-Nota: la exportación PDF escribe las capas de KatieCAD como capas PDF. Puedes activarlas/desactivarlas en los visores PDF y volver a importar ese PDF en KatieCAD con los mismos nombres de capa.
-
-## Ayuda y guía en el programa
-**Ayuda › Guía del usuario** abre esta guía rápida en una ventana propia, en alemán, inglés, español o francés (se elige en la parte superior de la ventana; empieza en el idioma del programa y no lo cambia). A la izquierda están los capítulos, a la derecha el texto. Si escribes un término en el campo de búsqueda, la lista muestra solo los capítulos con resultados; Intro salta al siguiente resultado. Esc cierra la ventana. **Ayuda › Atajos de teclado y comandos** (F1) lista todas las teclas, acciones del ratón y comandos, **Ayuda › Comprobar campos del cajetín…** muestra qué campos conoce un cajetín, y **Ayuda › Acerca de** muestra la versión, la licencia y el registro.
+- **Ayuda › Acerca de › Registro** abre el archivo de registro `katiecad-log.txt` en el editor predeterminado. Ayuda con los mensajes de error. El archivo de la sesión anterior se conserva como `katiecad-log.txt.old`.
+- Notifica los errores en GitHub (`Merecete/KatieCAD`) y adjunta el archivo de registro.
