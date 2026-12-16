@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Change: **The bar in the 3D area** is now called "3D model" (instead of "KatieCAD – 3D wireframe"); "Move manipulator" and "Rotate 3D object" are only in the upper 3D toolbar, no longer duplicated.
 - Change: **"Clear sheet" button removed from the layout toolbar.** Select and delete the contents, or create a new layout and delete the old one.
 - Fix (input fields): **Text cursor invisible in drop-down fields (combobox, e.g. installation location, sheet kind) and spinboxes.** It was black on a dark background, so the fields looked locked. It now uses the accent colour like the normal entry fields.
 - Fix (full screen, issue #12): **F11 on Windows 11: window vanishes.** On Windows full screen now uses plain Win32 calls (restore/show the window, spread it over the whole monitor, topmost, bring to front) – without `Window.restore()` and without the SDL full-screen detour that could hide the window. The program then checks after 0.4 s, 1 s and 2 s that the window is visible, not minimised and on the monitor, brings it back otherwise, and after the third failed attempt returns to the normal window by itself – it can no longer stay vanished. Also: a second F11 within 0.8 s is ignored, SDL no longer minimises the window on focus loss, and a minimised window is restored right away during the first seconds. Every step is written to the log (Info › Log). Emergency switch: environment variable `KATIECAD_VOLLBILD=sdl`.

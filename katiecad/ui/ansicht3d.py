@@ -773,9 +773,7 @@ class Ansicht3D(tk.Frame):
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         a._befehl_knopf(bar, "mass3d", farbe, self.massdialog)
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
-        a._befehl_knopf(bar, "manip_pivot", farbe, lambda: self.modus_setzen("pivot"))
         a._befehl_knopf(bar, "verschieben3d", farbe, lambda: self.punkt_verschieben(False))
-        a._befehl_knopf(bar, "drehen3d", farbe, self.drehen_dialog)
         a._befehl_knopf(bar, "abrunden3d", farbe, self.abrunden_dialog)
 
     def _binden(self):
