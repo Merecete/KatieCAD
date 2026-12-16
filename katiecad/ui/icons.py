@@ -306,17 +306,11 @@ def _zeichne(name, d, c, f):
         d.polygon([(86 * f, 48 * f), (70 * f, 38 * f), (70 * f, 58 * f)], fill=c)
         L([(30, 90), (70, 90)], 4); L([(30, 84), (30, 96)], 3); L([(70, 84), (70, 96)], 3)
     elif name == "mass3d":
-        # box: lower part solid, the part that can grow dashed, double arrow for the size
-        def D(p, q, w=4):
-            n = max(1, int(math.hypot(q[0] - p[0], q[1] - p[1]) // 8))
-            for i in range(n):
-                t0, t1 = (i + 0.0) / n, (i + 0.55) / n
-                L([(p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0),
-                   (p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1)], w)
+        # box (front face + right side), a line up from the right corner, double arrow for the size
         L([(6, 48), (46, 48), (46, 92), (6, 92), (6, 48)], 5)
         L([(46, 48), (60, 37), (60, 79), (46, 92)], 5)
-        D((6, 21), (6, 48)); D((6, 21), (46, 21)); D((46, 21), (46, 48))
-        D((6, 21), (19, 8)); D((19, 8), (60, 8)); D((46, 21), (60, 8)); D((60, 8), (60, 37))
+        L([(6, 48), (20, 37), (60, 37)], 5)                            # top face
+        L([(60, 37), (60, 8)], 4)
         L([(83, 26), (83, 74)], 4.5)
         d.polygon([(83 * f, 8 * f), (73 * f, 28 * f), (93 * f, 28 * f)], fill=c)
         d.polygon([(83 * f, 92 * f), (73 * f, 72 * f), (93 * f, 72 * f)], fill=c)
