@@ -139,29 +139,90 @@ def _mac_dateidialog(funktion, kw):
     name = kw.get("initialfile") or ""
     ende = kw.get("defaultextension") or ""
     ende = ("." + ende.lstrip(".")).lower() if ende else ""
-    alle = _mac_endungen(kw.get("filetypes"))
     gruppen = _mac_gruppen(kw.get("filetypes"))
     if len(gruppen) >= 2:
-        # The system save panel of osascript has no file type list: it is asked for first.
-        vorwahl = next((g for g in gruppen if ende and ende[1:] in g[1]), gruppen[0])
-        titel_w = _mac_text("dlg.dateityp", "File type")
-        wahl = _osascript(["choose from list {%s} with prompt %s default items {%s} "
-                           "OK button name %s" % (", ".join(_as_text(g[0]) for g in gruppen),
-                                                  _as_text(titel_w), _as_text(vorwahl[0]),
-                                                  _as_text("OK"))])
-        if not wahl or wahl == "false":
-            return ""
-        gewaehlt = next((g for g in gruppen if g[0] == wahl), vorwahl)
-        ende = "." + gewaehlt[1][0]
-        if name:
-            name = os.path.splitext(name)[0] + ende
+        erg = _mac_speichern_mit_typ(kw, gruppen, ende, name, ordner)
+        if erg is not None:
+            return erg
     vorgabe = (" default name " + _as_text(name)) if name else ""
     erg = _osascript(["POSIX path of (choose file name%s%s%s)" % (prompt, vorgabe, ort)]) or ""
-    if erg and ende:
-        e = os.path.splitext(erg)[1].lower().lstrip(".")
-        if not e or (len(gruppen) >= 2 and e not in alle):
-            erg += ende                      # none typed (or an unknown one): the chosen type
+    if erg and ende and not os.path.splitext(erg)[1]:
+        erg += ende
     return erg
+
+
+# The save panel of the system with a file type list (accessory view), as in Windows / Linux. The
+# panel is opened by a JavaScript for Automation script (AppKit through osascript, no Tk needed).
+_MAC_SPEICHERN_JS = r"""
+function run(argv) {
+  ObjC.import('AppKit');
+  var a = JSON.parse(argv[0]);
+  var app = $.NSApplication.sharedApplication;
+  app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+  app.activateIgnoringOtherApps(true);
+  var p = $.NSSavePanel.savePanel;
+  p.canCreateDirectories = true;
+  if (a.titel) { p.message = $(a.titel); }
+  p.nameFieldStringValue = $(a.name);
+  if (a.ordner) { p.directoryURL = $.NSURL.fileURLWithPath($(a.ordner)); }
+  var pop = $.NSPopUpButton.alloc.initWithFramePullsDown($.NSMakeRect(90, 8, 320, 26), false);
+  for (var i = 0; i < a.typen.length; i++) { pop.addItemWithTitle($(a.typen[i])); }
+  pop.selectItemAtIndex(a.vorwahl);
+  var lab = $.NSTextField.labelWithString($(a.beschriftung));
+  lab.frame = $.NSMakeRect(10, 12, 78, 20);
+  var v = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, 420, 42));
+  v.addSubview(lab);
+  v.addSubview(pop);
+  p.accessoryView = v;
+  if (p.runModal() == 1) {
+    return String(pop.indexOfSelectedItem) + "\t" + ObjC.unwrap(p.URL.path);
+  }
+  return "";
+}
+"""
+
+
+def _mac_speichern_mit_typ(kw, gruppen, ende, name, ordner):
+    """-> chosen path, '' when cancelled, None when the panel cannot be opened (then the plain
+    dialog is used)."""
+    import json
+    import os
+    import subprocess
+    vorwahl = next((i for i, g in enumerate(gruppen) if ende and ende[1:] in g[1]), 0)
+    if name:
+        name = os.path.splitext(name)[0] + "." + gruppen[vorwahl][1][0]
+    daten = {"titel": kw.get("title") or "", "name": name,
+             "ordner": os.path.abspath(str(ordner)) if ordner and os.path.isdir(str(ordner)) else "",
+             "typen": [g[0] for g in gruppen], "vorwahl": vorwahl,
+             "beschriftung": _mac_text("dlg.dateityp", "File type")}
+    try:
+        r = subprocess.run(["osascript", "-l", "JavaScript", "-e", _MAC_SPEICHERN_JS,
+                            json.dumps(daten)], capture_output=True, text=True, timeout=None)
+    except (OSError, ValueError):
+        return None
+    if r.returncode != 0:
+        print("[KatieCAD] Speichern-Dialog mit Dateityp nicht moeglich:", r.stderr.strip()[:300])
+        return None
+    antwort = r.stdout.rstrip("\n")
+    if not antwort:
+        return ""
+    try:
+        nr, pfad = antwort.split("\t", 1)
+        gewaehlt = gruppen[int(nr)]
+    except (ValueError, IndexError):
+        return None
+    alle = [x for g in gruppen for x in g[1]]
+    e = os.path.splitext(pfad)[1].lower().lstrip(".")
+    if e not in alle:                              # none typed: the extension of the chosen type
+        pfad = pfad + "." + gewaehlt[1][0]
+        if os.path.exists(pfad):                   # the panel did not ask about this name
+            frage = _mac_text("dlg.ersetzen", "{n} already exists. Replace it?").replace(
+                "{n}", os.path.basename(pfad))
+            if _osascript(["display dialog %s buttons {%s, %s} default button 2 cancel button 1" % (
+                    _as_text(frage), _as_text(_mac_text("dlg.abbrechen", "Cancel")),
+                    _as_text(_mac_text("dlg.ersetzen.knopf", "Replace")))]) is None:
+                return ""
+    return pfad
 
 
 def _mac_gruppen(filetypes):

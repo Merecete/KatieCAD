@@ -1,7 +1,7 @@
 # Änderungen
 
 ## 1.2.5
-- Fix: **macOS: Dateityp im Speichern-Dialog:** Der Systemdialog des Mac hat keine Dateityp-Auswahl; KatieCAD fragt jetzt vor dem Speichern-Dialog nach dem Dateityp (z. B. beim Export DXF / DWG / .kdraw, bei *Speichern unter*) und hängt die passende Endung an. Eine selbst getippte bekannte Endung bleibt erhalten.
+- Fix: **macOS: Dateityp im Speichern-Dialog:** Der Systemdialog des Mac hat keine Dateityp-Auswahl; KatieCAD ergänzt den Speichern-Dialog deshalb um eine Auswahl **Dateityp** (z. B. beim Export DXF / DWG / .kdraw, bei *Speichern unter*) und hängt die passende Endung an. Eine selbst getippte bekannte Endung bleibt erhalten.
 - Neu: **DWG und DXF als richtige Dateiformate:** *Datei › Öffnen* öffnet auch .dwg und .dxf als eigene Zeichnung, *Speichern unter* bietet zusätzlich .dxf und .dwg an (Strg+S speichert danach in diesem Format). *Import* nimmt jetzt auch **.kdraw** in die aktuelle Zeichnung auf, mit Layern und **Blockdefinitionen samt Attributen**. *Export* schreibt zusätzlich .kdraw (normal gespeichert, die geöffnete Zeichnung behält ihre Datei).
 - Änderung: **Schaltschrank-Dialog:** Die Sockelhöhe lässt sich jetzt frei eintippen (z. B. 120 oder 85,5 mm); die Liste (ohne, 100, 150, 200 mm) bleibt als Vorschlag.
 - Fix: **Farbe standardmäßig „Von Layer“:** Texte, Bemaßungen, Attributdefinitionen und in der 3D-Ansicht gezeichnete Linien, Körper und Texte bekamen bisher eine feste Farbe (Farbcode) und folgten dem Layer nicht mehr. Sie folgen jetzt dem Layer, solange in der Leiste „Von Layer“ eingestellt ist; wird dort eine eigene Farbe gewählt, gilt diese. **Text-Dialog:** neues Feld *Farbe* (Von Layer oder eigene Farbe, startet mit der Einstellung der Leiste).
