@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Neu: **DWG und DXF als richtige Dateiformate:** *Datei › Öffnen* öffnet auch .dwg und .dxf als eigene Zeichnung, *Speichern unter* bietet zusätzlich .dxf und .dwg an (Strg+S speichert danach in diesem Format). *Import* nimmt jetzt auch **.kdraw** in die aktuelle Zeichnung auf, mit Layern und **Blockdefinitionen samt Attributen**. *Export* schreibt zusätzlich .kdraw (normal gespeichert, die geöffnete Zeichnung behält ihre Datei).
 - Änderung: **Schaltschrank-Dialog:** Die Sockelhöhe lässt sich jetzt frei eintippen (z. B. 120 oder 85,5 mm); die Liste (ohne, 100, 150, 200 mm) bleibt als Vorschlag.
 - Fix: **Farbe standardmäßig „Von Layer“:** Texte, Bemaßungen, Attributdefinitionen und in der 3D-Ansicht gezeichnete Linien, Körper und Texte bekamen bisher eine feste Farbe (Farbcode) und folgten dem Layer nicht mehr. Sie folgen jetzt dem Layer, solange in der Leiste „Von Layer“ eingestellt ist; wird dort eine eigene Farbe gewählt, gilt diese. **Text-Dialog:** neues Feld *Farbe* (Von Layer oder eigene Farbe, startet mit der Einstellung der Leiste).
 - Änderung: **Symbol „Polylinie“** zeigt jetzt einen rechtwinkligen Linienzug mit hohlen quadratischen Eckmarkierungen und ist nicht mehr mit dem Spline zu verwechseln.

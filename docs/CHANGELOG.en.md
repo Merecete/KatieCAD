@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- New: **DWG and DXF as real file formats:** *File › Open* also opens .dwg and .dxf as a drawing of their own, *Save as* additionally offers .dxf and .dwg (Ctrl+S then saves in that format). *Import* now also takes **.kdraw** into the current drawing, with layers and **block definitions including attributes**. *Export* additionally writes .kdraw (saved normally, the open drawing keeps its own file).
 - Change: **Cabinet dialog:** the plinth height can now be typed freely (e.g. 120 or 85.5 mm); the list (none, 100, 150, 200 mm) stays as a suggestion.
 - Fix: **Colour "By layer" by default:** texts, dimensions, attribute definitions and lines, bodies and texts drawn in the 3D view used to get a fixed colour code and no longer followed the layer. They now follow the layer as long as "By layer" is set in the toolbar; if an own colour is chosen there, it applies. **Text dialog:** new *Colour* field (By layer or own colour, starts with the toolbar setting).
 - Change: **"Polyline" icon** now shows a right-angled path with hollow square corner markers, so it can no longer be mistaken for the spline.

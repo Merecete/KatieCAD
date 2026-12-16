@@ -7640,6 +7640,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if self.projekt is not None:
             return self.projekt_speichern()
         if self._datei_pfad:
+            if self._ist_cad_datei(self._datei_pfad):
+                return self._cad_speichern(self._datei_pfad)
             return self._einzeldatei_schreiben(self._datei_pfad)
         return self.speichern_unter()
 
@@ -7653,11 +7655,47 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                          initialfile=os.path.basename(self._datei_pfad))
         pfad = filedialog.asksaveasfilename(
             defaultextension=BLATT_ENDUNG,
-            filetypes=[(tr("txt.0199"), "*" + BLATT_ENDUNG),
+            filetypes=[(tr("dlg.ft.kdraw"), "*" + BLATT_ENDUNG),
+                       (tr("txt.0200"), "*.dxf"), (tr("txt.0201"), "*.dwg"),
                        (tr("txt.0198"), "*.*")], **start)
         if not pfad:
             return False
+        if self._ist_cad_datei(pfad):                 # DXF / DWG as a normal file format
+            return self._cad_speichern(pfad)
         return self._einzeldatei_schreiben(pfad, als_block=self._block_gueltig())
+
+    @staticmethod
+    def _ist_cad_datei(pfad):
+        return str(pfad).lower().endswith((".dxf", ".dwg"))
+
+    def _cad_speichern(self, pfad):
+        """Save / Save as with a DXF or DWG file: the drawing (model) is written in that format and
+        belongs to the file from now on, like with any other format (what DXF / DWG cannot hold,
+        e.g. block definitions with attributes of KatieCAD, is reduced as with the export)."""
+        if not EZDXF_VERFUEGBAR:
+            messagebox.showwarning("DWG / DXF", tr("txt.0101"), parent=self.root)
+            return False
+        art = "dwg" if pfad.lower().endswith(".dwg") else "dxf"
+        try:
+            self._export_ziel = pfad
+            doc = self._dxf_dokument()
+            if lade_konfiguration().get("bak_anlegen") is not False:
+                SICH.bak_anlegen(pfad)                    # the file replaced -> <file>.bak
+            if art == "dwg":
+                from katiecad.fileio.cad_import import dxf_doc_als_dwg_speichern
+                bericht = dxf_doc_als_dwg_speichern(doc, pfad)
+            else:
+                doc.saveas(pfad)
+                bericht = ""
+        except Exception as e:
+            messagebox.showerror(tr("msg.speichern_fehlgeschlagen"), str(e), parent=self.root)
+            return False
+        self._mark_clean()
+        self._datei_pfad = pfad
+        self.status.set(tr("txt.0029", p0=pfad) + (" - " + bericht if bericht else ""))
+        if bericht and any(w in bericht for w in ("nicht übernommen", "als Linien")):
+            messagebox.showinfo(art.upper(), tr("msg.dwg.bericht", bericht=bericht, pfad=pfad), parent=self.root)
+        return True
 
     @staticmethod
     def _zielpfad_neues_format(pfad):
@@ -7703,9 +7741,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def oeffnen(self):
         if self._tabs_da() and not self._tab_unberuehrt():
-            pfad = filedialog.askopenfilename(
-                filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson *.katieblock"),
-                           (tr("txt.0198"), "*.*")])
+            pfad = filedialog.askopenfilename(filetypes=self._oeffnen_dateitypen())
             if not pfad:
                 return
             schon = self._tab_mit_datei(pfad)
@@ -7728,12 +7764,131 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 tr("msg.projekt.titel"), tr("msg.projekt.einzeldatei"),
                 parent=self.root):
             return
-        pfad = filedialog.askopenfilename(
-            filetypes=[(tr("txt.0199"), "*.kdraw *.cadjson *.katieblock"),
-                       (tr("txt.0198"), "*.*")])
+        pfad = filedialog.askopenfilename(filetypes=self._oeffnen_dateitypen())
         if not pfad:
             return
         self._einzeldatei_laden(pfad)
+
+    @staticmethod
+    def _oeffnen_dateitypen():
+        return [(tr("dlg.ft.zeichnungen"), "*.kdraw *.cadjson *.katieblock *.dxf *.dwg"),
+                (tr("dlg.ft.kdraw"), "*.kdraw *.cadjson *.katieblock"),
+                ("DXF / DWG", "*.dxf *.dwg"),
+                (tr("txt.0198"), "*.*")]
+
+    def _cad_oeffnen(self, pfad):
+        """File > Open with a DXF or DWG: the file opens as a drawing of its own (not added to the
+        current one); Save writes it again in the same format."""
+        if not CADIMPORT_VERFUEGBAR or not EZDXF_VERFUEGBAR:
+            messagebox.showwarning("DWG / DXF", tr("txt.0103"), parent=self.root)
+            return False
+        titel = "DWG" if pfad.lower().endswith(".dwg") else "DXF"
+        try:
+            self.root.config(cursor="watch")
+            self.root.update_idletasks()
+        except Exception:
+            pass
+        try:
+            ziel_layer = dict(self._standard_layers())
+            erg = cadimport.importiere_datei(pfad, ziel_layer)
+            if not erg.elemente:
+                messagebox.showwarning(titel, tr("txt.0202") + self._import_bericht(erg), parent=self.root)
+                return False
+            self._projekt_fuer_einzeldatei_schliessen()
+            self._zeichnung_anwenden(self._leere_zeichnung_daten(einstellungen_uebernehmen=False),
+                                     layer_zuruecksetzen=True)
+            self.layers.update(ziel_layer)
+            self.elemente = list(erg.elemente)
+            self.layer_cb.config(values=list(self.layers.keys()))
+            self._datei_pfad = pfad
+            self._undo_reset()
+            self._mark_clean()
+            try:
+                self.zoom_grenzen()
+            except Exception:
+                pass
+            self.redraw()
+            msg = tr("txt.0030", p0=pfad)
+            self.status.set(msg)
+            if erg.uebersprungen or erg.fehler or erg.hinweise:
+                messagebox.showinfo(titel, msg + "\n\n" + self._import_bericht(erg), parent=self.root)
+            return True
+        except Exception as e:
+            messagebox.showerror(titel, tr("txt.0156", p0=e), parent=self.root)
+            return False
+        finally:
+            try:
+                self.root.config(cursor="")
+            except Exception:
+                pass
+
+    def _kdraw_import(self, pfad):
+        """Import of a KatieCAD file (.kdraw, old .cadjson) into the current drawing: objects, layers
+        and block definitions come along; blocks keep their attributes. A block file adds its objects."""
+        if self._ist_layout():
+            self.status.set(tr("txt.0095"))
+            return
+        pfad = vorhandene_datei(pfad)
+        try:
+            with open(pfad, "r", encoding="utf-8") as f:
+                daten = json.load(f)
+            if self._ist_blockdaten(daten):
+                bd = block_laden(pfad, self._dict_zu_element)
+                neue = list(bd.elemente)
+                layer_daten, block_daten = [], []
+            elif self._daten_gueltig(daten):
+                neue = [el for el in (self._dict_zu_element(d) for d in daten.get("elemente", [])) if el]
+                layer_daten = daten.get("layers", [])
+                block_daten = daten.get("block_definitionen", [])
+            else:
+                raise ValueError(tr("msg.datei_keine_zeichnung"))
+        except Exception as e:
+            messagebox.showerror(tr("msg.oeffnen_fehlgeschlagen"), str(e), parent=self.root)
+            return
+        if not neue:
+            messagebox.showwarning(tr("menu.datei.import"), tr("msg.kdraw.leer"), parent=self.root)
+            return
+        self._snapshot()
+        for ld in layer_daten:
+            if ld.get("name") and ld["name"] not in self.layers:
+                self.layers[ld["name"]] = Layer(ld["name"], ld.get("farbe", "#c29bff"),
+                                                ld.get("staerke", 0.35), ld.get("sichtbar", True))
+        for el in neue:                                    # layers named by objects only
+            n = getattr(el, "layer", None)
+            if n and n not in self.layers:
+                self.layers[n] = Layer(n, "#c29bff", 0.35, True)
+        neue_bloecke = False
+        for b in block_daten:                              # new names only; existing blocks stay
+            try:
+                d = BlockDefinition.from_dict(b, self._dict_zu_element)
+                if d.name not in self.block_bibliothek:
+                    self.block_bibliothek.setze(d, persistieren=False)
+                    neue_bloecke = True
+            except Exception as ex:
+                print(f"[KatieCAD] Block konnte nicht geladen werden: {ex}")
+        if neue_bloecke:
+            self.block_bibliothek._speichern()
+        self.elemente.extend(neue)
+        self.layer_cb.config(values=list(self.layers.keys()))
+        self.auswahl = []
+        try:
+            self.zoom_grenzen()
+        except Exception:
+            pass
+        self.redraw()
+        self.status.set(tr("msg.kdraw.importiert", n=len(neue), pfad=pfad))
+
+    def _kdraw_exportieren(self, pfad):
+        """Export as .kdraw: written like a normal save (all data), but the drawing keeps its
+        own file and is not marked as saved."""
+        if not pfad.lower().endswith(BLATT_ENDUNG):
+            pfad += BLATT_ENDUNG
+        try:
+            self._json_atomar_schreiben(pfad, self._zeichnung_daten())
+        except Exception as e:
+            messagebox.showerror(tr("msg.speichern_fehlgeschlagen"), str(e), parent=self.root)
+            return
+        self.status.set(tr("txt.0102", p0="KatieCAD", p1=pfad))
 
     @staticmethod
     def _daten_gueltig(d):
@@ -7807,6 +7962,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return ziel
 
     def _einzeldatei_laden(self, pfad):
+        if self._ist_cad_datei(pfad):
+            self._cad_oeffnen(pfad)             # DXF / DWG open like any other drawing
+            return
         pfad = vorhandene_datei(pfad)           # renamed to .kdraw in the meantime
         try:
             with open(pfad, "r", encoding="utf-8") as f:
@@ -7999,8 +8157,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return
         pfad = filedialog.asksaveasfilename(
             defaultextension=".dxf",
-            filetypes=[((tr("txt.0200")), "*.dxf"), ((tr("txt.0201")), "*.dwg")])
+            filetypes=[((tr("txt.0200")), "*.dxf"), ((tr("txt.0201")), "*.dwg"),
+                       (tr("dlg.ft.kdraw"), "*" + BLATT_ENDUNG)])
         if not pfad:
+            return
+        if pfad.lower().endswith(BLATT_ENDUNG):
+            self._kdraw_exportieren(pfad)
             return
         art = "dwg" if pfad.lower().endswith(".dwg") else "dxf"
         titel = art.upper()
@@ -8252,8 +8414,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         except Exception:
             bilder = "*.png *.jpg *.jpeg"
         pfad = filedialog.askopenfilename(
-            filetypes=[(tr("dlg.import.alle"), "*.dwg *.dxf *.pdf " + bilder),
+            filetypes=[(tr("dlg.import.alle"), "*.dwg *.dxf *.kdraw *.cadjson *.pdf " + bilder),
                        ("DXF / DWG", "*.dxf *.dwg"),
+                       (tr("dlg.ft.kdraw"), "*.kdraw *.cadjson"),
                        ((tr("txt.0203")), "*.pdf"),
                        ((tr("txt.0197")), bilder),
                        ((tr("txt.0198")), "*.*")])
@@ -8262,6 +8425,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         ext = os.path.splitext(pfad)[1].lower()
         if ext in (".dxf", ".dwg"):
             self._cad_import(pfad)
+        elif ext in (".kdraw", ".cadjson"):
+            self._kdraw_import(pfad)
         elif ext == ".pdf":
             self.import_pdf(pfad)
         elif ("*" + ext) in bilder.split():
