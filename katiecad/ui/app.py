@@ -2251,11 +2251,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.cb_massstab = ttk.Combobox(self._basis_rahmen, textvariable=self.massstab,
                                         values=MASSSTAEBE, width=8, state="readonly")
         self.cb_massstab.pack(side=tk.LEFT, padx=2)
-        self._basis_trenner = ttk.Separator(bar, orient=tk.VERTICAL)
+        self._basis_trenner = ttk.Separator(bar, orient=tk.VERTICAL)     # the one before "Object snap"
         self._basis_trenner.pack(side=tk.LEFT, fill=tk.Y, padx=8)
         self._basis_zeigen()
 
-        ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         self._lbl_objektfang = ttk.Label(bar, text=tr("sb.objektfang"),
                                          style="Title.TLabel")
         self._lbl_objektfang.pack(side=tk.LEFT, padx=(0, 4))
