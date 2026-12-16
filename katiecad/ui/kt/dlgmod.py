@@ -74,29 +74,7 @@ def _modul(name, **funktionen):
 # ------------------------------------------------------------ macOS: system dialogs without Tk
 # Tk 9 cannot be started inside the SDL / Kivy process on the Mac (it asks the application object
 # for macOSVersion, which SDLApplication does not have -> the whole program is terminated). So the
-# file and colour dialogs are the system ones, opened through osascript (a separate process).
-def _as_text(t):
-    return '"' + str(t).replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def _mac_endungen(filetypes):
-    """File name extensions of the Tk filetypes list (wildcard-only entries are ignored)."""
-    liste = []
-    try:
-        for eintrag in filetypes or []:
-            muster = eintrag[1]
-            muster = muster.split() if isinstance(muster, str) else list(muster)
-            for m in muster:
-                m = str(m).strip()
-                if m.startswith("*.") and len(m) > 2 and not any(c in m[2:] for c in "*?[]"):
-                    e = m[2:].lower().lstrip(".")
-                    if e and e not in liste:
-                        liste.append(e)
-    except (TypeError, IndexError):
-        return []
-    return liste
-
-
+# the colour dialog is the system one, opened through osascript (a separate process).
 def _osascript(zeilen):
     """Runs an AppleScript; returns the text it prints, or None when cancelled or on error."""
     import subprocess
@@ -109,148 +87,6 @@ def _osascript(zeilen):
     if r.returncode != 0:
         return None                      # cancelled (error -128) or not possible
     return r.stdout.rstrip("\n")
-
-
-def _mac_dateidialog(funktion, kw):
-    import os
-    titel = kw.get("title")
-    prompt = (" with prompt " + _as_text(titel)) if titel else ""
-    ordner = kw.get("initialdir")
-    ort = ""
-    if ordner and os.path.isdir(str(ordner)):
-        ort = " default location (POSIX file %s)" % _as_text(os.path.abspath(str(ordner)))
-    if funktion in ("askopenfilename", "askopenfilenames", "askopenfile", "askopenfiles"):
-        endungen = _mac_endungen(kw.get("filetypes"))
-        typen = (" of type {%s}" % ", ".join(_as_text(e) for e in endungen)) if endungen else ""
-        mehrere = funktion in ("askopenfilenames", "askopenfiles")
-        if mehrere:
-            z = ["set r to choose file%s%s%s with multiple selections allowed" % (prompt, typen, ort),
-                 "set o to \"\"", "repeat with f in r", "set o to o & POSIX path of f & linefeed",
-                 "end repeat", "o"]
-        else:
-            z = ["POSIX path of (choose file%s%s%s)" % (prompt, typen, ort)]
-        erg = _osascript(z)
-        if mehrere:
-            return tuple(x for x in (erg or "").split("\n") if x)
-        return erg or ""
-    if funktion == "askdirectory":
-        return _osascript(["POSIX path of (choose folder%s%s)" % (prompt, ort)]) or ""
-    # asksaveasfilename
-    name = kw.get("initialfile") or ""
-    ende = kw.get("defaultextension") or ""
-    ende = ("." + ende.lstrip(".")).lower() if ende else ""
-    gruppen = _mac_gruppen(kw.get("filetypes"))
-    if len(gruppen) >= 2:
-        erg = _mac_speichern_mit_typ(kw, gruppen, ende, name, ordner)
-        if erg is not None:
-            return erg
-    vorgabe = (" default name " + _as_text(name)) if name else ""
-    erg = _osascript(["POSIX path of (choose file name%s%s%s)" % (prompt, vorgabe, ort)]) or ""
-    if erg and ende and not os.path.splitext(erg)[1]:
-        erg += ende
-    return erg
-
-
-# The save panel of the system with a file type list (accessory view), as in Windows / Linux. The
-# panel is opened by a JavaScript for Automation script (AppKit through osascript, no Tk needed).
-_MAC_SPEICHERN_JS = r"""
-function run(argv) {
-  ObjC.import('AppKit');
-  var a = JSON.parse(argv[0]);
-  var app = $.NSApplication.sharedApplication;
-  app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
-  app.activateIgnoringOtherApps(true);
-  var p = $.NSSavePanel.savePanel;
-  p.canCreateDirectories = true;
-  if (a.titel) { p.message = $(a.titel); }
-  p.nameFieldStringValue = $(a.name);
-  if (a.ordner) { p.directoryURL = $.NSURL.fileURLWithPath($(a.ordner)); }
-  var pop = $.NSPopUpButton.alloc.initWithFramePullsDown($.NSMakeRect(90, 8, 320, 26), false);
-  for (var i = 0; i < a.typen.length; i++) { pop.addItemWithTitle($(a.typen[i])); }
-  pop.selectItemAtIndex(a.vorwahl);
-  var lab = $.NSTextField.labelWithString($(a.beschriftung));
-  lab.frame = $.NSMakeRect(10, 12, 78, 20);
-  var v = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, 420, 42));
-  v.addSubview(lab);
-  v.addSubview(pop);
-  p.accessoryView = v;
-  if (p.runModal() == 1) {
-    return "KC_OK\t" + String(pop.indexOfSelectedItem) + "\t" + ObjC.unwrap(p.URL.path);
-  }
-  return "KC_ABBRUCH";
-}
-"""
-
-
-def _mac_speichern_mit_typ(kw, gruppen, ende, name, ordner):
-    """-> chosen path, '' when cancelled, None when the panel cannot be opened (then the plain
-    dialog is used)."""
-    import json
-    import os
-    import subprocess
-    vorwahl = next((i for i, g in enumerate(gruppen) if ende and ende[1:] in g[1]), 0)
-    if name:
-        name = os.path.splitext(name)[0] + "." + gruppen[vorwahl][1][0]
-    daten = {"titel": kw.get("title") or "", "name": name,
-             "ordner": os.path.abspath(str(ordner)) if ordner and os.path.isdir(str(ordner)) else "",
-             "typen": [g[0] for g in gruppen], "vorwahl": vorwahl,
-             "beschriftung": _mac_text("dlg.dateityp", "File type")}
-    try:
-        r = subprocess.run(["osascript", "-l", "JavaScript", "-e", _MAC_SPEICHERN_JS,
-                            json.dumps(daten)], capture_output=True, text=True, timeout=None)
-    except (OSError, ValueError):
-        return None
-    # osascript prints the result of a JavaScript script to stdout or stderr, depending on version
-    ausgabe = (r.stdout or "") + "\n" + (r.stderr or "")
-    if "KC_ABBRUCH" in ausgabe:
-        return ""                                  # cancelled: no second dialog
-    treffer = [z for z in ausgabe.split("\n") if z.startswith("KC_OK\t")]
-    if not treffer:
-        if r.returncode == 0 or not (r.stderr or "").strip():
-            return ""                              # no answer and no error: treated as cancelled
-        print("[KatieCAD] Speichern-Dialog mit Dateityp nicht moeglich:", r.stderr.strip()[:300])
-        return None                                # real error: the plain dialog is used
-    try:
-        _, nr, pfad = treffer[0].split("\t", 2)
-        gewaehlt = gruppen[int(nr)]
-    except (ValueError, IndexError):
-        return None
-    alle = [x for g in gruppen for x in g[1]]
-    e = os.path.splitext(pfad)[1].lower().lstrip(".")
-    if e not in alle:                              # none typed: the extension of the chosen type
-        pfad = pfad + "." + gewaehlt[1][0]
-        if os.path.exists(pfad):                   # the panel did not ask about this name
-            frage = _mac_text("dlg.ersetzen", "{n} already exists. Replace it?").replace(
-                "{n}", os.path.basename(pfad))
-            if _osascript(["display dialog %s buttons {%s, %s} default button 2 cancel button 1" % (
-                    _as_text(frage), _as_text(_mac_text("dlg.abbrechen", "Cancel")),
-                    _as_text(_mac_text("dlg.ersetzen.knopf", "Replace")))]) is None:
-                return ""
-    return pfad
-
-
-def _mac_gruppen(filetypes):
-    """[(label shown, [extensions])] of the Tk filetypes (entries without a fixed extension skipped)."""
-    gruppen = []
-    try:
-        for eintrag in filetypes or []:
-            e = _mac_endungen([eintrag])
-            if e:
-                text = "%s (%s)" % (eintrag[0], ", ".join("*." + x for x in e))
-                if text not in [g[0] for g in gruppen]:
-                    gruppen.append((text, e))
-    except (TypeError, IndexError):
-        return []
-    return gruppen
-
-
-def _mac_text(schluessel, vorgabe):
-    try:
-        from katiecad.common.i18n import tr
-        t = tr(schluessel)
-        return t if t and t != schluessel else vorgabe
-    except Exception:
-        return vorgabe
 
 
 def _mac_farbe(kw):
@@ -276,26 +112,26 @@ def _mac_aufraeumen():
 
 
 # ------------------------------------------------------------ filedialog
-def _fd(funktion):
+# KatieCAD's own file dialog (ui/dateidialog.py), the same on every system.
+def _fd(modus):
     def f(**kw):
-        if sys.platform == "darwin":
-            kw.pop("parent", None)
-            try:
-                return _mac_dateidialog(funktion, kw)
-            finally:
-                _mac_aufraeumen()
-        erg = _nativ("tkinter.filedialog", funktion, kw)
-        return erg
-    f.__name__ = funktion
+        from katiecad.ui.dateidialog import datei_dialog
+        eltern = kw.pop("parent", None) or T._base.ROOT[0]
+        try:
+            return datei_dialog(eltern, modus, **kw)
+        finally:
+            root = T._base.ROOT[0]
+            if root is not None:
+                root._kt_knoepfe.clear()
+                root._kt_maus_ziel = None
+    f.__name__ = modus
     return f
 
 
 filedialog = _modul(
     "tkinter.filedialog",
-    askopenfilename=_fd("askopenfilename"), askopenfilenames=_fd("askopenfilenames"),
-    asksaveasfilename=_fd("asksaveasfilename"), askdirectory=_fd("askdirectory"),
-    askopenfile=_fd("askopenfile"), asksaveasfile=_fd("asksaveasfile"),
-    askopenfiles=_fd("askopenfiles"))
+    askopenfilename=_fd("open"), askopenfilenames=_fd("openmultiple"),
+    asksaveasfilename=_fd("save"), askdirectory=_fd("folder"))
 
 
 # ------------------------------------------------------------ colorchooser
