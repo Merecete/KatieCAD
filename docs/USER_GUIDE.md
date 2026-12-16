@@ -41,7 +41,7 @@ Change the language in the **Settings > Language** menu (Deutsch / English / Esp
 |---|---|
 | **Menu bar** | File, Project, Edit, Insert, View, Blocks, Electrical, Settings, Help |
 | **Toolbars** (one each for tools, electrical and 3D, freely placeable) | Drawing tools (Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Trim, Break) and the electrical tools (Pin, Junction, Cross-ref, Mask, Terminal, Cable, …). Also layer, line type, line weight, colour, unit, scale and zoom. |
-| **Side bar** (left, F4 shows/hides it) | Undo / Redo and the sheet list of the project |
+| **Side bar** (left, F4 shows/hides it) | the sheet list of the project (Undo / Redo are icons at the left of the second tool bar, always visible) |
 | **Drawing area** | This is where you draw. The model is the drawing at 1:1, the layout is the paper sheet. |
 | **Input line** | Below the drawing area. Type commands and coordinates here. |
 | **Toolbars** | Drawing tools are purple, electrical tools red; zoom has magnifier icons (+, -, "+ G" = zoom extents) and a reset icon. |

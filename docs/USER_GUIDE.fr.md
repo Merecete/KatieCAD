@@ -41,7 +41,7 @@ Changez la langue dans le menu **Paramètres > Langue** (Deutsch / English / Esp
 |---|---|
 | **Barre de menus** | Fichier, Projet, Édition, Insertion, Affichage, Blocs, Électricité, Paramètres, Aide |
 | **Barres d'outils** (une pour les outils, une pour l'électricité et une pour la 3D, librement plaçables) | Outils de dessin (Sélectionner, Ligne, Polyligne, Cercle, Arc, Rectangle, Texte, Cotation, Ajuster, Rupture) et les outils électriques (Broche, Jonction, Renvoi, Masque, Borne, Câble, …). Aussi calque, type de ligne, épaisseur de trait, couleur, unité, échelle et zoom. |
-| **Panneau latéral** (à gauche, F4 l'affiche ou le masque) | Annuler / Rétablir et la liste des feuilles du projet |
+| **Panneau latéral** (à gauche, F4 l'affiche ou le masque) | la liste des feuilles du projet (Annuler / Rétablir sont des icônes à gauche de la deuxième barre d'outils, toujours visibles) |
 | **Zone de dessin** | C'est là que vous dessinez. Le modèle est le dessin à l'échelle 1:1, la présentation est la feuille de papier. |
 | **Ligne de commande** | Sous la zone de dessin. Saisissez-y les commandes et les coordonnées. |
 | **Barres d'outils** | Les outils de dessin sont violets, les outils électriques rouges ; le zoom a des icônes en forme de loupe (+, −, « + G » = zoom étendu) et une icône de réinitialisation. |

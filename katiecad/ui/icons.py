@@ -280,6 +280,10 @@ def _zeichne(name, d, c, f):
         d.arc([14 * f, 14 * f, 86 * f, 86 * f], 180, 270, fill=c, width=int(7 * f))
         L([(14, 40), (14, 40)], 7); L([(50, 14), (86, 14)], 7); L([(86, 14), (86, 86)], 7)
         L([(14, 86), (60, 86)], 7)
+    elif name in ("undo", "redo"):
+        sp = (lambda x: x) if name == "undo" else (lambda x: 100 - x)
+        L([(sp(80), 82), (sp(80), 50), (sp(66), 36), (sp(34), 36)], 7)
+        d.polygon([(sp(12) * f, 36 * f), (sp(38) * f, 16 * f), (sp(38) * f, 56 * f)], fill=c)
     elif name == "manip_pivot":
         L([(14, 70), (70, 70)], 6); L([(14, 70), (14, 14)], 6)
         d.ellipse([58 * f, 58 * f, 82 * f, 82 * f], outline=c, width=int(6 * f))
@@ -333,7 +337,7 @@ NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
          "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_montageplatte", "k_sammelschiene", "k_hutschiene", "k_zylinder", "k_kegel", "k_pyramide",
          "k_kugel", "extrudieren", "loch", "block3d", "aufloesen3d", "persp",
          "einpassen3d", "iso3d", "hoehe3d", "raster3d", "verdeckt3d", "flaeche3d", "skizze_kreis",
-         "skizze_rechteck", "skizze_linie", "skizze_poly", "ebene0", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot")
+         "skizze_rechteck", "skizze_linie", "skizze_poly", "ebene0", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot", "undo", "redo")
 
 
 def icon_png(name, farbe, groesse=26):

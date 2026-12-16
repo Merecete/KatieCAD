@@ -32,8 +32,6 @@ class Seitenleiste(ttk.Frame):
         super().__init__(parent, padding=(6, 6))
         self.app = app
         self._sync = False          # suppresses selection events
-        self._undo_ok = False
-        self._redo_ok = False
         self._wrap_labels = []
         self.breite = self._begrenzen(breite or BREITE_STANDARD)
         self.configure(width=self.breite)
@@ -122,16 +120,6 @@ class Seitenleiste(ttk.Frame):
         self._wrap_labels = []
         app = self.app
 
-        # --- Undo / Redo ---
-        zeile = ttk.Frame(self)
-        zeile.pack(fill=tk.X)
-        self.btn_undo = ttk.Button(zeile, text=tr("sb.undo"), command=app.undo)
-        self.btn_undo.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 2))
-        self.btn_redo = ttk.Button(zeile, text=tr("sb.redo"), command=app.redo)
-        self.btn_redo.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(2, 0))
-
-        ttk.Separator(self, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
-
         # --- Project header ---
         ttk.Label(self, text=tr("sb.projekt"),
                   style="Title.TLabel").pack(anchor=tk.W)
@@ -196,7 +184,6 @@ class Seitenleiste(ttk.Frame):
                          style="Hint.TLabel").pack(anchor=tk.W, pady=(6, 0))
 
         self.aktualisieren()
-        self.undo_redo_setzen(self._undo_ok, self._redo_ok)
 
     def neu_beschriften(self):
         """After a language change: rebuild everything."""
@@ -205,11 +192,6 @@ class Seitenleiste(ttk.Frame):
     # ---------------------------------------------------------
     # State
     # ---------------------------------------------------------
-    def undo_redo_setzen(self, undo_ok, redo_ok):
-        self._undo_ok, self._redo_ok = bool(undo_ok), bool(redo_ok)
-        self.btn_undo.state(["!disabled"] if undo_ok else ["disabled"])
-        self.btn_redo.state(["!disabled"] if redo_ok else ["disabled"])
-
     def aktualisieren(self):
         """Update the sheet list from app.projekt.
 

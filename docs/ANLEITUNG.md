@@ -42,7 +42,7 @@ gespeichert.
 |---|---|
 | **Menüleiste** | Datei, Projekt, Bearbeiten, Einfügen, Ansicht, Blöcke, Elektro, Einstellungen, Hilfe |
 | **Werkzeugleisten** (je eine für Werkzeug, Elektro und 3D, frei platzierbar) | Zeichenwerkzeuge (Auswahl, Linie, Polylinie, Kreis, Bogen, Rechteck, Text, Bemaßung, Stutzen, Brechen) und die Elektro-Werkzeuge (Pin, Verbindung, Querverweis, Maske, Klemme, Kabel, …). Dazu Layer, Linienart, Linienstärke, Farbe, Einheit, Maßstab und die Zoom-Symbole (Lupe +, Lupe −, Lupe „+ G“ = Zoom Grenzen, Reset). Die Zeichenwerkzeuge sind lila, die Elektro-Werkzeuge rot dargestellt. |
-| **Seitenleiste** (links, F4 blendet sie aus/ein) | Rückgängig / Wiederholen und die Blattliste des Projekts |
+| **Seitenleiste** (links, F4 blendet sie aus/ein) | die Blattliste des Projekts (Rückgängig / Wiederholen sitzen als Symbole links in der zweiten Werkzeugleiste, immer sichtbar) |
 | **Zeichenfläche** | Hier zeichnest du. Das Modell ist die Zeichnung in 1:1, das Layout das Papierblatt. |
 | **Eingabezeile** | Unter der Zeichenfläche. Hier tippst du Befehle und Koordinaten. |
 | **Statusleiste** | Mauskoordinaten, Zoom, Layer, Auswahl, Hinweise zum aktuellen Werkzeug und die Schalter für Objektfang, Raster und Ortho |

@@ -805,10 +805,42 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     # --------------------------------------------------------
     # Undo / Redo
     # --------------------------------------------------------
+    def _undo_redo_knoepfe(self, parent):
+        """Undo / Redo icon buttons at the left end of the second tool bar (always visible, also
+        without a project and with the side bar hidden). Grey while there is nothing to undo /
+        redo."""
+        import base64
+        self._undo_redo_btn = {}
+        for key, befehl in (("undo", self.undo), ("redo", self.redo)):
+            bilder = []
+            for farbe in (FARBEN["cyan"], FARBEN["text_dim"]):
+                png = ICONS.icon_png(key, farbe) if PILLOW_VERFUEGBAR else None
+                try:
+                    bilder.append(tk.PhotoImage(data=base64.b64encode(png).decode("ascii")) if png else None)
+                except tk.TclError:
+                    bilder.append(None)
+            if bilder[0] is None:
+                b = ttk.Button(parent, text=tr(f"tb.wz.{key}"), command=befehl)
+            else:
+                b = ttk.Button(parent, image=bilder[0], style="Icon.Toolbutton", command=befehl)
+            b.pack(side=tk.LEFT, padx=1)
+            Tooltip(b, tr(f"tb.wz.{key}"))
+            self._undo_redo_btn[key] = (b, bilder)
+        self._aktualisiere_undo_redo()
+
     def _aktualisiere_undo_redo(self):
-        sl = getattr(self, "seitenleiste", None)
-        if sl is not None:
-            sl.undo_redo_setzen(bool(self._undo_stack), bool(self._redo_stack))
+        stand = (bool(self._undo_stack), bool(self._redo_stack))
+        self._undo_redo_stand = stand
+        for (key, ok) in zip(("undo", "redo"), stand):
+            b, bilder = getattr(self, "_undo_redo_btn", {}).get(key, (None, None))
+            if b is None:
+                continue
+            try:
+                b.state(["!disabled"] if ok else ["disabled"])
+                if bilder[0] is not None:
+                    b.configure(image=bilder[0] if ok else bilder[1])
+            except tk.TclError:
+                pass
 
     @staticmethod
     def _snap_groesse(st):
@@ -1841,6 +1873,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
         # --- Toolbar 2 ---
         tb2 = self.tb2
+        self._undo_redo_knoepfe(tb2)
+        ttk.Separator(tb2, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=(6, 8))
         ttk.Label(tb2, text=tr("tb.layer"), style="Title.TLabel").pack(side=tk.LEFT)
         self.layer_cb = ttk.Combobox(tb2, textvariable=self.layer_anzeige,
                                      values=list(self.layers.keys()),

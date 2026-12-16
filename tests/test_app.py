@@ -50,8 +50,8 @@ a.redo(); check(a.elems == ["L1", "NEU"], "Redo nach neuer Aenderung wirkungslos
 for _ in range(60): aendern(a, "x")
 check(len(a._undo_stack) == 50, "Undo-Limit")
 # Buttons are updated
-a.seitenleiste.undo_redo_setzen.reset_mock(); a.undo()
-args = a.seitenleiste.undo_redo_setzen.call_args[0]
+a.undo()
+args = a._undo_redo_stand
 check(args == (True, True), f"Button-Status nach undo {args}")
 
 # ---------- Project ----------

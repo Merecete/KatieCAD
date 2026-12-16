@@ -41,7 +41,7 @@ El idioma se cambia en el menú **Configuración > Idioma** (Deutsch / English /
 |---|---|
 | **Barra de menús** | Archivo, Proyecto, Editar, Insertar, Ver, Bloques, Eléctrico, Configuración, Ayuda |
 | **Barras de herramientas** (una para herramientas, otra para eléctrico y otra para 3D, colocables libremente) | Herramientas de dibujo (Seleccionar, Línea, Polilínea, Círculo, Arco, Rectángulo, Texto, Acotación, Recortar, Partir) y herramientas eléctricas (Pin, Unión, Referencia cruzada, Máscara, Borne, Cable, …). También capa, tipo de línea, grosor de línea, color, unidad, escala y zoom. |
-| **Barra lateral** (a la izquierda, F4 la muestra/oculta) | Deshacer / Rehacer y la lista de hojas del proyecto |
+| **Barra lateral** (a la izquierda, F4 la muestra/oculta) | la lista de hojas del proyecto (Deshacer / Rehacer son iconos a la izquierda de la segunda barra de herramientas, siempre visibles) |
 | **Área de dibujo** | Aquí dibujas. El modelo es el dibujo a escala 1:1, la presentación es la hoja de papel. |
 | **Línea de entrada** | Debajo del área de dibujo. Aquí se escriben comandos y coordenadas. |
 | **Barras de herramientas** | Las herramientas de dibujo son moradas y las eléctricas rojas; el zoom tiene iconos de lupa (+, -, "+ G" = zoom extensión) y un icono de restablecer. |
