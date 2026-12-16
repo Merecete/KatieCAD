@@ -371,7 +371,7 @@ class SchrankDialog(tk.Toplevel):
         r += 1
         ttk.Label(f, text=tr("d3.schrank.sockel")).grid(row=r, column=0, sticky=tk.W, pady=3)
         self.sockel = tk.StringVar(value=tr("d3.schrank.ohne"))
-        ttk.Combobox(f, textvariable=self.sockel, width=12, state="readonly",
+        ttk.Combobox(f, textvariable=self.sockel, width=12,          # list = suggestions, any height can be typed
                      values=[tr("d3.schrank.ohne")] + [f"{h} mm" for h in SCHR.SOCKEL_HOEHEN[1:]]
                      ).grid(row=r, column=1, sticky=tk.W, padx=8, pady=3)
         r += 1
@@ -433,8 +433,15 @@ class SchrankDialog(tk.Toplevel):
             par["seite_r"] = 1 if self.seite_r.get() else 0
             if par["platte"] and (par["pb"] >= par["breite"] or par["ph"] >= par["hoehe"]):
                 raise ValueError
-            sk = self.sockel.get()
-            par["sockel"] = float(sk.split()[0]) if sk[:1].isdigit() else 0.0
+            sk = self.sockel.get().strip()
+            if sk.lower().endswith("mm"):
+                sk = sk[:-2].strip()
+            if not sk or sk.lower() == tr("d3.schrank.ohne").lower():
+                par["sockel"] = 0.0
+            else:
+                par["sockel"] = float(sk.replace(",", "."))               # typed height in mm
+                if par["sockel"] < 0 or par["sockel"] > 5000:
+                    raise ValueError
             pos = (self._zahl("x") * self.f, self._zahl("y") * self.f, self._zahl("z") * self.f)
         except ValueError:
             messagebox.showerror(tr("d3.titel"), tr("d3.msg.zahl"), parent=self)

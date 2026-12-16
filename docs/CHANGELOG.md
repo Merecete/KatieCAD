@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Schaltschrank-Dialog:** Die Sockelhöhe lässt sich jetzt frei eintippen (z. B. 120 oder 85,5 mm); die Liste (ohne, 100, 150, 200 mm) bleibt als Vorschlag.
 - Fix: **Farbe standardmäßig „Von Layer“:** Texte, Bemaßungen, Attributdefinitionen und in der 3D-Ansicht gezeichnete Linien, Körper und Texte bekamen bisher eine feste Farbe (Farbcode) und folgten dem Layer nicht mehr. Sie folgen jetzt dem Layer, solange in der Leiste „Von Layer“ eingestellt ist; wird dort eine eigene Farbe gewählt, gilt diese. **Text-Dialog:** neues Feld *Farbe* (Von Layer oder eigene Farbe, startet mit der Einstellung der Leiste).
 - Änderung: **Symbol „Polylinie“** zeigt jetzt einen rechtwinkligen Linienzug mit hohlen quadratischen Eckmarkierungen und ist nicht mehr mit dem Spline zu verwechseln.
 - Änderung: **Symbole überarbeitet:** *Dach* (Haus mit überstehendem Dach, ohne Mittelstrich), *Raumdefinition* (Raum mit Textfeld, nicht mehr wie die Elektromaske), *Zylinder* (Drahtmodell), *Bohrung* (Schnitt mit Schraffur und Mittellinie), *Manipulator* (Achsenkreuz mit Pfeilen), *Maße des Körpers ändern* (Quader mit Linie nach oben und Doppelpfeil). **Arbeitsebene:** „Arbeitsebene = Grundebene“ entfällt; „Fläche wählen (Arbeitsebene)“ ist jetzt ein Schalter: eingeschaltet bleibt die gewählte Arbeitsebene fest (auch nach Esc und bei anderen Werkzeugen), erneutes Klicken schaltet aus und setzt auf die Grundebene zurück.

@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Change: **Cabinet dialog:** the plinth height can now be typed freely (e.g. 120 or 85.5 mm); the list (none, 100, 150, 200 mm) stays as a suggestion.
 - Fix: **Colour "By layer" by default:** texts, dimensions, attribute definitions and lines, bodies and texts drawn in the 3D view used to get a fixed colour code and no longer followed the layer. They now follow the layer as long as "By layer" is set in the toolbar; if an own colour is chosen there, it applies. **Text dialog:** new *Colour* field (By layer or own colour, starts with the toolbar setting).
 - Change: **"Polyline" icon** now shows a right-angled path with hollow square corner markers, so it can no longer be mistaken for the spline.
 - Change: **Icons reworked:** *Roof* (house with overhanging roof, no centre line), *Room definition* (room with text field, no longer like the electrical mask), *Cylinder* (wireframe), *Bore* (section with hatching and centre line), *Manipulator* (axes with arrows), *Change body size* (box with a line upwards and double arrow). **Work plane:** "Work plane = ground plane" is removed; "Pick face (work plane)" is now a toggle: while on, the picked work plane stays fixed (also after Esc and with other tools); clicking again switches it off and returns to the ground plane.
