@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Einheit und Maßstab** sitzen jetzt unten in der Statusleiste hinter den Feldern Raster und Fang (im Layout ausgeblendet) statt in der oberen Leiste.
 - Änderung: **Rückgängig / Wiederholen als Symbole in der oberen Leiste** (links in der Layer-Leiste, immer sichtbar, auch ohne Projekt und mit ausgeblendeter Seitenleiste; ausgegraut, wenn nichts zu tun ist). Die Schaltflächen in der Seitenleiste entfallen.
 - Änderung: **Untere 3D-Leiste aufgeräumt:** „Verschieben von Punkt zu Punkt“ und „Abrunden“ sind dort entfernt („Abrunden“ gibt es weiter in der oberen 3D-Werkzeugleiste, Verschieben mit Basispunkt über Bearbeiten, Befehl `V`/`M` und Rechtsklick), wie in 2D.
 - Änderung: **3D-Leiste im 3D-Bereich** heißt jetzt „3D-Modell“ (statt „KatieCAD – 3D-Drahtmodell“); „Manipulator versetzen“ und „3D-Objekt drehen“ stehen nur noch in der oberen 3D-Werkzeugleiste, nicht mehr doppelt.

@@ -45,7 +45,7 @@ El idioma se cambia en el menú **Configuración > Idioma** (Deutsch / English /
 | **Área de dibujo** | Aquí dibujas. El modelo es el dibujo a escala 1:1, la presentación es la hoja de papel. |
 | **Línea de entrada** | Debajo del área de dibujo. Aquí se escriben comandos y coordenadas. |
 | **Barras de herramientas** | Las herramientas de dibujo son moradas y las eléctricas rojas; el zoom tiene iconos de lupa (+, -, "+ G" = zoom extensión) y un icono de restablecer. |
-| **Barra de estado** | Coordenadas del ratón, zoom, capa, selección, indicaciones de la herramienta activa y los interruptores de referencia a objetos, rejilla y ortogonal |
+| **Barra de estado** | Coordenadas del ratón, zoom, capa, selección, indicaciones de la herramienta activa y los interruptores de referencia a objetos, rejilla y ortogonal, además de la unidad y la escala del modelo (tras rejilla y captura; ocultas en una presentación) |
 
 La indicación de la barra de estado te dice siempre qué espera la herramienta activa.
 **ESC** cancela la operación en curso.

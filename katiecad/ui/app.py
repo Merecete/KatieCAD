@@ -1911,15 +1911,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
         # --- Toolbar 3 ---
         tb3 = self.tb3
-        self.lbl_einheit = ttk.Label(tb3, text=tr("tb.einheit"), style="Title.TLabel")
-        self.cb_einheit = ttk.Combobox(tb3, textvariable=self.einheit,
-                                       values=list(EINHEITEN.keys()),
-                                       width=5, state="readonly")
-        self.lbl_massstab = ttk.Label(tb3, text="  " + tr("tb.massstab"), style="Title.TLabel")
-        self.cb_massstab = ttk.Combobox(tb3, textvariable=self.massstab,
-                                        values=MASSSTAEBE, width=8, state="readonly")
-        self.basis_widgets = [self.lbl_einheit, self.cb_einheit,
-                              self.lbl_massstab, self.cb_massstab]
+        self.basis_widgets = []          # unit / scale: in the status bar (_build_statusbar)
 
         self.lbl_kreis = ttk.Label(tb3, text="  " + tr("tb.kreis"), style="Title.TLabel")
         self.rb_radius = ttk.Radiobutton(tb3, text=tr("tb.radius"), value="radius",
@@ -2246,6 +2238,22 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             (tr("txt.0260", p0=self._zahl(self.fang_mm, 5)))))
         ttk.Label(bar, text="mm").pack(side=tk.LEFT, padx=(0, 8))
 
+        # unit and scale of the model (hidden in a layout, see _update_kontext_widgets)
+        self._basis_rahmen = ttk.Frame(bar)
+        self.lbl_einheit = ttk.Label(self._basis_rahmen, text=tr("tb.einheit"), style="Title.TLabel")
+        self.lbl_einheit.pack(side=tk.LEFT)
+        self.cb_einheit = ttk.Combobox(self._basis_rahmen, textvariable=self.einheit,
+                                       values=list(EINHEITEN.keys()), width=5, state="readonly")
+        self.cb_einheit.pack(side=tk.LEFT, padx=(2, 8))
+        self.lbl_massstab = ttk.Label(self._basis_rahmen, text=tr("tb.massstab"), style="Title.TLabel")
+        self.lbl_massstab.pack(side=tk.LEFT)
+        self.cb_massstab = ttk.Combobox(self._basis_rahmen, textvariable=self.massstab,
+                                        values=MASSSTAEBE, width=8, state="readonly")
+        self.cb_massstab.pack(side=tk.LEFT, padx=2)
+        self._basis_trenner = ttk.Separator(bar, orient=tk.VERTICAL)
+        self._basis_trenner.pack(side=tk.LEFT, fill=tk.Y, padx=8)
+        self._basis_zeigen()
+
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         self._lbl_objektfang = ttk.Label(bar, text=tr("sb.objektfang"),
                                          style="Title.TLabel")
@@ -2275,6 +2283,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._lbl_fang.config(text=tr("sb.fang_mm"))
         if hasattr(self, "_lbl_objektfang"):
             self._lbl_objektfang.config(text=tr("sb.objektfang"))
+        if hasattr(self, "lbl_einheit"):
+            self.lbl_einheit.config(text=tr("tb.einheit"))
+            self.lbl_massstab.config(text=tr("tb.massstab"))
         self._aktualisiere_osnap_anzeige()
 
     def _werkzeug_aus_menue(self, key):
@@ -2440,6 +2451,15 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         for v in self.osnap_modi.values():
             v.set(False)
 
+    def _basis_zeigen(self):
+        """Unit / scale in the status bar: shown in the model, hidden in a layout."""
+        r = getattr(self, "_basis_rahmen", None)
+        if r is None:
+            return
+        r.pack_forget()
+        if not self._ist_layout():
+            r.pack(side=tk.LEFT, padx=(6, 0), before=self._basis_trenner)
+
     def _update_kontext_widgets(self):
         alle = (self.basis_widgets + self.kreis_widgets + self.text_widgets +
                 self.layout_widgets + self.bogen_widgets + self.bem_widgets)
@@ -2449,6 +2469,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             for w in widgets:
                 w.pack(side=tk.LEFT, padx=2, before=self._tb3_anker)
         zeige(self.layout_widgets if self._ist_layout() else self.basis_widgets)
+        self._basis_zeigen()
         if hasattr(self, "_fmt_var"):
             self._fmt_var.set(self.layout_format)
         werkzeug = self.aktives_werkzeug.get()

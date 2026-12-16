@@ -45,7 +45,7 @@ Changez la langue dans le menu **Paramètres > Langue** (Deutsch / English / Esp
 | **Zone de dessin** | C'est là que vous dessinez. Le modèle est le dessin à l'échelle 1:1, la présentation est la feuille de papier. |
 | **Ligne de commande** | Sous la zone de dessin. Saisissez-y les commandes et les coordonnées. |
 | **Barres d'outils** | Les outils de dessin sont violets, les outils électriques rouges ; le zoom a des icônes en forme de loupe (+, −, « + G » = zoom étendu) et une icône de réinitialisation. |
-| **Barre d'état** | Coordonnées de la souris, zoom, calque, sélection, messages de l'outil courant et les commutateurs d'accrochage aux objets, de grille et d'ortho |
+| **Barre d'état** | Coordonnées de la souris, zoom, calque, sélection, messages de l'outil courant et les commutateurs d'accrochage aux objets, de grille et d'ortho, ainsi que l'unité et l'échelle du modèle (après grille et accrochage ; masquées dans une mise en page) |
 
 L'indication de la barre d'état dit toujours ce que l'outil actif attend ensuite.
 **Échap** annule l'opération en cours.

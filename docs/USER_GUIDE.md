@@ -45,7 +45,7 @@ Change the language in the **Settings > Language** menu (Deutsch / English / Esp
 | **Drawing area** | This is where you draw. The model is the drawing at 1:1, the layout is the paper sheet. |
 | **Input line** | Below the drawing area. Type commands and coordinates here. |
 | **Toolbars** | Drawing tools are purple, electrical tools red; zoom has magnifier icons (+, -, "+ G" = zoom extents) and a reset icon. |
-| **Status bar** | Mouse coordinates, zoom, layer, selection, hints for the current tool and the switches for object snap, grid and ortho |
+| **Status bar** | Mouse coordinates, zoom, layer, selection, hints for the current tool and the switches for object snap, grid and ortho, plus unit and scale of the model (after grid and snap; hidden in a layout) |
 
 The hint in the status bar always tells you what the active tool expects next.
 **ESC** cancels the current operation.

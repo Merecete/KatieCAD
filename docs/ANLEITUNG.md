@@ -45,7 +45,7 @@ gespeichert.
 | **Seitenleiste** (links, F4 blendet sie aus/ein) | die Blattliste des Projekts (Rückgängig / Wiederholen sitzen als Symbole links in der zweiten Werkzeugleiste, immer sichtbar) |
 | **Zeichenfläche** | Hier zeichnest du. Das Modell ist die Zeichnung in 1:1, das Layout das Papierblatt. |
 | **Eingabezeile** | Unter der Zeichenfläche. Hier tippst du Befehle und Koordinaten. |
-| **Statusleiste** | Mauskoordinaten, Zoom, Layer, Auswahl, Hinweise zum aktuellen Werkzeug und die Schalter für Objektfang, Raster und Ortho |
+| **Statusleiste** | Mauskoordinaten, Zoom, Layer, Auswahl, Hinweise zum aktuellen Werkzeug die Schalter für Objektfang, Raster und Ortho sowie Einheit und Maßstab des Modells (hinter Raster und Fang; im Layout ausgeblendet) |
 
 Der Hinweis in der Statusleiste sagt dir immer, was das aktive Werkzeug als
 Nächstes erwartet. **ESC** bricht den aktuellen Vorgang ab.
