@@ -110,14 +110,15 @@ def _zeichne(name, d, c, f):
         L([(10, 82), (30, 82), (30, 64), (50, 64), (50, 46), (70, 46), (70, 28), (90, 28)], 5)
         L([(10, 82), (10, 82)], 5); L([(90, 28), (90, 82), (10, 82)], 4)
     elif name == "dach":
-        L([(8, 56), (50, 20), (92, 56)], 6); L([(50, 20), (50, 56)], 4)
-        L([(22, 56), (22, 82), (78, 82), (78, 56)], 5)
+        L([(6, 50), (50, 14), (94, 50), (6, 50)], 6)
+        L([(20, 50), (20, 86), (80, 86), (80, 50)], 6)
     elif name == "decke":
         L([(10, 40), (50, 24), (90, 40), (50, 56), (10, 40)], 5)
         L([(10, 40), (10, 54), (50, 70), (50, 56)], 5); L([(90, 40), (90, 54), (50, 70)], 5)
     elif name == "raum":
-        L([(14, 18), (86, 18), (86, 82), (14, 82), (14, 18)], 5)
-        L([(30, 40), (70, 40)], 5); L([(30, 54), (62, 54)], 4); L([(30, 68), (54, 68)], 4)
+        L([(10, 14), (90, 14), (90, 86), (10, 86), (10, 14)], 6)          # the room
+        L([(26, 26), (58, 26), (58, 58), (26, 58), (26, 26)], 5)          # text field with 3 lines
+        L([(31, 33), (53, 33)], 3.5); L([(31, 41), (49, 41)], 3.5); L([(31, 49), (41, 49)], 3.5)
     elif name == "brechen":
         L([(8, 50), (36, 50)]); L([(64, 50), (92, 50)])
         L([(30, 36), (42, 64)], 5); L([(58, 36), (70, 64)], 5)
@@ -156,10 +157,10 @@ def _zeichne(name, d, c, f):
         L([(10, 30), (10, 46)], 5); L([(50, 30), (50, 46)], 5)
         L([(10, 38), (50, 38)], 4)
     elif name == "manip":
-        L([(18, 78), (82, 78)]); L([(18, 78), (18, 14)])
-        d.polygon([(90 * f, 78 * f), (74 * f, 68 * f), (74 * f, 88 * f)], fill=c)
-        d.polygon([(18 * f, 6 * f), (8 * f, 22 * f), (28 * f, 22 * f)], fill=c)
-        d.rectangle([34 * f, 40 * f, 54 * f, 60 * f], outline=c, width=int(6 * f))
+        L([(8, 45), (74, 45)], 4.5); L([(51, 10), (51, 62)], 4.5)
+        L([(74, 37), (97, 45), (74, 53), (74, 37)], 4)              # arrow heads (open)
+        L([(43, 62), (51, 87), (59, 62), (43, 62)], 4)
+        P(51, 45, 7)
     elif name == "ftext":
         L([(14, 26), (86, 26)], 5); L([(14, 50), (70, 50)], 5); L([(14, 74), (50, 74)], 5)
         d.polygon([(62 * f, 62 * f), (92 * f, 74 * f), (62 * f, 86 * f)], fill=c)
@@ -218,8 +219,8 @@ def _zeichne(name, d, c, f):
         L([(30, 8), (30, 90)], 5); L([(70, 8), (70, 90)], 5)
     elif name == "k_zylinder":
         d.ellipse([20 * f, 8 * f, 80 * f, 34 * f], outline=c, width=int(6 * f))
-        d.arc([20 * f, 62 * f, 80 * f, 90 * f], 0, 180, fill=c, width=int(6 * f))
-        L([(20, 21), (20, 76)], 6); L([(80, 21), (80, 76)], 6)
+        d.ellipse([20 * f, 64 * f, 80 * f, 90 * f], outline=c, width=int(6 * f))
+        L([(20, 21), (20, 77)], 6); L([(80, 21), (80, 77)], 6)
     elif name == "k_kegel":
         d.ellipse([14 * f, 62 * f, 86 * f, 90 * f], outline=c, width=int(6 * f))
         L([(50, 8), (14, 76)], 6); L([(50, 8), (86, 76)], 6)
@@ -235,9 +236,16 @@ def _zeichne(name, d, c, f):
         L([(50, 58), (50, 18)], 6)
         d.polygon([(50 * f, 6 * f), (34 * f, 26 * f), (66 * f, 26 * f)], fill=c)
     elif name == "loch":
-        d.rectangle([10 * f, 24 * f, 90 * f, 84 * f], outline=c, width=int(6 * f))
-        d.ellipse([34 * f, 38 * f, 66 * f, 62 * f], outline=c, width=int(6 * f))
-        L([(34, 50), (34, 84)], 4); L([(66, 50), (66, 84)], 4)
+        # section through a bore: hatched body on both sides, hole walls, dashed centre line
+        for x0, x1 in ((11, 24), (76, 89)):                           # hatching 45 degrees, inside the body
+            for k in range(-25, int(x1 - x0) + 1, 9):
+                a_, b_ = max(0, k), min(x1 - x0, k + 25)
+                if b_ - a_ > 3:
+                    L([(x0 + a_, 60 - (a_ - k)), (x0 + b_, 60 - (b_ - k))], 2)
+        d.rectangle([8 * f, 32 * f, 92 * f, 63 * f], outline=c, width=int(5 * f))
+        L([(27, 32), (27, 63)], 5); L([(73, 32), (73, 63)], 5)
+        for y0 in (12, 26, 66, 80):
+            L([(50, y0), (50, y0 + 8)], 4)
     elif name == "block3d":
         for a, b in (((8, 8), (30, 8)), ((70, 8), (92, 8)), ((8, 92), (30, 92)), ((70, 92), (92, 92)),
                      ((8, 8), (8, 30)), ((8, 70), (8, 92)), ((92, 8), (92, 30)), ((92, 70), (92, 92))):
@@ -291,10 +299,6 @@ def _zeichne(name, d, c, f):
     elif name == "skizze_poly":
         L([(8, 78), (30, 52), (92, 52), (70, 78), (8, 78)], 4)
         L([(30, 46), (46, 12), (74, 30), (62, 46), (30, 46)], 6)
-    elif name == "ebene0":
-        L([(8, 74), (30, 46), (92, 46), (70, 74), (8, 74)], 5)
-        L([(40, 60), (40, 12)], 6)
-        d.polygon([(40 * f, 4 * f), (28 * f, 20 * f), (52 * f, 20 * f)], fill=c)
     elif name == "bem3d":
         L([(14, 80), (14, 36)], 4); L([(86, 80), (86, 36)], 4)
         L([(14, 48), (86, 48)], 5)
@@ -302,11 +306,20 @@ def _zeichne(name, d, c, f):
         d.polygon([(86 * f, 48 * f), (70 * f, 38 * f), (70 * f, 58 * f)], fill=c)
         L([(30, 90), (70, 90)], 4); L([(30, 84), (30, 96)], 3); L([(70, 84), (70, 96)], 3)
     elif name == "mass3d":
-        d.rectangle([14 * f, 38 * f, 62 * f, 86 * f], outline=c, width=int(6 * f))
-        L([(62, 38), (84, 16)], 5); L([(62, 86), (84, 64)], 5); L([(84, 16), (84, 64)], 5)
-        L([(14, 38), (36, 16), (84, 16)], 5)
-        L([(70, 50), (92, 50)], 4)
-        d.polygon([(96 * f, 50 * f), (84 * f, 42 * f), (84 * f, 58 * f)], fill=c)
+        # box: lower part solid, the part that can grow dashed, double arrow for the size
+        def D(p, q, w=4):
+            n = max(1, int(math.hypot(q[0] - p[0], q[1] - p[1]) // 8))
+            for i in range(n):
+                t0, t1 = (i + 0.0) / n, (i + 0.55) / n
+                L([(p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0),
+                   (p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1)], w)
+        L([(6, 48), (46, 48), (46, 92), (6, 92), (6, 48)], 5)
+        L([(46, 48), (60, 37), (60, 79), (46, 92)], 5)
+        D((6, 21), (6, 48)); D((6, 21), (46, 21)); D((46, 21), (46, 48))
+        D((6, 21), (19, 8)); D((19, 8), (60, 8)); D((46, 21), (60, 8)); D((60, 8), (60, 37))
+        L([(83, 26), (83, 74)], 4.5)
+        d.polygon([(83 * f, 8 * f), (73 * f, 28 * f), (93 * f, 28 * f)], fill=c)
+        d.polygon([(83 * f, 92 * f), (73 * f, 72 * f), (93 * f, 72 * f)], fill=c)
     elif name == "persp":
         d.rectangle([6 * f, 14 * f, 94 * f, 86 * f], outline=c, width=int(5 * f))
         d.rectangle([36 * f, 38 * f, 64 * f, 62 * f], outline=c, width=int(5 * f))
@@ -337,7 +350,7 @@ NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
          "ansicht3d", "wuerfel", "k_quader", "k_schrank", "k_montageplatte", "k_sammelschiene", "k_hutschiene", "k_zylinder", "k_kegel", "k_pyramide",
          "k_kugel", "extrudieren", "loch", "block3d", "aufloesen3d", "persp",
          "einpassen3d", "iso3d", "hoehe3d", "raster3d", "verdeckt3d", "flaeche3d", "skizze_kreis",
-         "skizze_rechteck", "skizze_linie", "skizze_poly", "ebene0", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot", "undo", "redo")
+         "skizze_rechteck", "skizze_linie", "skizze_poly", "bem3d", "mass3d", "drehen3d", "abrunden3d", "manip_pivot", "undo", "redo")
 
 
 def icon_png(name, farbe, groesse=26):

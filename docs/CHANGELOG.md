@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Symbole überarbeitet:** *Dach* (Haus mit überstehendem Dach, ohne Mittelstrich), *Raumdefinition* (Raum mit Textfeld, nicht mehr wie die Elektromaske), *Zylinder* (Drahtmodell), *Bohrung* (Schnitt mit Schraffur und Mittellinie), *Manipulator* (Achsenkreuz mit Pfeilen), *Maße des Körpers ändern* (Quader mit gestricheltem Zuwachs und Doppelpfeil). **Arbeitsebene:** „Arbeitsebene = Grundebene“ entfällt; „Fläche wählen (Arbeitsebene)“ ist jetzt ein Schalter: eingeschaltet bleibt die gewählte Arbeitsebene fest (auch nach Esc und bei anderen Werkzeugen), erneutes Klicken schaltet aus und setzt auf die Grundebene zurück.
 - Neu: **Kabelkanal Schaltschrank:** Das Kabelkanal-Werkzeug gibt es jetzt auch in der Leiste *Schaltschrank* (rotes Symbol, Befehl `KANALSCHRANK`). Gleiche Objekte, aber Ecken und Abzweige **überlappen nicht**: An Ecken läuft der längere Kanal durch, der andere endet an dessen Kante; beginnt/endet ein neuer Kanal in einem vorhandenen, wird er an dessen Kante gekürzt. Nachträglich wie gewohnt änderbar.
 - Änderung: **Einheit und Maßstab** sitzen jetzt unten in der Statusleiste hinter den Feldern Raster und Fang (im Layout ausgeblendet) statt in der oberen Leiste.
 - Änderung: **Rückgängig / Wiederholen als Symbole in der oberen Leiste** (links in der Layer-Leiste, immer sichtbar, auch ohne Projekt und mit ausgeblendeter Seitenleiste; ausgegraut, wenn nichts zu tun ist). Die Schaltflächen in der Seitenleiste entfallen.

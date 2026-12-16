@@ -723,6 +723,9 @@ class Ansicht3D(tk.Frame):
         if "verdeckt" not in z:
             z["verdeckt"] = tk.BooleanVar(value=False)
         self.verdeckt_var = z["verdeckt"]          # hide hidden edges
+        if "flaeche" not in z:
+            z["flaeche"] = tk.BooleanVar(value=False)
+        self.flaeche_var = z["flaeche"]            # "pick face (work plane)" is switched on
         self._verdeckt_cache = None                # (signature, result of the hidden-line run)
         self._verdeckt_aktuell = None              # result used by the current drawing
         self._verdeckt_dauer = None                # seconds of the last real hidden-line run
@@ -768,8 +771,7 @@ class Ansicht3D(tk.Frame):
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         a._umschalt_knopf(bar, "hoehe3d", farbe, self.hoehe_var, lambda: None)
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
-        a._befehl_knopf(bar, "flaeche3d", farbe, lambda: self.modus_setzen("flaeche"))
-        a._befehl_knopf(bar, "ebene0", farbe, self.ebene_zuruecksetzen)
+        a._umschalt_knopf(bar, "flaeche3d", farbe, self.flaeche_var, self._flaeche_umschalten)
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         a._befehl_knopf(bar, "mass3d", farbe, self.massdialog)
         ttk.Separator(bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
@@ -1478,6 +1480,16 @@ class Ansicht3D(tk.Frame):
         self.info_var.set(tr("d3.msg.gestreckt", achse="XYZ"[i], wert=f"{delta / f:.2f}",
                              einheit=self.app.einheit.get(), n=n_dehn, m=n_bew, k=n_fest))
 
+    def _flaeche_umschalten(self):
+        """Button "Pick face (work plane)": on = pick a face, the work plane stays until the button
+        is pressed again (ESC and other tools do not end it); off = back to the ground plane."""
+        if self.flaeche_var.get():
+            self.modus_setzen("flaeche")
+        else:
+            if self._modus == "flaeche":
+                self._modus_ende()
+            self.ebene_zuruecksetzen()
+
     def ebene_zuruecksetzen(self):
         self.zustand["plane"] = None
         self.zustand["auto"] = False
@@ -1963,7 +1975,7 @@ class Ansicht3D(tk.Frame):
                 return
             _k, ebene, pts = r
             self.zustand["plane"] = {"ebene": ebene, "pts": pts}
-            self.zustand["auto"] = True
+            self.zustand["auto"] = not self.flaeche_var.get()      # button on: the picked plane is fixed
             self._modus_ende()
             self.info_var.set(tr("d3.msg.ebene_gesetzt"))
             self.zeichne()
@@ -3292,7 +3304,7 @@ class Ansicht3D(tk.Frame):
             self.app.auswahl = []
             self.app.redraw()
             self.zeichne()
-        elif self.zustand.get("plane"):                # nothing else to cancel: leave the picked face
+        elif self.zustand.get("plane") and not self.flaeche_var.get():   # nothing else to cancel: leave the picked face (not with the button on)
             self.zustand["plane"] = None
             self.info_var.set(tr("d3.msg.ebene_boden"))
             self.zeichne()

@@ -43,7 +43,7 @@ neu = S.extrudieren(liste, [r], 15)
 check(len(neu) == 1 and isinstance(liste[0], Koerper3D) and abs(liste[0].hoehe - 15) < 1e-9, "extrudieren")
 # icons
 from katiecad.ui import icons as IC
-for n in ("raster3d", "flaeche3d", "skizze_kreis", "skizze_rechteck", "skizze_poly", "ebene0",
+for n in ("raster3d", "flaeche3d", "skizze_kreis", "skizze_rechteck", "skizze_poly",
           "bem3d", "mass3d"):
     check(n in IC.NAMEN and (not IC.PIL_OK or IC.icon_png(n, "#c29bff")), "Icon " + n)
 for n in ("ansicht3d", "k_quader", "k_zylinder", "k_kegel", "k_pyramide", "k_kugel", "extrudieren",
@@ -154,7 +154,7 @@ for spr in ("de", "en"):
         check("d3.modus." + m in T, "modus " + m)
     for m in ("kreis", "rechteck", "poly"):
         check("d3.msg.skizze_" + m in T, "skizze " + m)
-    for n in ("raster3d", "flaeche3d", "skizze_kreis", "skizze_rechteck", "skizze_poly", "ebene0",
+    for n in ("raster3d", "flaeche3d", "skizze_kreis", "skizze_rechteck", "skizze_poly",
               "bem3d", "mass3d"):
         check("tb.wz." + n in T, "tooltip " + n)
 

@@ -219,9 +219,14 @@ check(all(a_ == "schnitt" for _p, a_ in sn), "Art schnitt")
 import types
 fk = types.SimpleNamespace(_modus=None, _skiz=None, _platz=None, app=types.SimpleNamespace(auswahl=[], aktuelle_polylinie=[], letzter_punkt=None),
                            zustand={"plane": {"ebene": eb, "pts": []}, "auto": True},
-                           info_var=types.SimpleNamespace(set=lambda t: None), zeichne=lambda: None)
+                           info_var=types.SimpleNamespace(set=lambda t: None), zeichne=lambda: None,
+                           flaeche_var=types.SimpleNamespace(get=lambda: False))
 A.Ansicht3D.abbrechen(fk)
 check(fk.zustand["plane"] is None and fk.zustand["auto"] is True, "Esc: gewählte Fläche wieder abgewählt")
+fk.zustand["plane"] = {"ebene": (0, 0, 1, 0), "pts": []}
+fk.flaeche_var = types.SimpleNamespace(get=lambda: True)
+A.Ansicht3D.abbrechen(fk)
+check(fk.zustand["plane"] is not None, "Esc: Arbeitsebene bleibt bei eingeschaltetem Flaechen-Symbol")
 fk.app.auswahl = [1]; fk.app.redraw = lambda: None; fk.zustand["plane"] = {"ebene": eb, "pts": []}
 A.Ansicht3D.abbrechen(fk)
 check(fk.app.auswahl == [] and fk.zustand["plane"] is not None, "Esc: erst Auswahl, dann Fläche")
