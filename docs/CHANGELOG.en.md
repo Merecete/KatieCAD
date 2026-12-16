@@ -1,8 +1,11 @@
 # Changes
 
-## 1.2.4
+## 1.2.5
+- Change (3D view): **Esc as in 2D:** Esc discards only what is being drawn right now (e.g. the first point of a line, wall or stair points, a duct chain) and the **tool stays active**. Only another Esc with nothing in progress switches to Selection. This also works when the cursor is in the input line. (Polyline: Esc ends it as before.)
 - Change: **About window:** the description now says "extensive 3D modelling" instead of "simple" (all four languages).
 - Change (3D): **Create bodies as in 2D:** box, cylinder, cone, pyramid and sphere: first click the face the body should stand on (ground or top of a body), then type the sizes in the input line (box `length,width,height`, cylinder/cone `radius,height`, pyramid `corners,width,depth,height`, sphere `radius`; separators `,` `;` space or `x`) and press Enter. Enter without sizes or a wrong entry opens the known dialog with the clicked position; clicking again changes the position. Control cabinet, mounting plate and busbar: click the face, then their dialog opens. The option "place with click" and the second "position" step are gone (no longer needed).
+
+## 1.2.4
 - Change: **Trim starts at once:** objects selected beforehand are the cutting edges, with no selection all visible objects are (as in AutoCAD); then just click the part to remove. Before, you had to click boundaries first and confirm with Enter/right-click - without that hidden step nothing happened when clicking. Short description of Trim/Break in all guides.
 - Fix: **Trim of polylines and rectangles:** if the intersection lay on another segment than the click (e.g. a click beyond a corner, or the cut only on the next segment), too much or the whole polyline was removed. Now everything up to the nearest cut on both sides is removed, also across corners. A closed outline with only one cut stays unchanged; if no boundary is hit a message appears. Tests in `tests/test_brechen.py`.
 - Fix: **Break deleted the whole object for polylines, rectangles and arcs:** the two break points had to lie exactly on the outline (otherwise nothing was left, because the logic was taken over from Trim). The points are now projected onto the outline and only the part between them is removed (open polyline: two remaining pieces; rectangle/closed polyline: one open polyline, the shorter way between the points is removed; arc: the pieces outside). Identical points give "not possible" instead of a change. Test: `tests/test_brechen.py`.
