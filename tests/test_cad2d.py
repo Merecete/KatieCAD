@@ -177,7 +177,8 @@ check(near(dist(a.elemente[0]), dist(a.elemente[1]), 1e-6), "Kette: gleicher Abs
 import katiecad.ui.icons as IC
 png = {n: IC.icon_png(n, "#c29bff") for n in IC.NAMEN}
 check(all(v and v[:4] == b"\x89PNG" for v in png.values()), "Icons: alle als PNG")
-check(len(set(png.values())) == len(IC.NAMEN), "Icons: jedes Symbol ist verschieden")
+check(len(set(v for n, v in png.items() if n != "kanal_sk")) == len(IC.NAMEN) - 1, "Icons: jedes Symbol ist verschieden")
+check(png["kanal_sk"] == png["kanal"], "Icons: Kabelkanal Schaltschrank = Kabelkanal (nur Farbe verschieden)")
 check(IC.icon_png("auswahl", "#ff0000") != png["auswahl"], "Icons: Farbe wirkt")
 for k in ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline", "rechteck", "text", "bemassung", "stutzen", "brechen",
           "vpunkt", "verbindung", "querverweis", "maske", "klemme", "kabel", "koordinatenfeld"):

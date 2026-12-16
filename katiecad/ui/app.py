@@ -80,7 +80,7 @@ from katiecad.model.core import (
     BEFEHLE, PdfSeite, ist_dunkel,
     E_DEVICES, E_LINES, E_CABLE, E_CLAMPS, E_PIN, ELEKTRO_LAYER, FTEXT_LAYER,
     Layer, Layout, Element, Linie, Kreis, Bogen, Rechteck, Polylinie, Text,
-    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
+    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
     wand_verknuepfen, wand_in_linien, wand_verbinden, wand_schliessen,
     Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, konturen_aus_elementen, bereich_an_punkt,
     AttributDefinition, Leitung, Verbindungspunkt, Querverweis,
@@ -1850,6 +1850,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         for key, cmd in (("k_schrank", "neu:schrank"), ("k_montageplatte", "neu:montageplatte"),
                          ("k_sammelschiene", "neu:sammelschiene"), ("k_hutschiene", "hutschiene")):
             self._befehl_knopf(tb, key, ICON_ROT, lambda c=cmd: self.ansicht3d_befehl(c))
+        self._werkzeug_knopf(tb, "kanal_sk", ICON_ROT)
 
         # --- Toolbar 3D (own bar) ---
         tb = self.tbD
@@ -2381,7 +2382,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         elif wz == "wandverb":
             self._wand_verb_erste = None
             self.status.set(tr("msg.wand.verb_erste"))
-        elif wz == "kanal":
+        elif wz in ("kanal", "kanal_sk"):
             self._kanal_werkzeug_start()
         elif wz == "kanalverb":
             self._kanal_layer_sicherstellen()
@@ -3190,7 +3191,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self.status.set(tr("txt.0072"))
             self.redraw()
             return
-        if wz_e in ("wand", "raum", "decke", "dach", "kanal") and self.aktuelle_polylinie:
+        if wz_e in ("wand", "raum", "decke", "dach", "kanal", "kanal_sk") and self.aktuelle_polylinie:
             # a wall / room in progress is discarded; the tool stays active (a second ESC
             # with nothing in progress goes back to the selection)
             self.aktuelle_polylinie = []
@@ -3201,7 +3202,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._eingabe_zuruecksetzen()
             self._update_eingabe_hinweis()
             self.redraw()
-            self.status.set(tr({"wand": "msg.wand.klick", "kanal": "msg.kanal.klick",
+            self.status.set(tr({"wand": "msg.wand.klick", "kanal": "msg.kanal.klick", "kanal_sk": "msg.kanal.klick",
                                 "decke": "msg.decke.klick", "dach": "msg.dach.klick"}.get(wz_e, "msg.raum.klick")))
             return
         if self._griff_drag_el is not None:
@@ -4020,7 +4021,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return None
         tol = 12.0 / self._ctx_skala()
         liste = self._ctx_liste()
-        if self.aktuelle_polylinie and self.aktives_werkzeug.get() in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal"):
+        if self.aktuelle_polylinie and self.aktives_werkzeug.get() in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk"):
             liste = list(liste) + [Polylinie(list(self.aktuelle_polylinie))]
         res = self._finde_snap_in_liste(liste, x, y, tol, ref)
         if res is None and self._ctx()[0] == "layout":
@@ -5033,7 +5034,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._wand_verbinden_klick(pt)
         elif werkzeug == "kanalverb":
             self._kanal_verb_klick(pt)
-        elif werkzeug in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal"):
+        elif werkzeug in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk"):
             if lp is None or not self.aktuelle_polylinie:
                 self.aktuelle_polylinie = [pt]
             else:
@@ -5819,14 +5820,20 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.status.set(tr("msg.kanal.klick"))
 
     def _kanal_stuecke(self, punkte, geschlossen=False):
-        """Straight duct pieces, one per segment of the clicked points."""
+        """Straight duct pieces, one per segment of the clicked points. Tool "Cable duct" (plan):
+        the pieces overlap at the corners; tool "Cable duct (cabinet)": they do not overlap."""
+        mitte = kanal_versatz(punkte, self._kanal_ausrichtung, self._kanal_breite, geschlossen)
+        if self.aktives_werkzeug.get() == "kanal_sk":
+            vorhanden = [(k.punkte[0], k.punkte[1], k.breite) for k in self._ctx_liste()
+                         if isinstance(k, Kabelkanal) and k.art == "gerade" and len(k.punkte) >= 2]
+            kette = kanal_kette_schrank(mitte, self._kanal_breite, geschlossen, vorhanden)
+        else:
+            kette = kanal_kette(mitte, self._kanal_breite, geschlossen)
         return [Kabelkanal([a, b], breite=self._kanal_breite, hoehe=self._kanal_hoehe,
                            schraffur=self._kanal_schraffur,
                            schraffur_abstand=self._kanal_schraffur_abstand,
                            **self._kanal_layer_daten())
-                for a, b in kanal_kette(
-                    kanal_versatz(punkte, self._kanal_ausrichtung, self._kanal_breite, geschlossen),
-                    self._kanal_breite, geschlossen)]
+                for a, b in kette]
 
     def _kanal_unter_punkt(self, pt, ausser=None):
         tol = 8 / self.view["zoom"]
@@ -6508,7 +6515,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return
         if len(self.aktuelle_polylinie) >= 2:
             self._snapshot()
-            if self.aktives_werkzeug.get() == "kanal":
+            if self.aktives_werkzeug.get() in ("kanal", "kanal_sk"):
                 self._ziel_liste().extend(self._kanal_stuecke(self.aktuelle_polylinie, geschlossen))
             elif self.aktives_werkzeug.get() == "wand":
                 self._ziel_liste().append(Wand(
@@ -8427,7 +8434,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         einh = self._einh_faktor()
         try:
             wort = text.upper()
-            if w in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal") and self.aktuelle_polylinie and wort in (
+            if w in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk") and self.aktuelle_polylinie and wort in (
                     "S", "SCHLIESSEN", "C", "CLOSE"):
                 self._polylinie_abschliessen(geschlossen=True)
                 self.letzter_punkt = None
@@ -8457,7 +8464,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 self._eingabe_kreis(text, einh)
             elif w == "rechteck":
                 self._eingabe_rechteck(text, einh)
-            elif w in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal"):
+            elif w in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk"):
                 self._eingabe_polylinie(text, einh)
             elif w in ("bogen", "bemassung", "ellipse"):
                 self._eingabe_punkt_werkzeug(text, einh)
@@ -9456,7 +9463,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             a = self.aktuelle_polylinie[-1]
             label((a[0] + pt[0]) / 2, (a[1] + pt[1]) / 2,
                   f"{math.hypot(pt[0] - a[0], pt[1] - a[1]) / einh:.2f} {unit}")
-        elif w == "kanal" and self.aktuelle_polylinie:
+        elif w in ("kanal", "kanal_sk") and self.aktuelle_polylinie:
             pts = list(self.aktuelle_polylinie) + [pt]
             for st in self._kanal_stuecke(pts):
                 zeige(st)
@@ -10288,7 +10295,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def _eingabe_leer(self):
         if self._op is not None:
             self._op_rechtsklick()
-        elif (self.aktives_werkzeug.get() in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal")
+        elif (self.aktives_werkzeug.get() in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk")
               and self.aktuelle_polylinie):
             self._polylinie_abschliessen(geschlossen=False)
             self.letzter_punkt = None

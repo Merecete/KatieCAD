@@ -849,6 +849,7 @@ BEFEHLE = {
     "DECKE": "tool:decke", "BODEN": "tool:decke", "CEILING": "tool:decke", "FLOOR": "tool:decke",
     "KANAL": "tool:kanal", "KABELKANAL": "tool:kanal", "DUCT": "tool:kanal",
     "KANALVERBINDEN": "tool:kanalverb", "DUCTJOIN": "tool:kanalverb",
+    "KANALSCHRANK": "tool:kanal_sk", "DUCTCABINET": "tool:kanal_sk",
     "RECHTECK": "tool:rechteck", "REC": "tool:rechteck", "RECTANG": "tool:rechteck",
     "TEXT": "tool:text", "T": "tool:text",
     "BEMASSUNG": "tool:bemassung", "BEM": "tool:bemassung", "DIM": "tool:bemassung",
@@ -2306,6 +2307,58 @@ def kanal_kette(punkte, breite, geschlossen=False):
         c = a[1]
         a[1] = (c[0] + d1[0] * e, c[1] + d1[1] * e)
         b[0] = (c[0] - d2[0] * e, c[1] - d2[1] * e)
+    return [(tuple(a), tuple(b)) for a, b in seg]
+
+
+def kanal_kette_schrank(punkte, breite, geschlossen=False, vorhandene=()):
+    """Like kanal_kette(), but for the control cabinet: the pieces do NOT overlap. At every corner
+    the longer piece (the earlier one if equal) runs through to the outer corner; the other one
+    stops at its edge. `vorhandene` = [(p1, p2, width), ...] of existing straight ducts: a chain
+    end lying inside one of them is shortened to the edge of that duct (T junction; the existing
+    duct runs through). -> [(a, b), ...] like kanal_kette()."""
+    pts = [(float(x), float(y)) for x, y in punkte]
+    n = len(pts)
+    seg = [[pts[i], pts[i + 1]] for i in range(n - 1) if math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) > 1e-9]
+    if geschlossen and len(seg) > 2:
+        seg.append([seg[-1][1], seg[0][0]])
+    lang = [math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) for s in seg]
+    gelenke = [(i, i + 1) for i in range(len(seg) - 1)]
+    if geschlossen and len(seg) > 2:
+        gelenke[-1] = (len(seg) - 2, len(seg) - 1)
+        gelenke.append((len(seg) - 1, 0))
+    for i, j in gelenke:
+        a, b = seg[i], seg[j]
+        d1 = _kn_einheit(a[1][0] - a[0][0], a[1][1] - a[0][1])
+        d2 = _kn_einheit(b[1][0] - b[0][0], b[1][1] - b[0][1])
+        phi = math.atan2(d1[0] * d2[1] - d1[1] * d2[0], d1[0] * d2[0] + d1[1] * d2[1])
+        if abs(phi) <= 1e-6:
+            continue
+        e = min(abs(math.tan(phi / 2.0)) * breite / 2.0, breite)         # through piece: to the outer corner
+        s = min((breite / 2.0) / max(abs(math.sin(phi)), 1e-3), breite)   # other piece: to the edge of the through piece
+        c = a[1]
+        if lang[i] >= lang[j]:                                            # a runs through
+            a[1] = (c[0] + d1[0] * e, c[1] + d1[1] * e)
+            b[0] = (c[0] + d2[0] * min(s, 0.45 * lang[j]), c[1] + d2[1] * min(s, 0.45 * lang[j]))
+        else:                                                              # b runs through
+            b[0] = (c[0] - d2[0] * e, c[1] - d2[1] * e)
+            a[1] = (c[0] - d1[0] * min(s, 0.45 * lang[i]), c[1] - d1[1] * min(s, 0.45 * lang[i]))
+    if seg and not geschlossen and vorhandene:
+        for si, ende in ((0, 0), (len(seg) - 1, 1)):
+            q, r = seg[si][ende], seg[si][1 - ende]
+            for p1, p2, w in vorhandene:
+                u = _kn_einheit(p2[0] - p1[0], p2[1] - p1[1])
+                nx, ny = -u[1], u[0]
+                laenge = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+                t = (q[0] - p1[0]) * u[0] + (q[1] - p1[1]) * u[1]
+                sq = (q[0] - p1[0]) * nx + (q[1] - p1[1]) * ny
+                sr = (r[0] - p1[0]) * nx + (r[1] - p1[1]) * ny
+                if not (0.0 <= t <= laenge and abs(sq) < w / 2.0 - 1e-6) or abs(sr - sq) < 1e-9:
+                    continue
+                ziel = (w / 2.0 if sr > sq else -w / 2.0)
+                lam = (ziel - sq) / (sr - sq)
+                if 0.0 < lam < 0.95:
+                    seg[si][ende] = (q[0] + (r[0] - q[0]) * lam, q[1] + (r[1] - q[1]) * lam)
+                    break
     return [(tuple(a), tuple(b)) for a, b in seg]
 
 

@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Neu: **Kabelkanal Schaltschrank:** Das Kabelkanal-Werkzeug gibt es jetzt auch in der Leiste *Schaltschrank* (rotes Symbol, Befehl `KANALSCHRANK`). Gleiche Objekte, aber Ecken und Abzweige **überlappen nicht**: An Ecken läuft der längere Kanal durch, der andere endet an dessen Kante; beginnt/endet ein neuer Kanal in einem vorhandenen, wird er an dessen Kante gekürzt. Nachträglich wie gewohnt änderbar.
 - Änderung: **Einheit und Maßstab** sitzen jetzt unten in der Statusleiste hinter den Feldern Raster und Fang (im Layout ausgeblendet) statt in der oberen Leiste.
 - Änderung: **Rückgängig / Wiederholen als Symbole in der oberen Leiste** (links in der Layer-Leiste, immer sichtbar, auch ohne Projekt und mit ausgeblendeter Seitenleiste; ausgegraut, wenn nichts zu tun ist). Die Schaltflächen in der Seitenleiste entfallen.
 - Änderung: **Untere 3D-Leiste aufgeräumt:** „Verschieben von Punkt zu Punkt“ und „Abrunden“ sind dort entfernt („Abrunden“ gibt es weiter in der oberen 3D-Werkzeugleiste, Verschieben mit Basispunkt über Bearbeiten, Befehl `V`/`M` und Rechtsklick), wie in 2D.

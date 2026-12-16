@@ -38,7 +38,7 @@ from katiecad.ui.dialogs import _modal, _LayoutNameDialog
 PROFIL_3D = bool(os.environ.get("KATIECAD_PROFIL"))     # timing line per frame (diagnosis)
 WERKZEUG_3D = {"linie": "linie", "polylinie": "poly", "kreis": "kreis", "rechteck": "rechteck",
                "bogen": "bogen", "ellipse": "ellipse", "spline": "spline",
-               "bemassung": "bem", "text": "text", "kanal": "kanal", "kanalverb": "kanalverb",
+               "bemassung": "bem", "text": "text", "kanal": "kanal", "kanal_sk": "kanal", "kanalverb": "kanalverb",
                "wand": "wand", "tuer": "tuer", "fenster": "fenster", "durchbruch": "durchbruch",
                "wandverb": "wandverb", "raum": "raum", "decke": "decke", "dach": "dach", "treppe": "treppe"}
 BAU_PUNKTE = ("wand", "raum", "decke", "dach")                       # building tools: corner points on the floor

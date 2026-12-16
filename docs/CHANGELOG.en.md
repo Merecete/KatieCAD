@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- New: **Cable duct, cabinet:** the cable duct tool is now also in the *Control cabinet* bar (red icon, command `DUCTCABINET`). Same objects, but corners and branches **do not overlap**: at corners the longer duct runs through and the other stops at its edge; a new duct starting/ending inside an existing one is shortened to its edge. Editable afterwards as usual.
 - Change: **Unit and scale** are now in the status bar at the bottom, after the grid and snap fields (hidden in a layout), instead of the upper bar.
 - Change: **Undo / Redo as icons in the upper bar** (left end of the layer bar, always visible, also without a project and with the side bar hidden; greyed out when there is nothing to do). The buttons in the side bar are gone.
 - Change: **Lower 3D bar tidied up:** "Move from point to point" and "Round edges" are removed there (rounding stays in the upper 3D toolbar, move with base point via Edit, command `V`/`M` and right-click), as in 2D.

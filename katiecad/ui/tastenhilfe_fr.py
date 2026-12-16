@@ -139,6 +139,7 @@ BESCHREIBUNG = {
     "tool:dach": "Toit",
     "tool:treppe": "Escalier",
     "tool:kanal": "Dessiner un chemin de câbles (2D/3D)",
+    "tool:kanal_sk": "Chemin de câbles d'armoire (sans chevauchement)",
     "tool:kanalverb": "Assembler des chemins de câbles",
     "tool:rechteck": "Rectangle",
     "tool:spline": "Spline",

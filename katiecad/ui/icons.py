@@ -99,7 +99,7 @@ def _zeichne(name, d, c, f):
         L([(14, 14), (14, 60), (62, 60)], 6); L([(34, 14), (34, 40), (62, 40)], 6)
         L([(14, 14), (34, 14)], 5); L([(62, 40), (62, 60)], 5)
         L([(70, 50), (90, 50)], 4); L([(82, 42), (90, 50), (82, 58)], 4)
-    elif name == "kanal":
+    elif name in ("kanal", "kanal_sk"):
         L([(10, 38), (90, 38)], 6); L([(10, 62), (90, 62)], 6)
         L([(10, 38), (10, 62)], 5); L([(90, 38), (90, 62)], 5); L([(50, 44), (50, 56)], 4)
     elif name == "kanalverb":
@@ -330,7 +330,7 @@ def _zeichne(name, d, c, f):
 
 
 NAMEN = ("auswahl", "linie", "polylinie", "kreis", "bogen", "ellipse", "spline",
-         "rechteck", "text", "bemassung", "stutzen", "brechen", "wand", "tuer", "fenster", "durchbruch", "wandverb", "raum", "decke", "dach", "treppe", "kanal", "kanalverb",
+         "rechteck", "text", "bemassung", "stutzen", "brechen", "wand", "tuer", "fenster", "durchbruch", "wandverb", "raum", "decke", "dach", "treppe", "kanal", "kanal_sk", "kanalverb",
          "vpunkt", "verbindung", "querverweis", "maske", "klemme", "kabel",
          "koordinatenfeld", "suchen", "zoom_plus", "zoom_minus",
          "zoom_grenzen", "reset", "ftext", "laenge", "manip",

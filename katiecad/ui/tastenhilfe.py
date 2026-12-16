@@ -152,6 +152,7 @@ BESCHREIBUNG = {
     "tool:dach": ("Dach", "Roof"),
     "tool:treppe": ("Treppe", "Stairs"),
     "tool:kanal": ("Kabelkanal zeichnen (2D/3D)", "Draw cable duct (2D/3D)"),
+    "tool:kanal_sk": ("Kabelkanal Schaltschrank (ohne Überlappung)", "Cable duct, cabinet (no overlap)"),
     "tool:kanalverb": ("Kabelkanäle verbinden", "Join cable ducts"),
     "tool:rechteck": ("Rechteck", "Rectangle"),
     "tool:spline": ("Spline", "Spline"),

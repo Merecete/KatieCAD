@@ -40,6 +40,18 @@ check(len(ks) == 2 and abs(ks[0][1][0] - 1030) < 1e-6 and abs(ks[1][0][1] + 30) 
 check(len(core.kanal_kette([(0, 0), (1000, 0), (1000, 1000), (0, 1000)], 60, True)) == 4, "Kette geschlossen")
 check(core.kanal_kette([(0, 0), (500, 0), (1000, 0)], 60)[0][1] == (500.0, 0.0), "gerade: keine Verlaengerung")
 
+# cabinet variant: no overlap; the longer piece runs through
+sk = core.kanal_kette_schrank([(0, 0), (1000, 0), (1000, -600), (0, -600)], 60)
+check(len(sk) == 3 and abs(sk[0][1][0] - 1030) < 1e-6 and abs(sk[1][0][1] + 30) < 1e-6
+      and abs(sk[1][1][1] + 570) < 1e-6 and abs(sk[2][0][0] - 1030) < 1e-6, "Schrank-Kette: langer Kanal laeuft durch, kurzer stoppt an der Kante")
+sk2 = core.kanal_kette_schrank([(0, 0), (500, 0), (500, 1000)], 60)
+check(abs(sk2[1][0][1] + 30) < 1e-6 and abs(sk2[0][1][0] - 470) < 1e-6, "Schrank-Kette: laengerer zweiter Kanal laeuft durch")
+check(core.kanal_kette_schrank([(0, 0), (500, 0), (1000, 0)], 60)[0][1] == (500.0, 0.0), "Schrank-Kette gerade: unveraendert")
+st = core.kanal_kette_schrank([(300, -300), (1000, -300)], 60, False, [((1000, 0), (1000, -600), 60)])
+check(abs(st[0][1][0] - 970) < 1e-6 and st[0][0] == (300.0, -300.0), "Schrank: Ende an vorhandenem Kanal stoppt an dessen Kante (T)")
+st2 = core.kanal_kette_schrank([(300, -300), (900, -300)], 60, False, [((1000, 0), (1000, -600), 60)])
+check(st2[0][1] == (900.0, -300.0), "Schrank: Ende ausserhalb eines Kanals bleibt")
+
 # alignment: line = left / right edge of the duct
 vl = core.kanal_versatz([(0, 0), (1000, 0), (1000, 1000)], "links", 60)
 vr = core.kanal_versatz([(0, 0), (1000, 0), (1000, 1000)], "rechts", 60)

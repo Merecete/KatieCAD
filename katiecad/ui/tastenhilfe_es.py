@@ -139,6 +139,7 @@ BESCHREIBUNG = {
     "tool:dach": "Tejado",
     "tool:treppe": "Escalera",
     "tool:kanal": "Dibujar canaleta (2D/3D)",
+    "tool:kanal_sk": "Canaleta de armario (sin solapamiento)",
     "tool:kanalverb": "Unir canaletas",
     "tool:rechteck": "Rectángulo",
     "tool:spline": "Spline",
