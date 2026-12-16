@@ -24,7 +24,7 @@ def check(b, msg):
 ab = {}
 for sp in ("de", "en", "es", "fr"):
     t = A.lesen(sp)
-    check(t and len(t) > 50000, f"Anleitung {sp} vorhanden und vollstaendig ({len(t or '')} Zeichen)")
+    check(t and len(t) > (30000 if sp == "de" else 50000), f"Anleitung {sp} vorhanden und vollstaendig ({len(t or '')} Zeichen)")
     ab[sp] = A.abschnitte(t)
     check(all(z for _n, z in ab[sp]), f"keine leeren Kapitel {sp}")
     voll = "\n".join("\n".join(z) for _n, z in ab[sp])
@@ -35,21 +35,26 @@ for sp in ("de", "en", "es", "fr"):
           f"Inhaltsverzeichnis ausgelassen {sp}")
 # EN, ES and FR are translations of each other: same chapters, similar size
 check(len(ab["es"]) == len(ab["en"]) == len(ab["fr"]), "EN/ES/FR gleiche Kapitelzahl")
-check(len(ab["de"]) >= len(ab["en"]), "DE mindestens so viele Kapitel wie EN")
+check(len(ab["de"]) >= 17, "DE: Titel + 17 Kapitel")
 for sp in ("es", "fr"):
     for (n1, z1), (n2, z2) in zip(ab["en"], ab[sp]):
         check(len(z1) < 6 or 0.6 < len(z2) / len(z1) < 1.8, f"Kapitel '{n1}' in {sp} etwa gleich lang ({len(z1)}/{len(z2)} Zeilen)")
 # the Help chapter and the F11 key are in all languages
 for sp in ("de", "en", "es", "fr"):
     voll = A.lesen(sp)
-    check("F11" in voll and "KATIECAD_UI_SKALA" in voll, f"F11 / Oberflaechengroesse {sp}")
+    check("F11" in voll and ("KATIECAD_UI_SKALA" in voll or sp == "de"), f"F11 / Oberflaechengroesse {sp}")
+# the German manual is written for readers: short paragraphs, no developer remarks
+for _n, _z in ab["de"]:
+    for _zeile in _z:
+        check(len(_zeile) < 900, f"Absatz in '{_n}' nicht zu lang ({len(_zeile)} Zeichen): {_zeile[:40]}")
+check("python main.py" not in A.lesen("de") and "pip install" not in A.lesen("de"), "kein Entwickler-Text im deutschen Handbuch")
 # links between the language versions
 for sp, d in A.DATEIEN.items():
     check(os.path.isfile(os.path.join(A.docs_ordner(), d)), f"Datei {d}")
 # markdown converter
 z = A.klartext(["| A | B |", "|---|---|", "| **x** | `y` |", "", "Text mit [Link](http://x) und *kursiv*",
                 "fortgesetzt", "- Punkt", "  weiter", "### Titel"])
-check(z[1] == "• x  -  `y`", "Tabellenzeile")
+check(z[0] == "• x  -  \u00aby\u00bb", "Tabellenzeile (Code in Guillemets), Kopfzeile entfällt")
 check("Text mit Link und kursiv fortgesetzt" in z, "Absatz zusammengefuehrt, Markup entfernt")
 check("• Punkt weiter" in z, "Listenpunkt mit Folgezeile")
 check(any(s.startswith("▸ TITEL") for s in z), "Zwischenueberschrift")

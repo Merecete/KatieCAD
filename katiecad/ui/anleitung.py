@@ -58,16 +58,19 @@ _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
 def _inline(s):
-    """Removes the inline markup: links, bold, italics (code stays in `backticks`)."""
+    """Removes the inline markup: links, bold, italics; code in `backticks` becomes «code»."""
     s = _LINK.sub(r"\1", s)
     s = s.replace("**", "").replace("__", "")
+    s = re.sub(r"`([^`\n]+)`", "\u00ab\\1\u00bb", s)       # code (commands, file names) in «guillemets»
     s = re.sub(r"(?<![\w*`])\*(?!\s)([^*`\n]+?)(?<!\s)\*(?![\w*])", r"\1", s)
     return s.replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
 
 
 def _tabelle(zeilen):
-    """Table rows -> one line per row: 'cell - cell'."""
+    """Table rows -> one line per row: 'cell - cell'. The header row is left out."""
     out = []
+    if len(zeilen) > 1 and re.fullmatch(r"[\s|:\-]+", zeilen[1]):
+        zeilen = zeilen[2:]             # header row (it only repeats the column names) and rule
     for z in zeilen:
         zellen = [c.strip() for c in z.strip().strip("|").split("|")]
         if all(re.fullmatch(r":?-{2,}:?", c) or not c for c in zellen):
@@ -148,7 +151,27 @@ def klartext(zeilen):
     tab_ende()
     while out and out[-1] == "":
         out.pop()
-    return out
+    # a list with long points gets a blank line between the points (a run of consecutive bullets)
+    luftig, lauf = [], []
+
+    def lauf_ende():
+        if len(lauf) > 1 and any(len(z) > 140 for z in lauf):
+            for k, z in enumerate(lauf):
+                luftig.append(z)
+                if k + 1 < len(lauf):
+                    luftig.append("")
+        else:
+            luftig.extend(lauf)
+        del lauf[:]
+
+    for z in out:
+        if z.startswith("\u2022 "):
+            lauf.append(z)
+        else:
+            lauf_ende()
+            luftig.append(z)
+    lauf_ende()
+    return luftig
 
 
 def abschnitte(text):
@@ -224,7 +247,7 @@ def zeige(app):
     links.pack(side=tk.LEFT, fill=tk.Y)
     baum = ttk.Treeview(links, columns=("t",), show="", selectmode="browse", height=20)
     baum.column("#0", width=0, stretch=False)
-    baum.column("t", width=250, stretch=True)
+    baum.column("t", width=300, stretch=True)
     baum.pack(side=tk.LEFT, fill=tk.Y)
     rechts = ttk.Frame(mitte)
     rechts.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(10, 0))
