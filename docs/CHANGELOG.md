@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Änderung: **Logo-Feld:** Der Rahmen wird auf dem Bildschirm haarfein gezeichnet und im Druck / PDF nicht ausgegeben (nur das Bild).
 - Neu: **Schriftkopf: Firmen-Logo.** Die mitgelieferten Schriftköpfe haben im Feld „Firma“ ein Logo-Feld; Doppelklick wählt die Bilddatei (wird eingepasst und in der Zeichnung gespeichert). In Projekten wird das Logo in den *Projekteigenschaften* („Firmen-Logo“) eingestellt und gilt für alle Blätter und Berichtsseiten. Neues Werkzeug **Einfügen › Logo-Feld** (Befehl `LOGOFELD`): derselbe Rahmen unabhängig vom Schriftkopf, in Größe und Lage frei änderbar.
 - Änderung: **Schriftkopf ohne Projekt:** Bei einzeln geöffneten Blättern lassen sich alle Felder von Hand ausfüllen (nur Format und Maßstab sind automatisch). Über das Projekt geöffnet, werden die Projektfelder wieder mit den Projektwerten überschrieben.
 - Neu: **Eigener Datei-Dialog (Öffnen, Speichern unter, Import, Export, Ordner wählen)** im Design des Programms, auf allen Systemen gleich: Orte links, Ordnerliste mit Datum und Größe, Pfadzeile, Dateiname, **Dateityp-Auswahl** (auch auf dem Mac, wo der Systemdialog keine hat), Neuer Ordner, Rückfrage beim Überschreiben. Die Endung des gewählten Typs wird beim Speichern angehängt; eine getippte bekannte Endung bleibt.

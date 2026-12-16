@@ -245,4 +245,9 @@ class _Seite:
 for _el in (fl, core.BlockReferenz(5, 5, "T", [fl])):
     _s = _Seite(); _pdf._pdf_element(_s, _el, lambda x, y: (x, y), 1.0, True, {}, 1.0, False)
     check(len(_s.bilder) == 1, "PDF: Logo wird ausgegeben (%s)" % type(_el).__name__)
+check(len(fl.aufgeloest()) == 2 and fl.aufgeloest()[0].staerke <= 0.1, "Logo-Rahmen am Bildschirm haarfein")
+check(len(fl.aufgeloest(umriss=False)) == 1 and fl.aufgeloest(umriss=False)[0].typ == "bild", "ohne Umriss nur das Bild")
+for _el in (fl, core.BlockReferenz(5, 5, "T", [fl])):
+    _s = _Seite(); _s.linien = 0
+    _pdf._pdf_element(_s, _el, lambda x, y: (x, y), 1.0, True, {}, 1.0, False)
 print(ok, "Checks bestanden")

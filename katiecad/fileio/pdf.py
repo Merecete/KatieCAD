@@ -107,7 +107,13 @@ def _pdf_element_roh(seite, el, tf, zs, farbig, layers, einh_faktor, dezimalkomm
             _pdf_element(seite, kind, tf, zs, farbig, layers,
                          einh_faktor, dezimalkomma)
         return
-    if isinstance(el, (BlockReferenz, Querverweis, Verbindung, Koordinatenfeld, LogoFeld)):
+    if isinstance(el, LogoFeld):
+        # the frame of a logo field is only a placement aid: not printed, only the picture
+        for kind in el.aufgeloest(umriss=False):
+            _pdf_element(seite, kind, tf, zs, farbig, layers,
+                         einh_faktor, dezimalkomma)
+        return
+    if isinstance(el, (BlockReferenz, Querverweis, Verbindung, Koordinatenfeld)):
         for kind in el.aufgeloest():
             _pdf_element(seite, kind, tf, zs, farbig, layers,
                          einh_faktor, dezimalkomma)

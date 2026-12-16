@@ -3481,10 +3481,16 @@ class LogoFeld(Rechteck):
                     farbe=self.farbe, linientyp=self.linientyp, eig_farbe=self.eig_farbe,
                     staerke=self.staerke)
 
-    def aufgeloest(self):
-        rahmen = Rechteck(self.x1, self.y1, self.x2, self.y2, layer=self.layer, farbe=self.farbe,
-                          linientyp=self.linientyp, eig_farbe=self.eig_farbe, staerke=self.staerke)
+    DUENN = 0.05                      # mm: line width of the frame on the screen (hairline)
+
+    def aufgeloest(self, umriss=True):
+        """Frame + picture. The frame is only a placement aid: very thin on the screen
+        (umriss=True) and not output at all in print / PDF (umriss=False)."""
         bild = self.bild_element()
+        if not umriss:
+            return [bild] if bild is not None else []
+        rahmen = Rechteck(self.x1, self.y1, self.x2, self.y2, layer=self.layer, farbe=self.farbe,
+                          linientyp=self.linientyp, eig_farbe=self.eig_farbe, staerke=self.DUENN)
         return [rahmen] + ([bild] if bild is not None else [])
 
 

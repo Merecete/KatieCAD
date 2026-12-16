@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Change: **Logo field:** the frame is drawn as a hairline on the screen and not output in print / PDF (only the picture).
 - New: **Title block: company logo.** The supplied title blocks have a logo field in the “Company” cell; double click picks the image file (fitted in and stored in the drawing). In projects the logo is set in the *project properties* (“Company logo”) and applies to all sheets and report pages. New tool **Insert › Logo field** (command `LOGOFIELD`): the same frame independent of a title block, freely changeable in size and position.
 - Change: **Title block without a project:** on sheets opened on their own every field can be filled in by hand (only format and scale are automatic). Opened through the project, the project fields are overwritten with the project values again.
 - New: **KatieCAD's own file dialog (Open, Save as, Import, Export, Choose folder)** in the design of the program, the same on every system: places on the left, folder list with date and size, path line, file name, **file type list** (also on the Mac, whose system dialog has none), New folder, confirmation before overwriting. The extension of the chosen type is appended when saving; a known extension typed by hand is kept.
