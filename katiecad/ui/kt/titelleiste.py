@@ -151,6 +151,62 @@ def _fenster_rechteck(neu=None):
         return None
 
 
+def _win_hwnd():
+    try:
+        return int(Window.get_window_info().window)
+    except Exception:
+        return None
+
+
+def _win_zustand():
+    """(sichtbar, minimiert, maximiert, Rechteck) of the main window (Windows), else None."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        hwnd = _win_hwnd()
+        if not hwnd:
+            return None
+        r = wintypes.RECT()
+        u.GetWindowRect(hwnd, ctypes.byref(r))
+        return (bool(u.IsWindowVisible(hwnd)), bool(u.IsIconic(hwnd)), bool(u.IsZoomed(hwnd)),
+                (r.left, r.top, r.right, r.bottom))
+    except Exception:
+        return None
+
+
+def _win_spannen(rect, oben=True):
+    """Spreads the window over `rect` with plain Win32 calls: restore if minimised / maximised,
+    show, move + resize, topmost (so it also covers the task bar) and bring to the front."""
+    import ctypes
+    u = ctypes.windll.user32
+    hwnd = _win_hwnd()
+    if not hwnd:
+        return False
+    if u.IsIconic(hwnd) or u.IsZoomed(hwnd):
+        u.ShowWindow(hwnd, 9)                                   # SW_RESTORE
+    elif not u.IsWindowVisible(hwnd):
+        u.ShowWindow(hwnd, 5)                                   # SW_SHOW
+    x0, y0, x1, y1 = (int(v) for v in rect)
+    # HWND_TOPMOST (-1) / HWND_NOTOPMOST (-2); SWP_FRAMECHANGED | SWP_SHOWWINDOW
+    u.SetWindowPos(hwnd, -1 if oben else -2, x0, y0, x1 - x0, y1 - y0, 0x0020 | 0x0040)
+    if oben:
+        try:
+            u.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+    return True
+
+
+def _win_primaer():
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        return 0, 0, int(u.GetSystemMetrics(0)), int(u.GetSystemMetrics(1))
+    except Exception:
+        return None
+
+
 def _base_logisch(v):
     from katiecad.ui.kt import _base
     return _base.logisch(v)
@@ -389,67 +445,109 @@ class Titelleiste(Widget):
         if an:
             if self.gespannt:                      # spread over all monitors: first back
                 self.alle_umschalten()
-            rect = None if os.environ.get("KATIECAD_VOLLBILD", "").strip().lower() == "sdl" \
-                else _monitor_voll()
+            win = sys.platform.startswith("win")
+            sdl = os.environ.get("KATIECAD_VOLLBILD", "").strip().lower() == "sdl"
+            rect = None if sdl else _monitor_voll()
+            if rect is None and win and not sdl:
+                rect = _win_primaer()
             self._voll_vorher = (_fenster_rechteck(), self.maximiert)
             self.voll = True
             self._voll_start = time.monotonic()
             print(f"[KatieCAD] Vollbild an: Fenster={self._voll_vorher[0]} maximiert={self.maximiert} "
                   f"Monitor={rect} alle_Monitore={monitore()} dpi={getattr(Window, 'dpi', None)} "
+                  f"zustand={_win_zustand() if win else None} "
                   f"-> {'randloses Fenster' if rect is not None else 'SDL-Vollbild'}")
-            if rect is not None:
-                def neu_zeichnen(_dt=None):
-                    # after the size change: layout and picture once more (black window otherwise)
-                    try:
+            if rect is None:
+                self._bar_zeigen(False)
+                Window.fullscreen = "auto"
+                return
+
+            def neu_zeichnen(_dt=None):
+                # after the size change: layout and picture once more (black window otherwise)
+                try:
+                    if self.voll:
                         self._bar_zeigen(False)
                         self.root_tk._kt_alles_ungueltig()
                         Window.canvas.ask_update()
-                    except Exception:
-                        pass
+                except Exception:
+                    pass
 
-                def kontrolle(_dt=None):
-                    # the window should cover the monitor now; if the system put it back (or the
-                    # rectangle is unknown), take the SDL full screen mode instead
+            def abbrechen(grund):
+                # never leave the user with a vanished window: back to the normal window
+                print(f"[KatieCAD] Vollbild abgebrochen: {grund}")
+                self.voll = False
+                vorher = self._voll_vorher
+                self._voll_vorher = None
+                try:
+                    if win:
+                        import ctypes
+                        u = ctypes.windll.user32
+                        hwnd = _win_hwnd()
+                        u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # NOTOPMOST
+                        u.ShowWindow(hwnd, 9)
+                    self._bar_zeigen(True)
+                    if vorher and vorher[0] is not None:
+                        _fenster_rechteck(vorher[0])
+                    if win:
+                        _win_spannen(_win_zustand()[3], oben=False)
+                except Exception:
+                    pass
+                try:
+                    self.root_tk._kt_alles_ungueltig()
+                    Window.canvas.ask_update()
+                except Exception:
+                    pass
+
+            def kontrolle(nr):
+                def f(_dt=None):
                     if not self.voll:
                         return
-                    ist = None
-                    try:
-                        ist = _fenster_rechteck()
-                        ok = ist is not None and all(abs(a - b) <= 40 for a, b in zip(ist, rect))
-                    except Exception:
-                        ok = False
+                    if win:
+                        z = _win_zustand()
+                        ok = z is not None and z[0] and not z[1] and \
+                            all(abs(p - q) <= 40 for p, q in zip(z[3], rect))
+                        print(f"[KatieCAD] Vollbild Kontrolle {nr}: zustand={z} soll={rect} -> "
+                              f"{'ok' if ok else 'weicht ab'}")
+                        if ok:
+                            return
+                        if nr >= 3:
+                            abbrechen("Fenster laesst sich nicht auf den Monitor spannen")
+                            return
+                        try:
+                            _win_spannen(rect)             # hidden / minimised / moved back: again
+                            self._bar_zeigen(False)
+                        except Exception:
+                            pass
+                        return
+                    ist = _fenster_rechteck()
+                    ok = ist is not None and all(abs(p - q) <= 40 for p, q in zip(ist, rect))
                     print(f"[KatieCAD] Vollbild Kontrolle: ist={ist} soll={rect} -> "
                           f"{'ok' if ok else 'weicht ab'}")
                     if not ok:
-                        print("[KatieCAD] Vollbild: Fenster deckt den Monitor nicht ab "
-                              f"(ist={ist}, soll={rect}) - nutze SDL-Vollbild")
                         try:
                             self._bar_zeigen(False)
                             Window.fullscreen = "auto"
                         except Exception:
                             pass
+                return f
 
-                def jetzt(_dt=None):
-                    try:
-                        self._bar_zeigen(False)
-                        _fenster_rechteck(rect)
-                        self._bar_zeigen(False)
-                        Clock.schedule_once(neu_zeichnen, 0.2)
-                        Clock.schedule_once(neu_zeichnen, 0.7)
-                        Clock.schedule_once(kontrolle, 1.2)
-                    except Exception:
-                        import traceback
-                        print("[KatieCAD] Vollbild fehlgeschlagen:\n" + traceback.format_exc())
-                        self.voll = False
-                        self._bar_zeigen(True)
-                if self.maximiert:
-                    Window.restore()
-                    Clock.schedule_once(jetzt, 0.1)
-                else:
-                    jetzt()
-            else:
+            try:
                 self._bar_zeigen(False)
-                Window.fullscreen = "auto"
+                if win:
+                    _win_spannen(rect)
+                else:
+                    if self.maximiert:
+                        Window.restore()
+                    _fenster_rechteck(rect)
+                self._bar_zeigen(False)
+                Clock.schedule_once(neu_zeichnen, 0.2)
+                Clock.schedule_once(neu_zeichnen, 0.7)
+                for nr, t in ((1, 0.4), (2, 1.0), (3, 2.0)):
+                    Clock.schedule_once(kontrolle(nr), t)
+            except Exception:
+                import traceback
+                print("[KatieCAD] Vollbild fehlgeschlagen:\n" + traceback.format_exc())
+                abbrechen("Ausnahme")
             return
         print("[KatieCAD] Vollbild aus")
         self.voll = False
@@ -460,6 +558,10 @@ class Titelleiste(Widget):
 
         def zurueck(_dt=None):
             try:
+                if sys.platform.startswith("win") and not _monitor_voll_aktiv(Window):
+                    import ctypes
+                    ctypes.windll.user32.SetWindowPos(_win_hwnd(), -2, 0, 0, 0, 0,
+                                                      0x0001 | 0x0002 | 0x0010)   # NOTOPMOST
                 self._bar_zeigen(True)
                 if rect is not None:
                     _fenster_rechteck(rect)
