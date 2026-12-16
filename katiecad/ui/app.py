@@ -5898,6 +5898,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def vollbild_umschalten(self):
         """F11 / View > Full screen: on and off. Without title bar and task bar; F11 again (or
         View > Full screen) goes back."""
+        jetzt = time.monotonic()
+        if jetzt - getattr(self, "_vollbild_zeit", -10.0) < 0.8:
+            # a second F11 within a moment (key repeat, a key event that arrives twice) would switch
+            # straight back: the window then flashes black for a split second and nothing changes
+            print("[KatieCAD] Vollbild: zweiter Tastendruck innerhalb von 0,8 s ignoriert")
+            return
+        self._vollbild_zeit = jetzt
         an = not getattr(self, "_vollbild", False)
         try:
             self.root.attributes("-fullscreen", an)

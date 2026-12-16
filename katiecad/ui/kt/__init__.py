@@ -76,6 +76,9 @@ def _kivy_vorbereiten():
     """
     os.environ.setdefault("KIVY_NO_ARGS", "1")            # the file argument is ours
     os.environ.setdefault("KIVY_NO_FILELOG", "1")
+    # a window in the SDL full screen mode must not minimise itself when another window takes the
+    # focus for a moment (SDL's default): the window would simply vanish (F11, issue #12)
+    os.environ.setdefault("SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS", "0")
     from katiecad.ui.kt import _base
     if sys.platform == "darwin" and not _base.retina_gewuenscht():
         # Kivy counts in real pixels, the program in points (like Tk): on a Retina display

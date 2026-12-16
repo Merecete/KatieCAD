@@ -88,6 +88,9 @@ _ca = _AV.CadApp.__new__(_AV.CadApp)
 _ca.root = _FakeRoot(); _ca.status = _FakeStatus()
 _ca.vollbild_umschalten()
 check(_ca.root.at.get("-fullscreen") is True and _ca.status.t, "Vollbild an")
+_ca.vollbild_umschalten()                      # second F11 right away (key repeat): ignored
+check(_ca.root.at.get("-fullscreen") is True, "Vollbild: zweiter Tastendruck sofort wird ignoriert")
+_ca._vollbild_zeit -= 5.0                      # a moment later: switches off
 _ca.vollbild_umschalten()
 check(_ca.root.at.get("-fullscreen") is False, "Vollbild aus")
 for _l in ("de", "en", "es", "fr"):

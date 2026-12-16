@@ -1424,6 +1424,7 @@ class Wm:
             if self._kt_leiste is not None:
                 self._kt_leiste.vollbild(an)
             else:
+                print(f"[KatieCAD] Vollbild {'an' if an else 'aus'}: SDL-Vollbild (Systemtitelleiste)")
                 Window.fullscreen = "auto" if an else False
         except Exception:
             pass

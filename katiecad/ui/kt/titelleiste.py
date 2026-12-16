@@ -393,6 +393,10 @@ class Titelleiste(Widget):
                 else _monitor_voll()
             self._voll_vorher = (_fenster_rechteck(), self.maximiert)
             self.voll = True
+            self._voll_start = time.monotonic()
+            print(f"[KatieCAD] Vollbild an: Fenster={self._voll_vorher[0]} maximiert={self.maximiert} "
+                  f"Monitor={rect} alle_Monitore={monitore()} dpi={getattr(Window, 'dpi', None)} "
+                  f"-> {'randloses Fenster' if rect is not None else 'SDL-Vollbild'}")
             if rect is not None:
                 def neu_zeichnen(_dt=None):
                     # after the size change: layout and picture once more (black window otherwise)
@@ -414,6 +418,8 @@ class Titelleiste(Widget):
                         ok = ist is not None and all(abs(a - b) <= 40 for a, b in zip(ist, rect))
                     except Exception:
                         ok = False
+                    print(f"[KatieCAD] Vollbild Kontrolle: ist={ist} soll={rect} -> "
+                          f"{'ok' if ok else 'weicht ab'}")
                     if not ok:
                         print("[KatieCAD] Vollbild: Fenster deckt den Monitor nicht ab "
                               f"(ist={ist}, soll={rect}) - nutze SDL-Vollbild")
@@ -445,6 +451,7 @@ class Titelleiste(Widget):
                 self._bar_zeigen(False)
                 Window.fullscreen = "auto"
             return
+        print("[KatieCAD] Vollbild aus")
         self.voll = False
         rect, maxi = self._voll_vorher or (None, False)
         self._voll_vorher = None
@@ -636,7 +643,18 @@ def einrichten(root):
         root._kt_rand_setzen(an)
         leiste.zeichnen()
 
+    def minimiert(*_a):
+        # full screen just started and the system minimised the window (the window "vanishes",
+        # e.g. because another window took the focus for a moment): bring it back
+        if leiste.voll and time.monotonic() - getattr(leiste, "_voll_start", 0.0) < 5.0:
+            print("[KatieCAD] Vollbild: Fenster wurde minimiert - wird wiederhergestellt")
+            try:
+                Window.restore()
+                Window.raise_window()
+            except Exception:
+                pass
+
     Window.bind(on_maximize=lambda *_a: maximiert(True), on_restore=lambda *_a: maximiert(False),
-                on_minimize=lambda *_a: None, size=leiste.zeichnen)
+                on_minimize=minimiert, size=leiste.zeichnen)
     leiste.zeichnen()
     return leiste
