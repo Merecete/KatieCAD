@@ -315,11 +315,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 return res
             self.root.bind = _bind_mac
         self.root.title("KatieCAD")
-        _fl = None
+        _fl = False
         if getattr(tk, "KT_SCHICHT", False):
             from katiecad.ui.kt import fensterlage
-            _fl = fensterlage.gespeicherte_groesse()
-        if _fl is None:                                 # nothing saved: the standard size
+            _fl = fensterlage.groesse_ist_gesetzt()
+        if not _fl:                                     # nothing saved: the standard size
             self.root.geometry("1500x950")
         # smallest usable window (toolbars and status bar stay readable); never larger than the screen
         try:
@@ -701,7 +701,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._mcp.stoppen()
         if getattr(tk, "KT_SCHICHT", False):
             from katiecad.ui.kt import fensterlage
-            fensterlage.speichern()                   # size, position, maximised for the next start
+            fensterlage.speichern()                   # size and maximised for the next start
         FENSTER.freigeben(getattr(self, "_gesperrtes_blatt", None))
         self.tabs_sperren_freigeben()
         self.root.destroy()

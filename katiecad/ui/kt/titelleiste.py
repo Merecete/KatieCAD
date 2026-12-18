@@ -771,10 +771,6 @@ def einrichten(root):
         leiste.man_max = None
         root._kt_rand_setzen(an)
         leiste.zeichnen()
-        if sys.platform.startswith("win"):
-            from kivy.clock import Clock
-            Clock.schedule_once(lambda _dt: print(f"[KatieCAD] Fenstergroesse nach Maximieren/Wiederherstellen: "
-                                                  f"{_win_groesse_abgleichen(False)}"), 0.4)
 
     def minimiert(*_a):
         # full screen just started and the system minimised the window (the window "vanishes",
