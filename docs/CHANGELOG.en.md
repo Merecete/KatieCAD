@@ -1,6 +1,8 @@
 # Changes
 
 ## 1.2.5
+- Window behavior improved. Upon restart, windows now open in the same position where they were previously closed.
+- Fixed the mouse pointer in the tool area. The mouse position and the cursor line were technically decoupled, causing them to be misaligned during use.
 - Change: **Zoom in 3D:** the zoom buttons of the toolbar (zoom in, zoom out, show all, reset view) and the G key now also work in the 3D view. The "Show all" button in the 3D bar is gone because it was redundant.
 - New: **MCP interface (live):** under Settings › MCP interface a local server can be switched on (127.0.0.1 only, secret token) through which an AI assistant such as Claude reads and changes the open drawing: create layers, draw, change, move, delete and select lines, circles, rectangles, texts and polylines, screenshot, save. Also create projects and sheets, insert symbols from the library with attributes (with pin coordinates), place terminals, cross references, junctions and cables, and check the diagram (project check, open connections, connection, device, terminal and other lists). Changes run in the main thread, are visible at once and can be undone with Ctrl+Z. No extra package (Python standard library only). For programs that only start local programs (Claude Desktop) the bridge `tools/katiecad_mcp_bridge.py` is included.
 - Change: **Window buttons (macOS):** the symbols in the close, minimise and maximise buttons are drawn slightly thinner.
