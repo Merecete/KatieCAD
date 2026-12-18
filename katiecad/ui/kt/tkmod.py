@@ -35,6 +35,24 @@ KT_SCHICHT = True              # marks this module as the Kivy layer (app.py ask
 TclVersion = 8.6
 wantobjects = 1
 
+
+def _kleinste_groesse(breite, hoehe):
+    """Set Window.minimum_width / minimum_height.
+
+    Kivy binds both properties separately and warns as soon as only one of them is set - so the
+    first assignment always reports "Both ... must be bigger than 0", even though the second one
+    follows immediately and the limit really takes effect. The message is therefore silenced for
+    these two assignments.
+    """
+    from kivy.logger import Logger
+    alt = Logger.warning
+    Logger.warning = lambda *a, **kw: None
+    try:
+        Window.minimum_width = breite
+        Window.minimum_height = hoehe
+    finally:
+        Logger.warning = alt
+
 # ------------------------------------------------------------ constants
 N, S, W, E = "n", "s", "w", "e"
 NW, SW, NE, SE = "nw", "sw", "ne", "se"
@@ -1789,8 +1807,8 @@ class Tk(Wm, Misc, GeometrieMixin):
             return self._kt_minsize
         self._kt_minsize = (max(1, int(width)), max(1, int(height or 1)))
         try:
-            Window.minimum_width = int(round(self._kt_minsize[0] * _base.punkt_faktor()))
-            Window.minimum_height = int(round(self._kt_minsize[1] * _base.punkt_faktor()))
+            _kleinste_groesse(int(round(self._kt_minsize[0] * _base.punkt_faktor())),
+                              int(round(self._kt_minsize[1] * _base.punkt_faktor())))
         except Exception:
             pass
 

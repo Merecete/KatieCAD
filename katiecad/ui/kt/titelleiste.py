@@ -28,8 +28,50 @@ from kivy.uix.widget import Widget
 from katiecad.ui.kt import fontmod
 
 HOEHE = 32
+TOLERANZ = 4                            # px tolerated when verifying that fullscreen stuck
 KNOPF_B = 46                          # Windows: width of one button
 MAC = sys.platform == "darwin"
+
+_u32 = [None]
+
+
+def _user32():
+    """user32 with real ctypes signatures - own instance, so argtypes that other modules set on
+    the shared windll.user32 do not interfere (same reason as in _base.py).
+
+    Without argtypes ctypes passes the 64-bit window handle as a 32-bit integer, and Windows
+    then does nothing at all: SetWindowPos returns without effect and the borderless fullscreen
+    never reaches the monitor rectangle.
+    """
+    if _u32[0] is None:
+        import ctypes
+        from ctypes import wintypes as wt
+        u = ctypes.WinDLL("user32")
+        u.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int,
+                                   ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        u.SetWindowPos.restype = wt.BOOL
+        u.SendMessageW.argtypes = [wt.HWND, ctypes.c_uint, wt.WPARAM, wt.LPARAM]
+        u.SendMessageW.restype = ctypes.c_ssize_t
+        u.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+        u.GetWindowRect.restype = wt.BOOL
+        u.GetWindowLongW.argtypes = [wt.HWND, ctypes.c_int]
+        u.GetWindowLongW.restype = ctypes.c_long
+        u.SetWindowLongW.argtypes = [wt.HWND, ctypes.c_int, ctypes.c_long]
+        u.SetWindowLongW.restype = ctypes.c_long
+        u.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
+        u.ShowWindow.restype = wt.BOOL
+        u.IsIconic.argtypes = [wt.HWND]
+        u.IsIconic.restype = wt.BOOL
+        u.IsZoomed.argtypes = [wt.HWND]
+        u.IsZoomed.restype = wt.BOOL
+        u.IsWindowVisible.argtypes = [wt.HWND]
+        u.IsWindowVisible.restype = wt.BOOL
+        u.SetForegroundWindow.argtypes = [wt.HWND]
+        u.SetForegroundWindow.restype = wt.BOOL
+        u.MonitorFromWindow.argtypes = [wt.HWND, ctypes.c_uint]
+        u.MonitorFromWindow.restype = wt.HANDLE
+        _u32[0] = u
+    return _u32[0]
 
 
 def gewuenscht():
@@ -138,7 +180,7 @@ def _fenster_rechteck(neu=None):
         import ctypes
         from ctypes import wintypes
         hwnd = Window.get_window_info().window
-        u = ctypes.windll.user32
+        u = _user32()
         if neu is not None:
             if neu is None or len(neu) != 4 or None in neu:
                 return None
@@ -163,7 +205,7 @@ def _win_zustand():
     try:
         import ctypes
         from ctypes import wintypes
-        u = ctypes.windll.user32
+        u = _user32()
         hwnd = _win_hwnd()
         if not hwnd:
             return None
@@ -175,17 +217,10 @@ def _win_zustand():
         return None
 
 
-def _win_spannen(rect, oben=True):
-    """Spreads the window over `rect` with plain Win32 calls: restore if minimised / maximised,
-    show, move + resize, topmost (so it also covers the task bar) and bring to the front."""
-    import ctypes
-    u = ctypes.windll.user32
-    hwnd = _win_hwnd()
-    if not hwnd:
-        return False
-    if u.IsIconic(hwnd) or u.IsZoomed(hwnd):
-        u.ShowWindow(hwnd, 9)                                   # SW_RESTORE
-    elif not u.IsWindowVisible(hwnd):
+def _win_setzen(hwnd, rect, oben=True):
+    """Move + resize the window exactly to `rect` and put it on top / back. Plain Win32."""
+    u = _user32()
+    if not u.IsWindowVisible(hwnd):
         u.ShowWindow(hwnd, 5)                                   # SW_SHOW
     x0, y0, x1, y1 = (int(v) for v in rect)
     # HWND_TOPMOST (-1) / HWND_NOTOPMOST (-2); SWP_FRAMECHANGED | SWP_SHOWWINDOW
@@ -198,10 +233,29 @@ def _win_spannen(rect, oben=True):
     return True
 
 
+def _win_spannen(rect, oben=True, versuch=0):
+    """Spreads the window over `rect` with plain Win32 calls: restore if minimised / maximised,
+    show, move + resize, topmost (so it also covers the task bar) and bring to the front.
+
+    SW_RESTORE is asynchronous: until the window has really left the maximised / minimised state,
+    Windows snaps every SetWindowPos back. So the move is retried until IsZoomed / IsIconic are
+    false (at most half a second), then it is applied."""
+    from kivy.clock import Clock
+    u = _user32()
+    hwnd = _win_hwnd()
+    if not hwnd:
+        return False
+    if u.IsIconic(hwnd) or u.IsZoomed(hwnd):
+        u.ShowWindow(hwnd, 9)                                   # SW_RESTORE
+        if versuch < 10:
+            Clock.schedule_once(lambda _dt: _win_spannen(rect, oben, versuch + 1), 0.05)
+            return True
+    return _win_setzen(hwnd, rect, oben)
+
+
 def _win_primaer():
     try:
-        import ctypes
-        u = ctypes.windll.user32
+        u = _user32()
         return 0, 0, int(u.GetSystemMetrics(0)), int(u.GetSystemMetrics(1))
     except Exception:
         return None
@@ -228,13 +282,12 @@ def _monitor_voll():
         try:
             import ctypes
             from ctypes import wintypes
-            u = ctypes.windll.user32
+            u = _user32()
             hwnd = Window.get_window_info().window
 
             class _MI(ctypes.Structure):
                 _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
                             ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
-            u.MonitorFromWindow.restype = wintypes.HANDLE
             hm = u.MonitorFromWindow(hwnd, 2)                      # MONITOR_DEFAULTTONEAREST
             mi = _MI()
             mi.cbSize = ctypes.sizeof(_MI)
@@ -480,8 +533,7 @@ class Titelleiste(Widget):
                 self._voll_vorher = None
                 try:
                     if win:
-                        import ctypes
-                        u = ctypes.windll.user32
+                        u = _user32()
                         hwnd = _win_hwnd()
                         u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # NOTOPMOST
                         u.ShowWindow(hwnd, 9)
@@ -504,23 +556,29 @@ class Titelleiste(Widget):
                         return
                     if win:
                         z = _win_zustand()
-                        ok = z is not None and z[0] and not z[1] and \
-                            all(abs(p - q) <= 40 for p, q in zip(z[3], rect))
-                        print(f"[KatieCAD] Vollbild Kontrolle {nr}: zustand={z} soll={rect} -> "
-                              f"{'ok' if ok else 'weicht ab'}")
-                        if ok:
-                            return
+                        if z is None:
+                            print(f"[KatieCAD] Vollbild Kontrolle {nr}: Fenster nicht erreichbar")
+                        else:
+                            abweichung = max(abs(a - b) for a, b in zip(z[3], rect))
+                            ok = z[0] and not z[1] and not z[2] and abweichung <= TOLERANZ
+                            print(f"[KatieCAD] Vollbild Kontrolle {nr}: zustand={z} soll={rect} "
+                                  f"-> {'ok' if ok else 'weicht ab (%d px)' % abweichung}")
+                            if ok:
+                                return
                         if nr >= 3:
                             abbrechen("Fenster laesst sich nicht auf den Monitor spannen")
                             return
                         try:
-                            _win_spannen(rect)             # hidden / minimised / moved back: again
+                            if z is not None and z[2]:
+                                Window.restore()               # still maximised: really back first
+                            _win_spannen(rect)                 # hidden / minimised / moved back: again
                             self._bar_zeigen(False)
                         except Exception:
                             pass
                         return
                     ist = _fenster_rechteck()
-                    ok = ist is not None and all(abs(p - q) <= 40 for p, q in zip(ist, rect))
+                    ok = ist is not None and \
+                        max((abs(p - q) for p, q in zip(ist, rect)), default=99) <= TOLERANZ
                     print(f"[KatieCAD] Vollbild Kontrolle: ist={ist} soll={rect} -> "
                           f"{'ok' if ok else 'weicht ab'}")
                     if not ok:
@@ -559,9 +617,8 @@ class Titelleiste(Widget):
         def zurueck(_dt=None):
             try:
                 if sys.platform.startswith("win") and not _monitor_voll_aktiv(Window):
-                    import ctypes
-                    ctypes.windll.user32.SetWindowPos(_win_hwnd(), -2, 0, 0, 0, 0,
-                                                      0x0001 | 0x0002 | 0x0010)   # NOTOPMOST
+                    _user32().SetWindowPos(_win_hwnd(), -2, 0, 0, 0, 0,
+                                           0x0001 | 0x0002 | 0x0010)   # NOTOPMOST
                 self._bar_zeigen(True)
                 if rect is not None:
                     _fenster_rechteck(rect)
@@ -735,6 +792,7 @@ def _rahmen_zurueck():
         return
     try:
         import ctypes
+        u32 = _user32()
         Window._win.set_border_state(False)              # -> SDL_SetWindowBordered(win, True)
         hwnd = Window._win.get_window_info().window
         dat = None
@@ -748,7 +806,7 @@ def _rahmen_zurueck():
             # 8px-Ueberlauf nicht und platziert das Fenster leicht versetzt (z. B. (0,23)
             # statt (-8,-8)) - das wirkt beim Start komisch. Erst wiederherstellen und dann
             # nativ maximieren, dann sitzt die korrekte maximierte Geometrie.
-            u32 = ctypes.windll.user32
+            u32 = _user32()
             u32.SendMessageW(hwnd, 0x0112, 0xF120, 0)    # WM_SYSCOMMAND SC_RESTORE
             u32.SendMessageW(hwnd, 0x0112, 0xF030, 0)    # WM_SYSCOMMAND SC_MAXIMIZE
             return
@@ -760,7 +818,7 @@ def _rahmen_zurueck():
         gemerkt = bool(dat)
         if gemerkt:
             x, y, w, h = dat["x"], dat["y"], dat["w"], dat["h"]
-        ctypes.windll.user32.SetWindowPos(
+        u32.SetWindowPos(
             hwnd,
             0,                                           # HWND_TOP
             x, y, w, h,
@@ -774,13 +832,13 @@ def _rahmen_zurueck():
         ziel = (dat["x"], dat["y"], dat["w"], dat["h"])
         def _gerade(_dt):
             try:
-                if ctypes.windll.user32.IsZoomed(hwnd):
+                if u32.IsZoomed(hwnd):
                     return                               # user maximized - nicht eingreifen
                 rr = _wt.RECT()
-                ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rr))
+                u32.GetWindowRect(hwnd, ctypes.byref(rr))
                 if (rr.left, rr.top, rr.right - rr.left, rr.bottom - rr.top) == ziel:
                     return                               # sitzt genau - nichts zu tun
-                ctypes.windll.user32.SetWindowPos(
+                u32.SetWindowPos(
                     hwnd, 0, ziel[0], ziel[1], ziel[2], ziel[3], 0x0020)
             except Exception:
                 pass
