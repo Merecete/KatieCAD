@@ -14,6 +14,7 @@ the GPU. Scrolling only changes that transform. See docs/KIVY_SCHICHT.md.
 """
 
 import math
+import time
 
 from kivy.clock import Clock
 from kivy.core.window import Window
@@ -732,6 +733,76 @@ def _konvex(pts):
     return True
 
 
+class _Kreuz(InstructionGroup):
+    """Crosshair overlay of Canvas._kt_kreuz: two prebuilt (dashed) lines, each behind its own
+    Translate, so moving the crosshair only changes four numbers."""
+
+    def __init__(self):
+        super().__init__()
+        self.schluessel = None
+        self.voll_x = self.voll_y = True
+        self.t_h = self.t_v = None
+        self.basis = (0, 0)
+        self.maus = None
+        self.zeit = 0.0
+
+    def bauen(self, schluessel, farbe, dash, w, h):
+        hx, hy = schluessel[0], schluessel[1]
+        self.clear()
+        self.schluessel = schluessel
+        self.voll_x, self.voll_y = hx < 0, hy < 0
+        self.t_h, self.t_v = Translate(0, 0), Translate(0, 0)
+        for t, pts in ((self.t_h, (0, 0, w, 0) if hx < 0 else (-hx, 0, hx, 0)),
+                       (self.t_v, (0, 0, 0, h) if hy < 0 else (0, -hy, 0, hy))):
+            self.add(PushMatrix())
+            self.add(t)
+            _linie(self, pts, farbe, 1.0, dash)
+            self.add(PopMatrix())
+
+    def setzen(self, x, y):
+        th = (0.0, y) if self.voll_x else (x, y)
+        tv = (x, 0.0) if self.voll_y else (x, y)
+        if self.t_h.xy != th:
+            self.t_h.xy = th
+        if self.t_v.xy != tv:
+            self.t_v.xy = tv
+
+
+_kreuz_aktiv = set()     # crosshairs moved recently (corrected to the live pointer before drawing)
+_haken = [False]
+
+
+def _maus_tk():
+    r = _base.ROOT[0]
+    try:
+        return r._kt_maus_tk_jetzt() if r is not None else None
+    except Exception:
+        return None
+
+
+def _kreuz_nachfuehren(*_a):
+    """Window.on_draw (runs before the window draws its canvas): moves recently updated
+    crosshairs by the distance the system pointer travelled since their last <Motion>."""
+    if not _kreuz_aktiv:
+        return
+    jetzt = time.perf_counter()
+    m = _maus_tk()
+    for k in list(_kreuz_aktiv):
+        if jetzt - k.zeit > 0.25 or k.maus is None or m is None or k.t_h is None:
+            _kreuz_aktiv.discard(k)          # pointer at rest: the last event is exact anyway
+            continue
+        dx, dy = m[0] - k.maus[0], m[1] - k.maus[1]
+        if abs(dx) > 400 or abs(dy) > 400:
+            continue
+        k.setzen(k.basis[0] + dx, k.basis[1] + dy)
+
+
+def _draw_haken():
+    if not _haken[0]:
+        _haken[0] = True
+        Window.bind(on_draw=_kreuz_nachfuehren)
+
+
 class Canvas(T.BaseWidget):
     _kt_klasse = "Canvas"
     _kt_standard = {"background": "#ffffff", "borderwidth": 0, "relief": T.FLAT,
@@ -756,6 +827,8 @@ class Canvas(T.BaseWidget):
         super().__init__(master, cnf, **kw)
         k = self._kt_k
         self._kt_g_items = InstructionGroup()
+        self._kt_g_ueber_alle = InstructionGroup()   # overlay, always on top of the blocks
+        self._kt_ueber = {}          # tag -> InstructionGroup, bypasses the block rebuild
         self._kt_trans = Translate(0, 0)
         self._kt_g_vorne = InstructionGroup()
         g = self._kt_g_inhalt
@@ -763,6 +836,7 @@ class Canvas(T.BaseWidget):
         g.add(self._kt_trans)
         g.add(Scale(1, -1, 1))
         g.add(self._kt_g_items)
+        g.add(self._kt_g_ueber_alle)
         g.add(PopMatrix())
         k.canvas.after.add(self._kt_g_vorne)
         self._kt_gpu = None             # optional GPU layer (ui/gpu3d.py), drawn behind the items
@@ -857,6 +931,51 @@ class Canvas(T.BaseWidget):
                     if it.neu:
                         bauen(it)
                 _block_bauen(b)
+
+    def _kt_ueber_linien(self, tag, linien):
+        """Draws the given lines into the overlay, always on top of the blocks and bypassing the
+        block rebuild. `linien` is an iterable of (x0, y0, x1, y1, farbe, dash); `farbe` is a Tk
+        colour (name or #rgb), converted as for normal items. Used for overlays that are redrawn
+        frequently (e.g. the crosshair) so they do not force a full block rebuild per frame."""
+        g = self._kt_ueber.get(tag)
+        if isinstance(g, _Kreuz):
+            self.delete(tag)
+            g = None
+        if g is None:
+            g = InstructionGroup()
+            self._kt_ueber[tag] = g
+            self._kt_g_ueber_alle.add(g)
+        g.clear()
+        for x0, y0, x1, y1, farbe, dash in linien:
+            _linie(g, (x0, y0, x1, y1), _farbe(farbe), 1.0, dash)
+
+    def _kt_kreuz(self, tag, x, y, hx, hy, farbe, dash=None):
+        """Crosshair overlay centred on (x, y): a horizontal and a vertical line, each `hx` / `hy`
+        pixels long on both sides of the centre, or across the whole canvas when None.
+
+        The dashed geometry is built only when size, colour or pattern change; a mouse move
+        only shifts two Translate instructions. Right before the window is drawn the position
+        is corrected by the distance the system pointer travelled since (x, y) was reported, so
+        the lines do not trail a frame behind the mouse (Kivy reads input only once per frame
+        and then waits for the next frame before drawing)."""
+        w = self.winfo_width() or 1
+        h = self.winfo_height() or 1
+        schluessel = (hx if hx is not None else -w, hy if hy is not None else -h, farbe, dash)
+        k = self._kt_ueber.get(tag)
+        if not isinstance(k, _Kreuz):
+            if k is not None:
+                k.clear()
+            k = _Kreuz()
+            self._kt_ueber[tag] = k
+            self._kt_g_ueber_alle.add(k)
+        if k.schluessel != schluessel:
+            k.bauen(schluessel, _farbe(farbe), dash, w, h)
+        k.basis = (x, y)
+        k.maus = _maus_tk()
+        k.zeit = time.perf_counter()
+        k.setzen(x, y)
+        _kreuz_aktiv.add(k)
+        _draw_haken()
 
     def _kt_einreihen(self, it):
         b = self._kt_bloecke[-1] if self._kt_bloecke else None
@@ -1300,8 +1419,16 @@ class Canvas(T.BaseWidget):
     # ---------------------------------------------------- item changes
     def delete(self, *args):
         """delete(tagOrId ...): removes the items, their tags and embedded windows. Blocks that
-        became empty are dropped, the others are rebuilt at the next frame.
+        became empty are dropped, the others are rebuilt at the next frame. Overlay tags (see
+        _kt_ueber_linien) are cleared as well.
         """
+        for a in args:
+            if isinstance(a, str):
+                g = self._kt_ueber.pop(a, None)
+                if g is not None:
+                    g.clear()
+                    _kreuz_aktiv.discard(g)
+                    self._kt_g_ueber_alle.remove(g)
         weg = []
         for a in args:
             weg.extend(self._kt_ids(a))

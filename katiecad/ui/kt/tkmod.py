@@ -1131,6 +1131,84 @@ def _ui_zoom_einrichten():
         _base._ui[0] = 1.0
 
 
+_zeiger = [None]
+
+
+def _zeiger_client():
+    """Windows: the system pointer in client coordinates of the Kivy window (as SDL reports
+    mouse positions), read right now; None elsewhere or if it cannot be read."""
+    if sys.platform != "win32":
+        return None
+    z = _zeiger[0]
+    if z is None:
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.WinDLL("user32")         # own instance, see KIVY_SCHICHT.md
+            u.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+            u.ScreenToClient.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+            hwnd = int(Window.get_window_info().window)
+            z = _zeiger[0] = (u, hwnd, wintypes.POINT(), ctypes.byref)
+        except Exception:
+            _zeiger[0] = False
+            return None
+    elif z is False:
+        return None
+    u, hwnd, pt, ref = z
+    if not u.GetCursorPos(ref(pt)) or not u.ScreenToClient(hwnd, ref(pt)):
+        return None
+    return pt.x, pt.y
+
+
+def _maus_geraet_jetzt():
+    """Pointer position in device pixels of the Kivy window (like Window.mouse_pos), read from
+    the system right now where possible (Windows), else Window.mouse_pos."""
+    p = _zeiger_client()
+    if p is None:
+        return Window.mouse_pos
+    d = getattr(Window, "_density", 1.0) or 1.0
+    return p[0] * d, (Window.system_size[1] - 1 - p[1]) * d
+
+
+class _EigenerZeiger:
+    """Own pointer for widgets with cursor="none" (the drawing area): the system pointer is
+    hidden there and this small cross is drawn in the window instead, in the same frame as the
+    crosshair lines, so pointer and lines always move together. Looks like the system cross
+    cursor (thin white cross)."""
+
+    def __init__(self):
+        a = round(11 * _base.ui_skala())
+        self.t = Translate(0, 0)
+        self.g = InstructionGroup()
+        self.g.add(Color(1, 1, 1, 1))
+        self.g.add(PushMatrix())
+        self.g.add(self.t)
+        self.g.add(Line(points=[-a, 0, a + 1, 0], width=1))
+        self.g.add(Line(points=[0, -a, 0, a + 1], width=1))
+        self.g.add(PopMatrix())
+        self.an = False
+        Window.bind(on_draw=self._vor_zeichnen)
+
+    def zeigen(self, an):
+        if an == self.an:
+            return
+        self.an = an
+        if an:
+            Window.canvas.after.add(self.g)      # after the zoom PopMatrix: device pixels
+            self.setzen(*_maus_geraet_jetzt())
+        else:
+            Window.canvas.after.remove(self.g)
+
+    def setzen(self, mx, my):
+        xy = (int(mx) + 0.5, int(my) + 0.5)
+        if self.t.xy != xy:
+            self.t.xy = xy
+
+    def _vor_zeichnen(self, *_a):
+        if self.an:                              # latest position right before drawing
+            self.setzen(*_maus_geraet_jetzt())
+
+
 def _fh():
     """Height of the window as the layout knows it (Kivy's Window.height lags behind a
     size set by the program)."""
@@ -1539,6 +1617,7 @@ class Tk(Wm, Misc, GeometrieMixin):
         self._kt_knoepfe = set()
         self._kt_letzter_klick = (0, 0, 0, 0, 0)  # (zeit, x, y, num, anzahl)
         self._kt_cursor_name = None
+        self._kt_zeiger = None          # _EigenerZeiger, created on the first cursor="none"
         self._kt_titel_drag = None
         self._kt_popups = []
         self._kt_text_erlaubt = True
@@ -1580,6 +1659,8 @@ class Tk(Wm, Misc, GeometrieMixin):
         self._kt_trigger_layout = Clock.create_trigger(self._kt_layout_tick, -1)
         self._kt_trigger_zeichnen = Clock.create_trigger(self._kt_zeichnen_tick, -1)
         self._kt_bewegung_offen = None
+        self._kt_bewegung_letz = 0.0
+        self._kt_bewegung_min = 0.004
         self._kt_trigger_bewegung = Clock.create_trigger(self._kt_bewegung_senden, -1)
         Window.bind(on_mouse_down=self._kt_k_maus_runter, on_mouse_up=self._kt_k_maus_hoch,
                     on_mouse_move=self._kt_k_maus_zug, mouse_pos=self._kt_k_maus_pos,
@@ -2013,6 +2094,15 @@ class Tk(Wm, Misc, GeometrieMixin):
             mx, my = _base.logisch(mx), _base.logisch(my)
         return int(mx), int(_fh() - 1 - my)
 
+    def _kt_maus_tk_jetzt(self):
+        """Like _kt_maus_tk, but the pointer position of this very moment (Windows: read from
+        the system), not the one of the last input poll, which can be a whole frame old by the
+        time the window is drawn. Elsewhere the same as _kt_maus_tk."""
+        mx, my = _maus_geraet_jetzt()
+        if _base.ui_skala() != 1.0:
+            mx, my = _base.logisch(mx), _base.logisch(my)
+        return int(mx), int(_fh() - 1 - my)
+
     def _kt_widget_bei(self, x, y, nur_grab=True):
         """The widget under the window point (x, y) in Tk coordinates: the topmost visible
         Toplevel containing the point first, then down to the deepest child. With a grab only
@@ -2155,19 +2245,42 @@ class Tk(Wm, Misc, GeometrieMixin):
         if k != self._kt_cursor_name:
             self._kt_cursor_name = k
             try:
+                if k == "none":
+                    if self._kt_zeiger is None:
+                        self._kt_zeiger = _EigenerZeiger()
+                    Window.show_cursor = False
+                    self._kt_zeiger.zeigen(True)
+                    return
+                if self._kt_zeiger is not None:
+                    self._kt_zeiger.zeigen(False)
+                Window.show_cursor = True
                 Window.set_system_cursor(k)
             except Exception:
                 pass
 
-    # Motion compression like Tk: many pointer moves between two frames -> one Motion event
-    # with the latest position (the 3D view redraws the whole scene per Motion)
+    # Motion handling: a move is sent immediately, at most once per _kt_bewegung_min seconds.
+    # Moves inside that window stay pending and go out on the next Clock tick (latest position
+    # wins), so a fast pointer neither queues hundreds of events (the 3D view redraws the whole
+    # scene per Motion) nor leaves the drawing a whole frame behind the mouse.
     def _kt_k_maus_pos(self, _win, pos):
+        if self._kt_zeiger is not None and self._kt_zeiger.an:
+            self._kt_zeiger.setzen(*pos)
         self._kt_bewegung_offen = self._kt_bewegung_offen or "pos"
-        self._kt_trigger_bewegung()
+        self._kt_bewegung_verarbeiten()
 
     def _kt_k_maus_zug(self, _win, _x, _y, _mods):
+        if self._kt_zeiger is not None and self._kt_zeiger.an:
+            self._kt_zeiger.setzen(*Window.mouse_pos)
         self._kt_bewegung_offen = "zug"
-        self._kt_trigger_bewegung()
+        self._kt_bewegung_verarbeiten()
+
+    def _kt_bewegung_verarbeiten(self):
+        jetzt = time.perf_counter()
+        if jetzt - self._kt_bewegung_letz <= self._kt_bewegung_min:
+            self._kt_trigger_bewegung()
+            return
+        self._kt_bewegung_letz = jetzt
+        self._kt_bewegung_senden()
 
     def _kt_bewegung_senden(self, *_a):
         art, self._kt_bewegung_offen = self._kt_bewegung_offen, None
@@ -2502,7 +2615,7 @@ _CURSOR = {"": "arrow", "arrow": "arrow", "left_ptr": "arrow", "crosshair": "cro
            "sb_v_double_arrow": "size_ns", "size_we": "size_we", "size_ns": "size_ns",
            "watch": "wait", "xterm": "ibeam", "ibeam": "ibeam", "no": "no",
            "size_nw_se": "size_nwse", "size_ne_sw": "size_nesw", "bottom_right_corner": "size_nwse",
-           "none": "arrow"}
+           "none": "none"}
 
 
 def _ist_in(w, top):

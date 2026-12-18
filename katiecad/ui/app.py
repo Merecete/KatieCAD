@@ -1262,7 +1262,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self.canvas = tk.Canvas(self.root, bg=self.bg_modell,
                                 highlightthickness=1,
                                 highlightbackground=FARBEN["rand"],
-                                cursor="crosshair")
+                                # Kivy layer: system pointer hidden, an own cross is drawn in
+                                # the same frame as the crosshair lines (moves in step with them)
+                                cursor="none" if getattr(tk, "KT_SCHICHT", False) else "crosshair")
         self.canvas.pack(fill=tk.BOTH, expand=True)
 
         self._build_viewport_leiste()
@@ -4253,19 +4255,22 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
 
     def _fadenkreuz(self, x_px, y_px):
         c = self.canvas
-        c.delete("fadenkreuz")
         w = c.winfo_width() or 1200
         h = c.winfo_height() or 700
         n = getattr(self, "cursor_prozent", 100)
         if n >= 100:                                   # across the whole drawing area
+            hx = hy = None
             x0, x1, y0, y1 = 0, w, 0, h
         else:                                          # n % of the area, centred on the cursor
             hx = hy = max(3.0, min(w, h) * n / 200.0)   # same length in both directions
             x0, x1, y0, y1 = x_px - hx, x_px + hx, y_px - hy, y_px + hy
-        c.create_line(x0, y_px, x1, y_px, fill=FARBEN["cyan"], dash=(3, 5),
-                      tags="fadenkreuz")
-        c.create_line(x_px, y0, x_px, y1, fill=FARBEN["cyan"], dash=(3, 5),
-                      tags="fadenkreuz")
+        f = FARBEN["cyan"]
+        if hasattr(c, "_kt_kreuz"):                    # Kivy layer: prebuilt, only shifted
+            c._kt_kreuz("fadenkreuz", x_px, y_px, hx, hy, f, (3, 5))
+            return
+        c.delete("fadenkreuz")
+        c.create_line(x0, y_px, x1, y_px, fill=f, dash=(3, 5), tags="fadenkreuz")
+        c.create_line(x_px, y0, x_px, y1, fill=f, dash=(3, 5), tags="fadenkreuz")
 
     def on_move(self, event):
         self._maus_px = (event.x, event.y)
