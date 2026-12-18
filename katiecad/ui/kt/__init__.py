@@ -103,11 +103,6 @@ def _kivy_vorbereiten():
     if os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system":
         Config.set("graphics", "custom_titlebar", "1")
     Config.set("kivy", "keyboard_mode", "system")
-    try:                                        # size / position / maximised of the last session
-        from katiecad.ui.kt import fensterlage
-        fensterlage.vorbereiten(Config)
-    except Exception as e:
-        print(f"[KatieCAD] Fensterlage nicht gelesen: {e}")
     try:                                        # window / Dock icon: KatieCAD logo, not the Kivy one
         _basen = [getattr(sys, "_MEIPASS", ""), os.path.dirname(sys.executable),
                   os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
@@ -166,14 +161,6 @@ def installieren():
     from kivy.core.window import Window      # raises/exits without a usable window provider
     if Window is None:
         raise RuntimeError("no Kivy window")
-    if sys.platform.startswith("win") and getattr(Window, "custom_titlebar", False) and \
-            os.environ.get("KATIECAD_RAHMEN_SPAET") != "1":
-        # Kivy takes the system frame off the window only at its second create_window() call, which
-        # comes late: until then the standard Windows frame is visible. Do it right away.
-        try:
-            Window.create_window()
-        except Exception as e:
-            print(f"[KatieCAD] Rahmen nicht sofort entfernt: {e!r}")
     for k in echte:
         del sys.modules[k]
     from katiecad.ui.kt import tkmod, ttkmod, fontmod, dlgmod

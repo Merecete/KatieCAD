@@ -175,30 +175,6 @@ def _win_zustand():
         return None
 
 
-def _win_groesse_abgleichen(erzwingen=True):
-    """Windows: compares the real client area of the window with the size Kivy draws for. When the
-    window got bigger but Kivy did not take notice (window event lost, e.g. on a high-dpi screen
-    or a hybrid graphics laptop), the size is handed to Kivy again so the picture is laid out
-    and drawn for the whole window. -> (client, kivy) for the log."""
-    try:
-        import ctypes
-        from ctypes import wintypes
-        u = ctypes.windll.user32
-        hwnd = _win_hwnd()
-        if not hwnd:
-            return None
-        r = wintypes.RECT()
-        u.GetClientRect(hwnd, ctypes.byref(r))
-        client = (r.right - r.left, r.bottom - r.top)
-        kivy = tuple(int(v) for v in Window.size)
-        if erzwingen and client[0] > 0 and client[1] > 0 and \
-                (abs(client[0] - kivy[0]) > 40 or abs(client[1] - kivy[1]) > 40):
-            Window.size = client
-        return client, kivy
-    except Exception:
-        return None
-
-
 def _win_spannen(rect, oben=True):
     """Spreads the window over `rect` with plain Win32 calls: restore if minimised / maximised,
     show, move + resize, topmost (so it also covers the task bar) and bring to the front."""
@@ -533,9 +509,6 @@ class Titelleiste(Widget):
                         print(f"[KatieCAD] Vollbild Kontrolle {nr}: zustand={z} soll={rect} -> "
                               f"{'ok' if ok else 'weicht ab'}")
                         if ok:
-                            gl = _win_groesse_abgleichen()
-                            print(f"[KatieCAD] Vollbild Zeichenflaeche: Fenster-Client/Kivy={gl} "
-                                  f"Window.size={tuple(Window.size)} dpi={getattr(Window, 'dpi', None)}")
                             return
                         if nr >= 3:
                             abbrechen("Fenster laesst sich nicht auf den Monitor spannen")

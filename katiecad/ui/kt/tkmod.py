@@ -1602,8 +1602,6 @@ class Tk(Wm, Misc, GeometrieMixin):
         from katiecad.ui.kt import titelleiste
         self._kt_leiste = titelleiste.einrichten(self)
         if self._kt_leiste is not None:
-            from katiecad.ui.kt import fensterlage
-            fensterlage.starten(Window, self._kt_leiste)
             self._kt_titel_h = titelleiste.HOEHE
             self._kt_h = self._kt_fenster_h - self._kt_titel_h
             Window.bind(focus=lambda _w, an: (setattr(self._kt_leiste, "aktiv", bool(an)),
