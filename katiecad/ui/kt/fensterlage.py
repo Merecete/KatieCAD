@@ -7,6 +7,7 @@ rectangle is only taken if it is still on a monitor). On the very first start (n
 Windows and Linux open the window maximised.
 """
 
+import os
 import sys
 
 KEY = "fenster"
@@ -44,6 +45,7 @@ def _auf_monitor(x, y, b, h):
 
 def vorbereiten(Config):
     """Before the window exists: size, position (Kivy Config) and the wish to be maximised."""
+    versteckt_starten(Config)
     try:
         d = _config().lade_konfiguration().get(KEY)
     except Exception:
@@ -63,6 +65,35 @@ def vorbereiten(Config):
         _zustand["wunsch_max"] = bool(d.get("max"))
     elif not sys.platform == "darwin":
         _zustand["wunsch_max"] = True            # first start: maximised instead of a small window
+
+
+def versteckt_starten(Config):
+    """Windows: the window is created hidden and shown by zeigen() once the own title bar and the
+    first layout are ready - otherwise the system frame is visible for a long moment."""
+    if (sys.platform.startswith("win") or os.environ.get("KATIECAD_FENSTER_VERSTECKT") == "1") and \
+            os.environ.get("KATIECAD_FENSTER_SOFORT", "").strip() not in ("1", "true"):
+        Config.set("graphics", "window_state", "hidden")
+        _zustand["versteckt"] = True
+
+
+def zeigen(Window):
+    """Shows the hidden window (always scheduled, also without own title bar, so the window can
+    never stay invisible)."""
+    if not _zustand.get("versteckt"):
+        return
+    from kivy.clock import Clock
+
+    def show(_dt=None):
+        if not _zustand.get("versteckt"):
+            return
+        _zustand["versteckt"] = False
+        try:
+            Window.show()
+            Window.raise_window()
+        except Exception as e:
+            print(f"[KatieCAD] Fenster zeigen: {e}")
+    Clock.schedule_once(show, 0.3)
+    Clock.schedule_once(show, 4.0)               # safety net
 
 
 def starten(Window, leiste):

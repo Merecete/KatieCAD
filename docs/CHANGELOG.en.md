@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.5
+- Fix (Windows): **The standard Windows frame was visible for a long time at start.** The window is now created hidden and shown once the own title bar and the interface are ready (safety net after 4 s; `KATIECAD_FENSTER_SOFORT=1` switches it off).
 - New: **Window position is remembered:** size, position and "maximised" of the main window are saved on exit and restored at the next start (if the monitor is gone, the window opens on the main monitor). On the very first start the window opens maximised on Windows and Linux.
 - Fix (issue #12): **Window grows but the picture does not:** after full screen / maximise the program on Windows matches the drawing area with the real window size and writes the values to the log (troubleshooting).
 - Change: **Zoom in 3D:** the zoom buttons of the toolbar (zoom in, zoom out, show all, reset view) and the G key now also work in the 3D view. The "Show all" button in the 3D bar is gone because it was redundant.

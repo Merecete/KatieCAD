@@ -1608,6 +1608,8 @@ class Tk(Wm, Misc, GeometrieMixin):
             self._kt_h = self._kt_fenster_h - self._kt_titel_h
             Window.bind(focus=lambda _w, an: (setattr(self._kt_leiste, "aktiv", bool(an)),
                                                self._kt_leiste.zeichnen()))
+        from katiecad.ui.kt import fensterlage as _fl
+        _fl.zeigen(Window)
         self._kt_layout_anfordern()
         from katiecad.ui.kt import klassen
         klassen.installieren(self)
