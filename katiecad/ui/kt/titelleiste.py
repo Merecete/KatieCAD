@@ -724,6 +724,72 @@ class Titelleiste(Widget):
                         g.add(Rectangle(pos=(px + i, py + 10 - i), size=(1, 1)))
 
 
+def _rahmen_zurueck():
+    """Kivy's set_custom_titlebar() makes the window borderless (SDL_SetWindowBordered(False)):
+    without the native frame (WS_THICKFRAME) the window can no longer be resized at the edges,
+    Aero-Snap, the shadow and the rounded corners are lost. Restore the frame the way Kivy
+    itself does when it recreates the window (kivy/core/window/window_sdl2.py, create_window):
+    SDL_SetWindowBordered(True) + SWP_FRAMECHANGED. The client area keeps covering the whole
+    window (WM_NCCALCSIZE -> 0), so only this title bar stays visible."""
+    if not sys.platform.startswith("win"):
+        return
+    try:
+        import ctypes
+        Window._win.set_border_state(False)              # -> SDL_SetWindowBordered(win, True)
+        hwnd = Window._win.get_window_info().window
+        dat = None
+        try:
+            from katiecad.common import fenster_lage
+            dat = fenster_lage.lage_laden()
+        except Exception:
+            pass
+        if dat and dat.get("maximiert"):
+            # Das Fenster war maximiert. Kivy/SDL uebernimmt bei window_state=maximized den
+            # 8px-Ueberlauf nicht und platziert das Fenster leicht versetzt (z. B. (0,23)
+            # statt (-8,-8)) - das wirkt beim Start komisch. Erst wiederherstellen und dann
+            # nativ maximieren, dann sitzt die korrekte maximierte Geometrie.
+            u32 = ctypes.windll.user32
+            u32.SendMessageW(hwnd, 0x0112, 0xF120, 0)    # WM_SYSCOMMAND SC_RESTORE
+            u32.SendMessageW(hwnd, 0x0112, 0xF030, 0)    # WM_SYSCOMMAND SC_MAXIMIZE
+            return
+        x, y = Window._win.get_window_pos()
+        w, h = Window.system_size
+        # Die gemerkte Lage wurde als Fenster-Rechteck (GetWindowRect) gespeichert. SDL setzt
+        # den Rahmen mit leichter Verzoegerung und wuerde das Fenster dabei um die Rahmenbreite
+        # vergroessern: direkt auf das gemerkte Rechteck setzen und gleich danach nachziehen.
+        gemerkt = bool(dat)
+        if gemerkt:
+            x, y, w, h = dat["x"], dat["y"], dat["w"], dat["h"]
+        ctypes.windll.user32.SetWindowPos(
+            hwnd,
+            0,                                           # HWND_TOP
+            x, y, w, h,
+            0x0020)                                      # SWP_FRAMECHANGED
+        if not gemerkt:
+            return
+        # SDL fuegt den Rahmen asynchron hinzu und wuerde das Fenster sonst um die Rahmenbreite
+        # wuerzlich vergroessern: kurz danach nachpruefen und auf das gemerkte Rechteck ziehen.
+        from kivy.clock import Clock
+        from ctypes import wintypes as _wt
+        ziel = (dat["x"], dat["y"], dat["w"], dat["h"])
+        def _gerade(_dt):
+            try:
+                if ctypes.windll.user32.IsZoomed(hwnd):
+                    return                               # user maximized - nicht eingreifen
+                rr = _wt.RECT()
+                ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rr))
+                if (rr.left, rr.top, rr.right - rr.left, rr.bottom - rr.top) == ziel:
+                    return                               # sitzt genau - nichts zu tun
+                ctypes.windll.user32.SetWindowPos(
+                    hwnd, 0, ziel[0], ziel[1], ziel[2], ziel[3], 0x0020)
+            except Exception:
+                pass
+        Clock.schedule_once(_gerade, 0.35)
+        Clock.schedule_once(_gerade, 1.0)
+    except Exception:
+        pass
+
+
 def einrichten(root):
     """-> Titelleiste or None (system title bar)."""
     if not gewuenscht() or not getattr(Window, "custom_titlebar", False):
@@ -737,6 +803,7 @@ def einrichten(root):
     except Exception:
         Window.remove_widget(leiste)
         return None
+    _rahmen_zurueck()
 
     def maximiert(an):
         leiste.maximiert = an

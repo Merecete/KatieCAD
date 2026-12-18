@@ -48,6 +48,7 @@ from katiecad.common.config import (lade_konfiguration, speichere_sprache,
                              speichere_konfiguration, konfig_ordner)
 from katiecad.fileio import sicherung as SICH
 from katiecad.common import fenster as FENSTER
+from katiecad.common import fenster_lage as FENSTER_LAGE
 from katiecad.model import titleblock as TB
 from katiecad.model.project import (Projekt, ProjektFehler, PROJEKT_ENDUNG,
                               BLOCK_ENDUNG, PROJEKT_ENDUNGEN, BLATT_ENDUNG, hat_endung,
@@ -315,7 +316,18 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 return res
             self.root.bind = _bind_mac
         self.root.title("KatieCAD")
-        self.root.geometry("1500x950")
+        # gemerkte Fensterlage (fenster_lage.py): im Kivy-Layer steht sie schon in der
+        # Kivy-Config, bevor das Fenster gebaut wurde - hier nicht noch einmal aendern
+        _lage = FENSTER_LAGE.lage_laden()
+        if _lage is None:
+            self.root.geometry("1500x950")
+        elif not getattr(tk, "KT_SCHICHT", False):
+            try:                      # echtes Tk: Lage und Zustand nachtragen
+                self.root.geometry(f"{_lage['w']}x{_lage['h']}+{_lage['x']}+{_lage['y']}")
+                if _lage["maximiert"]:
+                    self.root.state("zoomed")
+            except tk.TclError:
+                self.root.geometry("1500x950")
         # smallest usable window (toolbars and status bar stay readable); never larger than the screen
         try:
             self.root.minsize(min(MIN_FENSTER[0], self.root.winfo_screenwidth()),
@@ -693,6 +705,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 if not self.speichern():
                     return
         SICH.loeschen(konfig_ordner(), os.getpid())      # normal exit: no recovery needed
+        try:                                   # Fensterlage merken (fenster_lage.py)
+            FENSTER_LAGE.aktuelle_lage_speichern(self.root)
+        except Exception:
+            pass
         self._mcp.stoppen()
         FENSTER.freigeben(getattr(self, "_gesperrtes_blatt", None))
         self.tabs_sperren_freigeben()

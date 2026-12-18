@@ -1606,6 +1606,29 @@ class Tk(Wm, Misc, GeometrieMixin):
             self._kt_h = self._kt_fenster_h - self._kt_titel_h
             Window.bind(focus=lambda _w, an: (setattr(self._kt_leiste, "aktiv", bool(an)),
                                                self._kt_leiste.zeichnen()))
+        # --- TEMP DIAGNOSE (KATIECAD_DIAG=1) ---
+        if os.environ.get("KATIECAD_DIAG"):
+            import time as _time
+            _t0 = _time.monotonic()
+            _o_max, _o_rest = Window.maximize, Window.restore
+            def _max(*a, **k):
+                print(f"[DIAG maximize] t={_time.monotonic()-_t0:.2f} size={tuple(Window.size)}", flush=True)
+                return _o_max(*a, **k)
+            def _rest(*a, **k):
+                print(f"[DIAG restore] t={_time.monotonic()-_t0:.2f} size={tuple(Window.size)}", flush=True)
+                return _o_rest(*a, **k)
+            Window.maximize, Window.restore = _max, _rest
+            def _poll(_dt):
+                el = _time.monotonic() - _t0
+                if el < 3.0:
+                    try:
+                        print(f"[DIAG poll] t={el:.2f} W.size={tuple(Window.size)} "
+                              f"pos=({Window.left},{Window.top})", flush=True)
+                    except Exception as e:
+                        print("[DIAG poll fail]", repr(e), flush=True)
+                    Clock.schedule_once(_poll, 0.15)
+            Clock.schedule_once(_poll, 0.15)
+        # --- END DIAGNOSE ---
         self._kt_layout_anfordern()
         from katiecad.ui.kt import klassen
         klassen.installieren(self)

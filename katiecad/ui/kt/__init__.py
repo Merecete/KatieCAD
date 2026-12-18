@@ -102,6 +102,18 @@ def _kivy_vorbereiten():
     # (which needs the window) is not imported here
     if os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system":
         Config.set("graphics", "custom_titlebar", "1")
+        # borderless=1 wurde versucht (Flickern beim Start vermeiden), kostet aber den
+        # nativen Rahmen: ohne WS_THICKFRAME kann das Fenster an den Raendern nicht mehr
+        # gezogen werden, Aero-Snap, Schatten und runde Ecken gehen ebenso verloren.
+        # Kivy selbst will unter Windows bei custom_titlebar borderless=False haben
+        # (kivy/core/window/window_sdl2.py: Aero-Snap + abgerundete Ecken).
+    # gemerkte Fensterlage (fenster_lage.py): vor dem Fenster-Existieren eintragen, damit das
+    # Fenster direkt mit Position / Groesse / maximiert gebaut wird
+    try:
+        from katiecad.common import fenster_lage
+        fenster_lage.kivy_config_anwenden(Config)
+    except Exception:
+        pass
     Config.set("kivy", "keyboard_mode", "system")
     try:                                        # window / Dock icon: KatieCAD logo, not the Kivy one
         _basen = [getattr(sys, "_MEIPASS", ""), os.path.dirname(sys.executable),
