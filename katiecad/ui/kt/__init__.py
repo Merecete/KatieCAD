@@ -166,6 +166,14 @@ def installieren():
     from kivy.core.window import Window      # raises/exits without a usable window provider
     if Window is None:
         raise RuntimeError("no Kivy window")
+    if sys.platform.startswith("win") and getattr(Window, "custom_titlebar", False) and \
+            os.environ.get("KATIECAD_RAHMEN_SPAET") != "1":
+        # Kivy takes the system frame off the window only at its second create_window() call, which
+        # comes late: until then the standard Windows frame is visible. Do it right away.
+        try:
+            Window.create_window()
+        except Exception as e:
+            print(f"[KatieCAD] Rahmen nicht sofort entfernt: {e!r}")
     for k in echte:
         del sys.modules[k]
     from katiecad.ui.kt import tkmod, ttkmod, fontmod, dlgmod

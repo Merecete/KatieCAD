@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.5
+- Fix (Windows): **Beim Start war der Standardrahmen von Windows zu sehen**, bis die eigene Titelleiste griff. Der Rahmen wird jetzt sofort nach dem Erstellen des Fensters entfernt (`KATIECAD_RAHMEN_SPAET=1` schaltet das ab).
 - Neu: **Fenstergröße wird gemerkt:** Größe des Fensters und „maximiert“ werden beim Beenden gespeichert und beim nächsten Start wiederhergestellt (die Position bestimmt Windows). Beim allerersten Start öffnet das Fenster unter Windows und Linux maximiert.
 - Fix (Issue #12): **Fenster wird größer, das Bild aber nicht:** Nach Vollbild/Maximieren gleicht das Programm unter Windows die Zeichenfläche mit der echten Fenstergröße ab und schreibt die Werte ins Protokoll (Fehlersuche).
 - Änderung: **Zoom in 3D:** Die Zoom-Knöpfe der Werkzeugleiste (Vergrößern, Verkleinern, Alles zeigen, Ansicht zurücksetzen) sowie die Taste G funktionieren jetzt auch in der 3D-Ansicht. Der Knopf „Alles zeigen“ in der 3D-Leiste entfällt, weil er doppelt war.
