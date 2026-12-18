@@ -70,11 +70,11 @@ def starten(Window, leiste):
     if _zustand["wunsch_max"]:
         def maximieren(_dt=None):
             try:
-                if not leiste.maximiert:
-                    Window.maximize()
+                if not leiste.maximiert and leiste.man_max is None:
+                    leiste.max_umschalten()          # with the hand-made fallback
             except Exception:
                 pass
-        Clock.schedule_once(maximieren, 0.4)
+        Clock.schedule_once(maximieren, 1.0)
 
     def merken_spaeter(*_a):
         Clock.unschedule(_merken)

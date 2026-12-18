@@ -192,7 +192,7 @@ def _win_groesse_abgleichen(erzwingen=True):
         client = (r.right - r.left, r.bottom - r.top)
         kivy = tuple(int(v) for v in Window.size)
         if erzwingen and client[0] > 0 and client[1] > 0 and \
-                (abs(client[0] - kivy[0]) > 2 or abs(client[1] - kivy[1]) > 2):
+                (abs(client[0] - kivy[0]) > 40 or abs(client[1] - kivy[1]) > 40):
             Window.size = client
         return client, kivy
     except Exception:
@@ -773,7 +773,8 @@ def einrichten(root):
         leiste.zeichnen()
         if sys.platform.startswith("win"):
             from kivy.clock import Clock
-            Clock.schedule_once(lambda _dt: _win_groesse_abgleichen(), 0.4)
+            Clock.schedule_once(lambda _dt: print(f"[KatieCAD] Fenstergroesse nach Maximieren/Wiederherstellen: "
+                                                  f"{_win_groesse_abgleichen(False)}"), 0.4)
 
     def minimiert(*_a):
         # full screen just started and the system minimised the window (the window "vanishes",
