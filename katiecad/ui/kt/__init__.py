@@ -95,11 +95,6 @@ def _kivy_vorbereiten():
     Config.set("kivy", "desktop", "1")
     Config.set("graphics", "width", "1500")
     Config.set("graphics", "height", "950")
-    try:                                        # size / position / maximised of the last session
-        from katiecad.ui.kt import fensterlage
-        fensterlage.vorbereiten(Config)
-    except Exception as e:
-        print(f"[KatieCAD] Fensterlage nicht gelesen: {e}")
     Config.set("graphics", "resizable", "1")
     Config.set("graphics", "multisamples", "0")
     Config.set("graphics", "maxfps", "60")
@@ -108,6 +103,11 @@ def _kivy_vorbereiten():
     if os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system":
         Config.set("graphics", "custom_titlebar", "1")
     Config.set("kivy", "keyboard_mode", "system")
+    try:                                        # size / position / maximised of the last session
+        from katiecad.ui.kt import fensterlage
+        fensterlage.vorbereiten(Config)
+    except Exception as e:
+        print(f"[KatieCAD] Fensterlage nicht gelesen: {e}")
     try:                                        # window / Dock icon: KatieCAD logo, not the Kivy one
         _basen = [getattr(sys, "_MEIPASS", ""), os.path.dirname(sys.executable),
                   os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(

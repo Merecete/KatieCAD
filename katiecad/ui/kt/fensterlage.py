@@ -54,10 +54,11 @@ def vorbereiten(Config):
             x, y, b, h = r
             Config.set("graphics", "width", str(b))
             Config.set("graphics", "height", str(h))
-            if _auf_monitor(x, y, b, h):
-                Config.set("graphics", "position", "custom")
-                Config.set("graphics", "left", str(x))
-                Config.set("graphics", "top", str(y))
+            # (the monitor check follows in starten(): importing the title bar module here
+            # would create the Kivy window before its settings are complete)
+            Config.set("graphics", "position", "custom")
+            Config.set("graphics", "left", str(x))
+            Config.set("graphics", "top", str(y))
             _zustand["normal"] = r
         _zustand["wunsch_max"] = bool(d.get("max"))
     elif not sys.platform == "darwin":
@@ -92,7 +93,15 @@ def starten(Window, leiste):
             _zustand["normal"] = (int(x), int(y), int(b), int(h))
 
     n = _zustand["normal"]
-    if n is not None and _auf_monitor(*n):
+    if n is not None and not _auf_monitor(*n):       # monitor gone: back to the main monitor
+        try:
+            from katiecad.ui.kt import titelleiste
+            m = titelleiste.monitore()[0]
+            n = (m[0] + 60, m[1] + 60, n[2], n[3])
+            _zustand["normal"] = n
+        except Exception:
+            pass
+    if n is not None:
         def lage(_dt=None):
             try:
                 if not (leiste.maximiert or leiste.voll or leiste.gespannt) and \
