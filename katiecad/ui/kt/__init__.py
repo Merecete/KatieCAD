@@ -68,6 +68,69 @@ def oberflaeche_waehlen():
             print(f"[KatieCAD] Kivy nicht verfuegbar ({e!r}) - Tk-Oberflaeche wird verwendet.")
 
 
+def _kivy_create_window_quelle():
+    """Source of Kivy's WindowSDL.create_window - only for exactly Kivy 2.3.2 and only for the
+    known version (exactly one "*self.system_size," in the method). Reads the file: importing
+    kivy.core.window would already create the window, before the patch is in place. None if
+    the version is unknown."""
+    try:
+        import kivy
+        if kivy.__version__ != "2.3.2":
+            return None
+        # no find_spec here: importing the parent kivy.core.window would create the window
+        # before Config.custom_titlebar is set
+        pfad = os.path.join(os.path.dirname(kivy.__file__), "core", "window", "window_sdl2.py")
+        if not os.path.isfile(pfad):
+            return None
+        with open(pfad, "r", encoding="utf-8") as f:
+            text = f.read()
+        i = text.find("\n    def create_window(self, *largs):")
+        if i < 0:
+            return None
+        j = text.find("\n    def ", i + 10)
+        if j < 0:
+            j = len(text)
+        quelle = text[i + 1:j]
+        if quelle.count("*self.system_size,") != 1 or "w, h = self.system_size" not in quelle:
+            return None
+        if quelle.count("*self._win.get_window_pos(),") != 1:
+            return None
+        return quelle
+    except Exception:
+        return None
+
+
+def _kivy_create_window_patch_anwenden():
+    """Windows, Kivy 2.3.2: in create_window (branch else, own title bar) the SetWindowPos call
+    passes system_size (density-independent units) where pixels are expected - with a scaled
+    display the window shrinks on every size change (measured at 125 %: 1500 -> 1200 -> 960 ...).
+    Replaces the method in memory by the same source with the pixel size. -> True if active."""
+    quelle = _kivy_create_window_quelle()
+    if quelle is None:
+        return False
+    try:
+        import textwrap
+        import kivy.core.window.window_sdl2 as ws
+        from kivy.core.window import Window
+        if type(Window) is not ws.WindowSDL:
+            return False
+        neu = quelle.replace(
+            "*self.system_size,",
+            "int(round(w * self._density)), int(round(h * self._density)),")
+        # the position is density-independent too (measured: physical 100,50 reads 80,40):
+        # with the old code the window walked 80 -> 64 -> 51 -> 2 each time create_window ran
+        neu = neu.replace(
+            "*self._win.get_window_pos(),",
+            "*[int(round(_v * self._density)) for _v in self._win.get_window_pos()],")
+        g = dict(ws.__dict__)
+        g["__name__"] = ws.__name__
+        exec(compile(textwrap.dedent(neu), "<KatieCAD: Kivy create_window>", "exec"), g)
+        ws.WindowSDL.create_window = g["create_window"]
+        return True
+    except Exception:
+        return False
+
+
 def _kivy_vorbereiten():
     """Kivy settings that must be made before the Kivy window exists: no command line parsing and
     no log files of Kivy, plain mouse input (no touch emulation, no red dots on right click),
@@ -100,7 +163,16 @@ def _kivy_vorbereiten():
     Config.set("graphics", "maxfps", "60")
     # own title bar (titelleiste.py) - must be set before the window exists, so the module
     # (which needs the window) is not imported here
-    if os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system":
+    titel_system = os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() == "system"
+    if not titel_system and sys.platform.startswith("win") and _kivy_create_window_quelle() is None:
+        # Windows: the own title bar needs the in-memory create_window patch (below); only the
+        # known Kivy 2.3.2 source can be patched. Unknown version -> the system title bar,
+        # which needs no patch (measured correct).
+        os.environ["KATIECAD_TITELLEISTE"] = "system"
+        titel_system = True
+        print("[KatieCAD] Eigene Titelleiste nicht moeglich (Kivy-Fassung unbekannt) - "
+              "die System-Titelleiste wird verwendet.")
+    if not titel_system:
         Config.set("graphics", "custom_titlebar", "1")
         # borderless=1 wurde versucht (Flickern beim Start vermeiden), kostet aber den
         # nativen Rahmen: ohne WS_THICKFRAME kann das Fenster an den Raendern nicht mehr
@@ -173,6 +245,17 @@ def installieren():
     from kivy.core.window import Window      # raises/exits without a usable window provider
     if Window is None:
         raise RuntimeError("no Kivy window")
+    if os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system":
+        if not _kivy_create_window_patch_anwenden():
+            # the guard recognised the source but the patch did not apply: fall back to the
+            # system title bar (it needs no patch), as the guard itself would have done
+            print("[KatieCAD] Warnung: Kivy-Patch create_window nicht angewendet - "
+                  "die System-Titelleiste wird verwendet.")
+            os.environ["KATIECAD_TITELLEISTE"] = "system"
+            try:
+                Window.custom_titlebar = False
+            except Exception:
+                pass
     for k in echte:
         del sys.modules[k]
     from katiecad.ui.kt import tkmod, ttkmod, fontmod, dlgmod
