@@ -47,13 +47,6 @@ def lage_laden():
                    "maximiert": bool(d.get("maximiert", False))}
         except (KeyError, TypeError, ValueError):
             dat = None
-        if dat is not None:
-            try:
-                dat["dpi"] = int(d.get("dpi", 96))
-            except (TypeError, ValueError):
-                dat["dpi"] = 96
-            if dat["dpi"] <= 0:
-                dat["dpi"] = 96
         if dat is not None and (dat["w"] < 200 or dat["h"] < 150):
             dat = None
     dat = _zurueckschneiden(dat)
@@ -203,30 +196,7 @@ def aktuelle_lage_speichern(root=None):
     """Liest die aktuelle Lage des Hauptfensters und speichert sie (beim Beenden)."""
     dat = lage_lesen(root)
     if dat:
-        try:
-            dat["dpi"] = _fenster_dpi(root)
-        except Exception:
-            dat["dpi"] = 96
         lage_speichern(dat)
-
-
-def _fenster_dpi(root=None):
-    """DPI of the monitor the main window is on (Windows: GetDpiForWindow), 96 elsewhere / if
-    unknown. The geometry is stored in real pixels (GetWindowRect); with this DPI it becomes
-    the density-independent size Kivy's Config counts in - so the window keeps its apparent
-    size when it is reopened on a screen with another scaling."""
-    if not sys.platform.startswith("win"):
-        return 96
-    try:
-        import ctypes
-        u = ctypes.WinDLL("user32")
-        hwnd = _hwnd_kivy() or _hwnd_tk(root)
-        if not hwnd:
-            return 96
-        dpi = int(u.GetDpiForWindow(hwnd))
-        return dpi if dpi > 0 else 96
-    except Exception:
-        return 96
 
 
 # ------------------------------------------------------------ anwenden (Kivy)
@@ -237,12 +207,8 @@ def kivy_config_anwenden(Config):
     dat = lage_laden()
     if not dat:
         return False
-    # Die gemerkte Groesse ist in physikalischen Pixeln (GetWindowRect); Kivys Config
-    # width/height zaehlen in dichte-unabhaengigen Einheiten. Der DPI des Monitors beim
-    # Speichern macht daraus die richtige Groesse - auch auf einem anders skalierten Bildschirm.
-    dpi = int(dat.get("dpi", 96) or 96)
-    Config.set("graphics", "width", str(int(round(dat["w"] * 96.0 / dpi))))
-    Config.set("graphics", "height", str(int(round(dat["h"] * 96.0 / dpi))))
+    Config.set("graphics", "width", str(dat["w"]))
+    Config.set("graphics", "height", str(dat["h"]))
     if dat["maximiert"]:
         Config.set("graphics", "window_state", "maximized")
     else:
