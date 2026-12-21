@@ -27,7 +27,17 @@ def ui_skala_lesen():
         return 1.0
     if v >= 10:                                  # "150" = 150 %
         v /= 100.0
-    return min(3.0, max(1.0, round(v * 100) / 100.0))
+    v = min(3.0, max(1.0, round(v * 100) / 100.0))
+    # the screen must be able to hold the smallest usable window at that zoom (R1 of the
+    # epreuve 1026): a saved 300 % (or KATIECAD_UI_SKALA) stayed applied although the menu no
+    # longer offers it - bring it down to the largest size the work area accepts.
+    try:
+        erlaubt = erlaubte_ui_skalen()
+        if erlaubt and v > max(erlaubt):
+            v = max(erlaubt)
+    except Exception:
+        pass
+    return v
 
 
 _ret = [None]
@@ -89,6 +99,43 @@ def geraet(v):
     """Logical pixels -> device pixels (unchanged without zoom)."""
     f = ui_skala()
     return v if f == 1.0 else v * f
+
+
+def kivy_dichte():
+    """Density Kivy counts in: on Windows its dpi / 96 (125 % display scaling -> 1.25), 1.0
+    elsewhere (macOS handles Retina in retina_dichte(); the two must not add up). Kivy's
+    Window.size setter and its minimum sizes count in these density-independent units, while
+    reading Window.size gives the real (GL) pixels."""
+    import sys
+    if not sys.platform.startswith("win"):
+        return 1.0
+    try:
+        from kivy.core.window import Window
+        d = float(getattr(Window, "_density", 1.0) or 1.0)
+        return d if d > 0 else 1.0
+    except Exception:
+        return 1.0
+
+
+def px_vers_kivy(v):
+    """Real pixels -> the density-independent units of Kivy (Window.size, minimum sizes,
+    Config width/height). Accepts a number or a (w, h) tuple."""
+    d = kivy_dichte()
+    if d == 1.0:
+        return v
+    if isinstance(v, (tuple, list)):
+        return tuple(x / d for x in v)
+    return v / d
+
+
+def kivy_vers_px(v):
+    """Density-independent units of Kivy -> real pixels."""
+    d = kivy_dichte()
+    if d == 1.0:
+        return v
+    if isinstance(v, (tuple, list)):
+        return tuple(x * d for x in v)
+    return v * d
 
 
 def skalierung():
@@ -168,11 +215,93 @@ def virtueller_bildschirm():
     return _schirm_lesen()[1]
 
 
+def _arbeitsbereich_primaer():
+    """Work area (left, top, right, bottom) of the primary monitor in real pixels - Windows:
+    SystemParametersInfoW(SPI_GETWORKAREA). For the time before a window exists. Elsewhere /
+    if unknown: None."""
+    import sys
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.WinDLL("user32")
+        r = wintypes.RECT()
+        if not u.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0):
+            return None
+        if r.right <= r.left or r.bottom <= r.top:
+            return None
+        return (int(r.left), int(r.top), int(r.right), int(r.bottom))
+    except Exception:
+        return None
+
+
+def erlaubte_ui_skalen():
+    """Which of UI_SKALA_STUFEN the screen can hold: the smallest usable window (1010 x 600
+    application units, like app.MIN_FENSTER) enlarged by the zoom must fit into the work area
+    in real pixels. -> list of factors."""
+    ar = None
+    try:
+        ar = arbeitsbereich()
+    except Exception:
+        ar = None
+    if ar is None:
+        ar = _arbeitsbereich_primaer()
+    if ar is None:
+        return list(UI_SKALA_STUFEN)
+    aw, ah = ar[2] - ar[0], ar[3] - ar[1]
+    erlaubt = [s for s in UI_SKALA_STUFEN if 1010 * s <= aw and 600 * s <= ah]
+    return erlaubt or [UI_SKALA_STUFEN[0]]
+
+
+def arbeitsbereich():
+    """Work area (left, top, right, bottom) in real pixels of the monitor the KatieCAD window
+    is on - Windows: MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) and
+    GetMonitorInfoW(...).rcWork; the task bar is already excluded, wherever it is. None on
+    other systems or if it cannot be read."""
+    import sys
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.WinDLL("user32")
+        hwnd = None
+        try:
+            from kivy.core.window import Window
+            hwnd = int(Window._win.get_window_info().window)
+        except Exception:
+            hwnd = None
+        u.MonitorFromWindow.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        u.MonitorFromWindow.restype = ctypes.c_void_p
+        u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        u.GetMonitorInfoW.restype = wintypes.BOOL
+
+        class _MI(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+        hm = u.MonitorFromWindow(ctypes.c_void_p(hwnd) if hwnd else None, 2 if hwnd else 1)
+        if not hm:
+            return None
+        mi = _MI()
+        mi.cbSize = ctypes.sizeof(_MI)
+        if not u.GetMonitorInfoW(ctypes.c_void_p(hm), ctypes.byref(mi)):
+            return None
+        r = mi.rcWork
+        if r.right <= r.left or r.bottom <= r.top:
+            return None
+        return (int(r.left), int(r.top), int(r.right), int(r.bottom))
+    except Exception:
+        return None
+
+
 def auf_bildschirm(w, h):
     """Limits a wished window size to the screen so the program is never cut off. A window
     larger than the screen is shrunk by the system, but Kivy does not notice, so the top of
     the program would be cut off. macOS: menu bar, Dock and window frame are left out. Windows:
-    a small margin for the task bar. Elsewhere / if the size is unknown: unchanged.
+    the real work area of the monitor the window is on (task bar excluded, no hard-coded
+    margin). Elsewhere / if the size is unknown: unchanged.
     `w`, `h` are in device pixels.
     """
     import sys
@@ -196,10 +325,20 @@ def auf_bildschirm(w, h):
         return min(w, sw - 40), min(h, sh - 200)
     if sys.platform.startswith("win"):
         try:
-            sw, sh = bildschirm_groesse()
+            ar = arbeitsbereich()
+            if ar is not None:
+                aw, ah = max(1, ar[2] - ar[0]), max(1, ar[3] - ar[1])
+                if w > aw or h > ah:
+                    # the wish does not fit: use the whole work area (a window clamped in one
+                    # dimension only would leave a strip of the screen empty)
+                    return aw, ah
+                return w, h
+        except Exception:
+            pass
+        try:
+            sw, sh = bildschirm_groesse()          # fallback: the whole primary screen
             if sw > 0 and sh > 0:
-                # leave room for the task bar (below) and the window frame
-                return min(w, max(1, sw - 16)), min(h, max(1, sh - 60))
+                return min(w, sw), min(h, sh)
         except Exception:
             pass
     return w, h

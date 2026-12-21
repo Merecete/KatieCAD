@@ -316,11 +316,19 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 return res
             self.root.bind = _bind_mac
         self.root.title("KatieCAD")
+        # smallest usable window (toolbars and status bar stay readable); never larger than the screen
+        # (MUST come before geometry(): setting the minimum on Windows/Kivy can nudge the window
+        # size once - a geometry applied afterwards is then the final word)
+        try:
+            self.root.minsize(min(MIN_FENSTER[0], self.root.winfo_screenwidth()),
+                              min(MIN_FENSTER[1], max(400, self.root.winfo_screenheight() - 80)))
+        except tk.TclError:
+            pass
         # gemerkte Fensterlage (fenster_lage.py): im Kivy-Layer steht sie schon in der
         # Kivy-Config, bevor das Fenster gebaut wurde - hier nicht noch einmal aendern
         _lage = FENSTER_LAGE.lage_laden()
         if _lage is None:
-            self.root.geometry("1500x950")
+            self.root.geometry(self._standard_geometrie())
         elif not getattr(tk, "KT_SCHICHT", False):
             try:                      # echtes Tk: Lage und Zustand nachtragen
                 self.root.geometry(f"{_lage['w']}x{_lage['h']}+{_lage['x']}+{_lage['y']}")
@@ -328,12 +336,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     self.root.state("zoomed")
             except tk.TclError:
                 self.root.geometry("1500x950")
-        # smallest usable window (toolbars and status bar stay readable); never larger than the screen
-        try:
-            self.root.minsize(min(MIN_FENSTER[0], self.root.winfo_screenwidth()),
-                              min(MIN_FENSTER[1], max(400, self.root.winfo_screenheight() - 80)))
-        except tk.TclError:
-            pass
         farbschema_anwenden(lade_konfiguration().get("farbschema", "violett"))
         self.root.configure(bg=FARBEN["bg_dunkel"])
 
@@ -1757,7 +1759,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                             activebackground=FARBEN["cyan"],
                             activeforeground=FARBEN["bg_dunkel"])
         self._ui_skala_var = tk.StringVar(value=str(self._ui_skala_prozent()))
-        for _p in (100, 125, 150, 175, 200, 250, 300):
+        for _p in self._ui_skala_erlaubt():
             m_uiskala.add_radiobutton(label=f"{_p} %", value=str(_p), variable=self._ui_skala_var,
                                       command=self.ui_skala_setzen)
         m_einst.add_cascade(label=tr("menu.ansicht.uiskala"), menu=m_uiskala)
@@ -6052,6 +6054,51 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return sorted({el.etage for el in self._ctx_liste()
                        if isinstance(el, (Wand, Oeffnung, Decke, Treppe, Dach))})
 
+    def _standard_geometrie(self):
+        """Default window geometry when no window position is remembered: the work area of the
+        screen in application units (device pixels / interface zoom) - so the window fills the
+        screen at every interface size, 100 % included. A remembered size (fensterlage.json)
+        still wins."""
+        try:
+            from katiecad.ui.kt import _base
+            ar = _base.arbeitsbereich()
+            if ar:
+                f = max(0.01, self._ui_skala_prozent() / 100.0)
+                return f"{int((ar[2] - ar[0]) / f)}x{int((ar[3] - ar[1]) / f)}"
+        except Exception:
+            pass
+        return "1500x950"
+
+    def _ui_skala_erlaubt(self):
+        """The interface sizes the screen can hold. The smallest usable window (MIN_FENSTER,
+        1010 x 600 in application units) enlarged by the zoom must fit into the work area of
+        the monitor, in device pixels. A zoom that makes the program larger than the screen
+        cuts off the bottom of the window (measured on 1920x1080: 175 % already clipped,
+        200-300 % far beyond). -> list of percents from (100, 125, 150, 175, 200, 250, 300)."""
+        alle = (100, 125, 150, 175, 200, 250, 300)
+        try:
+            from katiecad.ui.kt import _base
+            ar = _base.arbeitsbereich()
+            if ar:
+                aw, ah = ar[2] - ar[0], ar[3] - ar[1]
+                erlaubt = [_p for _p in alle
+                           if MIN_FENSTER[0] * _p / 100.0 <= aw
+                           and MIN_FENSTER[1] * _p / 100.0 <= ah]
+                if erlaubt:
+                    return erlaubt
+        except Exception:
+            pass
+        try:                             # Tk layer: screen size as Tk reports it (device pixels)
+            aw, ah = int(self.root.winfo_screenwidth()), int(self.root.winfo_screenheight())
+            erlaubt = [_p for _p in alle
+                       if MIN_FENSTER[0] * _p / 100.0 <= aw
+                       and MIN_FENSTER[1] * _p / 100.0 <= ah]
+            if erlaubt:
+                return erlaubt
+        except Exception:
+            pass
+        return list(alle)
+
     def _ui_skala_prozent(self):
         """Saved zoom of the interface in percent (100 = off)."""
         try:
@@ -6060,7 +6107,16 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             v = float(roh.replace("%", "").replace(",", "."))
             if v < 10:
                 v *= 100
-            return int(min(300, max(100, round(v))))
+            p = int(min(300, max(100, round(v))))
+            try:                       # the screen may not hold that size (R1, epreuve 1026)
+                from katiecad.ui.kt import _base
+                erlaubt = [int(round(s * 100)) for s in _base.erlaubte_ui_skalen()]
+                if erlaubt and p not in erlaubt:
+                    kleiner = [e for e in erlaubt if e <= p]
+                    p = max(kleiner) if kleiner else min(erlaubt)
+            except Exception:
+                pass
+            return p
         except (ValueError, TypeError):
             return 100
 

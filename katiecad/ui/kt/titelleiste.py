@@ -817,7 +817,21 @@ def _rahmen_zurueck():
         # vergroessern: direkt auf das gemerkte Rechteck setzen und gleich danach nachziehen.
         gemerkt = bool(dat)
         if gemerkt:
-            x, y, w, h = dat["x"], dat["y"], dat["w"], dat["h"]
+            # Die gemerkte Groesse ist in echten Pixeln beim DPI des Speicherns (Feld "dpi").
+            # Kivy zaehlt in dichte-unabhaengigen Einheiten (Config: w*96/dpi); auf einem
+            # Bildschirm mit anderer Skalierung soll die Fenster dieselbe sichtbare Groesse
+            # behalten -> w * (jetzige Dichte / gespeicherte Dichte).
+            x, y = dat["x"], dat["y"]
+            w, h = dat["w"], dat["h"]
+            try:
+                from katiecad.ui.kt import _base as _kb
+                kd = _kb.kivy_dichte()
+                dg = float(dat.get("dpi", 96) or 96) / 96.0
+                if dg > 0 and abs(kd - dg) > 1e-9:
+                    w = int(round(w * kd / dg))
+                    h = int(round(h * kd / dg))
+            except Exception:
+                pass
         u32.SetWindowPos(
             hwnd,
             0,                                           # HWND_TOP
@@ -829,7 +843,7 @@ def _rahmen_zurueck():
         # wuerzlich vergroessern: kurz danach nachpruefen und auf das gemerkte Rechteck ziehen.
         from kivy.clock import Clock
         from ctypes import wintypes as _wt
-        ziel = (dat["x"], dat["y"], dat["w"], dat["h"])
+        ziel = (dat["x"], dat["y"], w, h)
         def _gerade(_dt):
             try:
                 if u32.IsZoomed(hwnd):
