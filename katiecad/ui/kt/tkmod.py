@@ -36,45 +36,6 @@ TclVersion = 8.6
 wantobjects = 1
 
 
-def _fensterrahmen():
-    """Was SDL unter Windows zur Mindestgroesse addiert: AdjustWindowRectExForDpi mit dem Stil
-    des Fensters beim DPI seines Monitors. SDL rechnet die Mindestgroesse als Kundengroesse und
-    addiert den Standardrahmen - auch bei eigener Titelleiste, deren Kundenflaeche das ganze
-    Fenster bedeckt. (Am 125-%-Bildschirm: 18 x 48.)"""
-    try:
-        import ctypes
-        from ctypes import wintypes
-        u = ctypes.WinDLL("user32")
-        hwnd = int(Window._win.get_window_info().window)
-        style = int(u.GetWindowLongW(hwnd, -16)) & 0xFFFFFFFF
-        ex = int(u.GetWindowLongW(hwnd, -20)) & 0xFFFFFFFF
-        r = wintypes.RECT(0, 0, 100, 100)
-        try:
-            dpi = int(u.GetDpiForWindow(hwnd)) or 96
-        except Exception:
-            dpi = 96
-        ok = 0
-        try:
-            f = u.AdjustWindowRectExForDpi
-            f.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD, wintypes.BOOL,
-                          wintypes.DWORD, wintypes.UINT]
-            f.restype = wintypes.BOOL
-            ok = f(ctypes.byref(r), style, False, ex, dpi)
-        except Exception:
-            ok = 0
-        if not ok:
-            r = wintypes.RECT(0, 0, 100, 100)
-            f2 = u.AdjustWindowRectEx
-            f2.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD, wintypes.BOOL,
-                           wintypes.DWORD]
-            f2.restype = wintypes.BOOL
-            if not f2(ctypes.byref(r), style, False, ex):
-                return (0, 0)
-        return (r.right - r.left - 100, r.bottom - r.top - 100)
-    except Exception:
-        return (0, 0)
-
-
 def _kleinste_groesse(breite, hoehe):
     """Set Window.minimum_width / minimum_height.
 
@@ -1810,30 +1771,13 @@ class Tk(Wm, Misc, GeometrieMixin):
         if self._kt_geo_gesetzt:
             w, h = self._kt_geo_gesetzt
             h += self._kt_titel_h             # geometry() means the content, as under Tk
-            system_rahmen = False
             if self is _base.ROOT[0]:
                 pf = _base.punkt_faktor()                 # macOS: not larger than the screen (points)
                 gw, gh = _base.auf_bildschirm(w * pf, h * pf)
-                if sys.platform.startswith("win") and getattr(self, "_kt_leiste", None) is None:
-                    # system title bar: Window.size is the client area; the native frame sits
-                    # around it and belongs to the work area too
-                    system_rahmen = True
-                    ar = _base.arbeitsbereich()
-                    if ar is not None:
-                        fw, fh = _fensterrahmen()
-                        gw = min(gw, max(1, (ar[2] - ar[0]) - fw))
-                        gh = min(gh, max(1, (ar[3] - ar[1]) - fh))
                 w, h = gw / pf, gh / pf
             wunsch = (int(round(_base.geraet(w))), int(round(_base.geraet(h))))
             d = _base.retina_dichte()
             gesetzt = wunsch if d == 1.0 else (int(round(wunsch[0] / d)), int(round(wunsch[1] / d)))
-            if d == 1.0:                # Windows: Window.size counts in density-independent units
-                if system_rahmen:
-                    # abrunden: mit dem Systemrahmen darf die Summe die Arbeitsflaeche nicht
-                    # um ein Pixel uebersteigen (1902 / 1.25 = 1521.6 -> 1522 -> 1902.5 -> 1921)
-                    gesetzt = tuple(int(v) for v in _base.px_vers_kivy(gesetzt))
-                else:
-                    gesetzt = tuple(int(round(v)) for v in _base.px_vers_kivy(gesetzt))
             try:
                 # macOS Retina: Window.size is read in pixels, the SDL window is set in points
                 Window.size = gesetzt
@@ -1852,54 +1796,19 @@ class Tk(Wm, Misc, GeometrieMixin):
                         pass
                 Clock.schedule_once(pruefen, 0.4)
             self._kt_k_groesse(Window, w, h)
-            Clock.schedule_once(lambda _dt: self._kt_fenster_platzieren(), 0.25)
         if self._kt_pos_gesetzt:
             try:
                 Window.left, Window.top = self._kt_pos_gesetzt
             except Exception:
                 pass
 
-    def _kt_fenster_platzieren(self):
-        """Keep the window inside the work area of its monitor: after geometry() the window
-        can stick out (with the system title bar nothing places it at all, with the own title
-        bar it ends at (2,-2): 2 px missing below, 2 px above the screen)."""
-        if not sys.platform.startswith("win") or self._kt_pos_gesetzt:
-            return
-        try:
-            from katiecad.ui.kt import titelleiste as _tl
-            ar = _base.arbeitsbereich()
-            r = _tl._fenster_rechteck()
-            if ar is None or r is None:
-                return
-            ww, hh = r[2] - r[0], r[3] - r[1]
-            xx = max(ar[0], min(r[0], ar[2] - ww))
-            yy = max(ar[1], min(r[1], ar[3] - hh))
-            if (xx, yy) != (r[0], r[1]):
-                _tl._fenster_rechteck((xx, yy, xx + ww, yy + hh))
-        except Exception:
-            pass
-
     def minsize(self, width=None, height=None):
         if width is None:
             return self._kt_minsize
         self._kt_minsize = (max(1, int(width)), max(1, int(height or 1)))
         try:
-            bw = self._kt_minsize[0] * _base.punkt_faktor()
-            bh = self._kt_minsize[1] * _base.punkt_faktor()
-            # never demand more than the work area of the monitor: SDL adds the standard frame
-            # to the minimum (AdjustWindowRectExForDpi) and with a big interface zoom the
-            # minimum would otherwise exceed the display
-            try:
-                ar = _base.arbeitsbereich()
-                if ar is not None:
-                    fw, fh = _fensterrahmen()
-                    bw = min(bw, max(1, (ar[2] - ar[0]) - fw))
-                    bh = min(bh, max(1, (ar[3] - ar[1]) - fh))
-            except Exception:
-                pass
-            # abrunden: the minimum is a limit, not a wish - rounding up would exceed the
-            # work area again by a pixel (1902 / 1.25 = 1521.6 -> 1522 -> 1902.5 -> 1921)
-            _kleinste_groesse(*tuple(int(v) for v in _base.px_vers_kivy((bw, bh))))
+            _kleinste_groesse(int(round(self._kt_minsize[0] * _base.punkt_faktor())),
+                              int(round(self._kt_minsize[1] * _base.punkt_faktor())))
         except Exception:
             pass
 
