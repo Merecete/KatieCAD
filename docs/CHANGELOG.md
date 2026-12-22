@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.6
+- 3D Objekte lassen sich nun auch als .dxf Datei importieren/exportieren. Zuvor war dies nur in 2D möglich.
+- Fensterverhalten wurde verbessert. Das Fenster überlappte am Bildschirmrand, nachdem man es zunächst maximiert gestartet und anschließend wieder verkleinert hatte. 
+
 ## 1.2.5
 - Das Fensterverhalten wurde verbessert. Nach einem Neustart öffnen sich Fenster nun an derselben Position, an der sie zuvor geschlossen wurden.
 - Mauszeiger im Werkzeugbereich gefixt. Die Maus und die Cursorlinie waren systemtechnisch getrennt und dadurch bei der Bedienung versetzt. 
