@@ -731,6 +731,7 @@ On the Mac use **Cmd** instead of **Ctrl**. A searchable complete list of all ke
 
 - **Everything is too small (4K screen):** Under **Settings › Interface size** choose 150 % or 200 % and restart.
 - **The display is wrong on the Mac:** Untick **Settings › Sharp display (Retina)** and restart.
+- **The window causes problems (size, position, full screen):** By default KatieCAD draws its own window frame. Untick **Settings › Own KatieCAD window frame** and restart; KatieCAD then uses the normal frame of your system. Tick it again to switch back at any time.
 - **The 3D view is jerky or shows errors:** KatieCAD draws 3D with the graphics card. If an error occurs, it switches to a classic display by itself. You can also switch off graphics card drawing by starting KatieCAD with the environment variable `KATIECAD_GPU3D=0`.
 - **The menu bar looks different on Linux:** KatieCAD draws it itself there. If you want the standard Tk menus, start with `KATIECAD_NATIVE_MENU=1`.
 - **Full screen cannot be left:** Press F11 or choose **View › Full screen**.

@@ -731,6 +731,7 @@ Auf dem Mac nimmst du **Cmd** statt **Strg**. Eine durchsuchbare Gesamtliste all
 
 - **Alles ist zu klein (4K-Bildschirm):** Stelle unter **Einstellungen › Oberflächengröße** 150 % oder 200 % ein und starte neu.
 - **Auf dem Mac ist die Darstellung fehlerhaft:** Schalte unter **Einstellungen › Scharfe Darstellung (Retina)** den Haken aus und starte neu.
+- **Das Fenster macht Probleme (Größe, Position, Vollbild):** KatieCAD zeichnet standardmäßig einen eigenen Fensterrahmen. Schalte unter **Einstellungen › Eigener KatieCAD-Fensterrahmen** den Haken aus und starte neu, dann verwendet KatieCAD den normalen Rahmen deines Systems. Mit dem Haken wechselst du jederzeit zurück.
 - **Die 3D-Ansicht ruckelt oder zeigt Fehler:** KatieCAD zeichnet 3D mit der Grafikkarte. Gibt es dabei einen Fehler, schaltet es von selbst auf eine klassische Darstellung um. Du kannst die Grafikkartenzeichnung auch abschalten, indem du KatieCAD mit der Umgebungsvariable `KATIECAD_GPU3D=0` startest.
 - **Unter Linux sieht die Menüleiste anders aus:** KatieCAD zeichnet sie dort selbst. Wer die Standardmenüs von Tk möchte, startet mit `KATIECAD_NATIVE_MENU=1`.
 - **Vollbild lässt sich nicht beenden:** Drücke F11 oder wähle **Ansicht › Vollbild**.

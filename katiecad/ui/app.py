@@ -284,6 +284,12 @@ def _etage_aus(app, el):
 
 
 # cheap geometry types whose bounding box is checked when loading (see _dict_zu_element)
+def _titelleiste_aktiv():
+    """Settings > Own window frame: state of the check mark (default on)."""
+    from katiecad.ui.kt import _base
+    return _base.titelleiste_gewuenscht()
+
+
 def _retina_aktiv():
     """Settings > Sharp display: state of the check mark (default on, KATIECAD_RETINA=0 off)."""
     roh = os.environ.get("KATIECAD_RETINA", "").strip().lower()
@@ -1765,6 +1771,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._retina_var = tk.BooleanVar(value=_retina_aktiv())
             m_einst.add_checkbutton(label=tr("menu.einst.retina"), variable=self._retina_var,
                                     command=self.retina_setzen)
+        self._titelleiste_var = tk.BooleanVar(value=_titelleiste_aktiv())
+        m_einst.add_checkbutton(label=tr("menu.einst.titelleiste"), variable=self._titelleiste_var,
+                                command=self.titelleiste_setzen)
         m_einst.add_checkbutton(label=tr("menu.einst.leistung"), variable=self.leistung_var,
                                 command=self.redraw)
         m_einst.add_separator()
@@ -6105,6 +6114,16 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             pass
         messagebox.showinfo(tr("mcp.titel"), tr("mcp.text", port=port, token=token,
                                                 befehl=befehl, bruecke=bruecke), parent=self.root)
+
+    def titelleiste_setzen(self):
+        """Settings > Own window frame: KatieCAD frame or the one of the system, applies after a restart."""
+        daten = lade_konfiguration()
+        daten["eigene_titelleiste"] = bool(self._titelleiste_var.get())
+        speichere_konfiguration(daten)
+        try:
+            messagebox.showinfo(tr("menu.einst.titelleiste"), tr("msg.titelleiste"))
+        except Exception:
+            pass
 
     def retina_setzen(self):
         """Settings > Sharp display (macOS): high-dpi drawing on / off, applies after a restart."""

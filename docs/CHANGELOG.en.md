@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.6
+- New: **Switchable window frame:** under Settings › “Own KatieCAD window frame” you can switch between the KatieCAD frame (default) and the normal frame of the system, effective after a restart. If the window causes problems, simply switch it off.
 - New: **Logo in the title block of a single drawing:** the “Attributes” dialog of the title block now has a “Company logo” row to choose and remove the picture. In a project the logo of the project properties still applies.
 - New: **DXF/DWG export with model area and layouts:** when exporting as DXF or DWG a dialog asks whether the model area, individual layouts or both are written. Layouts are written as real paper-space layouts with sheet size; in DWG one layout goes into paper space, further ones are placed as sheets next to the model (with a notice).
 - New: **DWG with 3D:** if the drawing contains 3D bodies or layouts, the DWG is written in format R2000. The former R2018 silently dropped 3D faces.

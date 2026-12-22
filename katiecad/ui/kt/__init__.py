@@ -100,7 +100,7 @@ def _kivy_vorbereiten():
     Config.set("graphics", "maxfps", "60")
     # own title bar (titelleiste.py) - must be set before the window exists, so the module
     # (which needs the window) is not imported here
-    if os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system":
+    if _base.titelleiste_gewuenscht():
         Config.set("graphics", "custom_titlebar", "1")
         # borderless=1 wurde versucht (Flickern beim Start vermeiden), kostet aber den
         # nativen Rahmen: ohne WS_THICKFRAME kann das Fenster an den Raendern nicht mehr

@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.6
+- Neu: **Fensterrahmen umschaltbar:** Unter Einstellungen › „Eigener KatieCAD-Fensterrahmen“ lässt sich zwischen dem KatieCAD-Rahmen (Standard) und dem normalen Rahmen des Systems wechseln, wirksam nach einem Neustart. Bei Problemen mit dem Fenster einfach ausschalten.
 - Neu: **Logo im Schriftkopf einer Einzelzeichnung:** Im Dialog „Attribute“ des Schriftkopfs gibt es jetzt die Zeile „Firmen-Logo“ zum Wählen und Entfernen des Bildes. In einem Projekt bleibt das Logo aus den Projekteigenschaften maßgebend.
 - Neu: **DXF/DWG-Export mit Modellbereich und Layouts:** Beim Export als DXF oder DWG fragt ein Dialog, ob Modellbereich, einzelne Layouts oder beides geschrieben wird. Layouts werden als echte Papierbereich-Layouts mit Blattgröße geschrieben; in DWG ein Layout im Papierbereich, weitere als Blätter neben dem Modell (mit Hinweis).
 - Neu: **DWG mit 3D:** Enthält die Zeichnung 3D-Körper oder Layouts, wird das DWG im Format R2000 geschrieben. Das bisherige R2018 ließ 3D-Flächen stillschweigend weg.

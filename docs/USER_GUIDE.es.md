@@ -731,6 +731,7 @@ En el Mac usa **Cmd** en lugar de **Ctrl**. Una lista completa con búsqueda de 
 
 - **Todo es demasiado pequeño (pantalla 4K):** En **Configuración › Tamaño de la interfaz** elige 150 % o 200 % y reinicia.
 - **En el Mac la visualización es incorrecta:** Desmarca **Configuración › Visualización nítida (Retina)** y reinicia.
+- **La ventana da problemas (tamaño, posición, pantalla completa):** Por defecto KatieCAD dibuja su propio marco de ventana. Desmarca **Configuración › Marco de ventana propio de KatieCAD** y reinicia; KatieCAD usa entonces el marco normal de tu sistema. Vuelve a marcarlo para cambiar de nuevo en cualquier momento.
 - **La vista 3D va a saltos o muestra errores:** KatieCAD dibuja el 3D con la tarjeta gráfica. Si se produce un error, cambia sola a una visualización clásica. También puedes desactivar el dibujo con la tarjeta gráfica iniciando KatieCAD con la variable de entorno `KATIECAD_GPU3D=0`.
 - **En Linux la barra de menús tiene otro aspecto:** KatieCAD la dibuja allí por sí misma. Si prefieres los menús estándar de Tk, inicia con `KATIECAD_NATIVE_MENU=1`.
 - **No se puede salir de la pantalla completa:** Pulsa F11 o elige **Ver › Pantalla completa**.

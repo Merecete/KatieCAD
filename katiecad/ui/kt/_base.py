@@ -30,6 +30,21 @@ def ui_skala_lesen():
     return min(3.0, max(1.0, round(v * 100) / 100.0))
 
 
+def titelleiste_gewuenscht():
+    """Own KatieCAD window frame (title bar)? On by default; the system frame with
+    KATIECAD_TITELLEISTE=system or the setting `eigene_titelleiste` = false of the configuration
+    file (Settings menu, applies after a restart)."""
+    import os
+    roh = os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower()
+    if roh:
+        return roh != "system"
+    try:
+        from katiecad.common import config
+        return bool(config.lade_konfiguration().get("eigene_titelleiste", True))
+    except Exception:
+        return True
+
+
 _ret = [None]
 
 

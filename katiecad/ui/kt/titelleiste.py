@@ -75,9 +75,10 @@ def _user32():
 
 
 def gewuenscht():
-    """Own title bar? Default: yes on every system; KATIECAD_TITELLEISTE=system uses the one of
-    the operating system."""
-    return os.environ.get("KATIECAD_TITELLEISTE", "").strip().lower() != "system"
+    """Own title bar? Default: yes on every system; the one of the operating system with
+    KATIECAD_TITELLEISTE=system or Settings > Own window frame switched off."""
+    from katiecad.ui.kt import _base
+    return _base.titelleiste_gewuenscht()
 
 
 _monitor_cache = [0.0, []]
