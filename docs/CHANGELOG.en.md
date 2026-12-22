@@ -1,5 +1,9 @@
 # Changes
 
+## 1.2.6
+- 3D objects can now also be imported/exported as .dxf files. Previously, this was only possible in 2D.
+- Window behavior has been improved. Previously, a window would overlap the edge of the screen if it was initially launched in a maximized state and subsequently resized to be smaller.
+
 ## 1.2.5
 - Window behavior improved. Upon restart, windows now open in the same position where they were previously closed.
 - Fixed the mouse pointer in the tool area. The mouse position and the cursor line were technically decoupled, causing them to be misaligned during use.
