@@ -353,7 +353,7 @@ In the **model** (menu **View › Model**) you draw at full size. The **layout**
 
 The supplied title blocks have a frame for your logo in the *Company* field.
 
-- **Single drawing:** Double click the frame, then choose the picture in the file dialog. A right click on the title block offers *Choose logo* and *Remove logo*.
+- **Single drawing:** Double click the frame, then choose the picture in the file dialog. A right click on the title block offers *Choose logo* and *Remove logo*. You can also set the logo in the **Attributes** dialog of the title block (double click the title block) in the row *Company logo* with *Choose picture …* or *Remove*. In a project that row only shows a note that the logo comes from the project properties.
 - **Project:** Choose the logo once under **Project › Project properties… › Company logo**. It then applies automatically to all sheets and report pages with such a title block. In a project, a double click on the frame opens the project properties.
 
 Title blocks that you inserted before this function do not have a logo frame yet. In that case insert the title block again with **Frame + title block…**.

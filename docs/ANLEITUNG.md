@@ -353,7 +353,7 @@ Im **Modell** (Menü **Ansicht › Modell**) zeichnest du in Originalgröße. Da
 
 Die mitgelieferten Schriftköpfe haben im Feld *Firma* einen Rahmen für dein Logo.
 
-- **Einzelne Zeichnung:** Doppelklick auf den Rahmen, dann im Dateidialog das Bild wählen. Rechtsklick auf den Schriftkopf bietet *Logo wählen* und *Logo entfernen*.
+- **Einzelne Zeichnung:** Doppelklick auf den Rahmen, dann im Dateidialog das Bild wählen. Rechtsklick auf den Schriftkopf bietet *Logo wählen* und *Logo entfernen*. Du kannst das Logo auch im Dialog **Attribute** des Schriftkopfs (Doppelklick auf den Schriftkopf) in der Zeile *Firmen-Logo* mit *Bild wählen …* bzw. *Entfernen* einstellen. In einem Projekt steht dort stattdessen ein Hinweis, dass das Logo aus den Projekteigenschaften kommt.
 - **Projekt:** Wähle das Logo einmal unter **Projekt › Projekteigenschaften… › Firmen-Logo**. Es gilt dann automatisch für alle Blätter und Berichtsseiten mit einem solchen Schriftkopf. Ein Doppelklick auf den Rahmen öffnet in einem Projekt die Projekteigenschaften.
 
 Schriftköpfe, die du vor dieser Funktion eingefügt hast, haben noch keinen Logo-Rahmen. Füge in diesem Fall den Schriftkopf mit **Rahmen + Schriftkopf…** neu ein.

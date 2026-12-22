@@ -12450,11 +12450,19 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 return
             ref = mit[0]
         self._varianten_abgleichen(ref)
+        felder = TB.logo_felder(ref) if TB.is_title_block(ref) else []
+        logo = None
+        if felder:
+            logo = {"bild": felder[0].bild, "projekt": self.projekt is not None}
         dlg = BlockAttributeDialog(self.root, ref,
-                                   ausschliessen=self._attr_ausschluss(ref))
+                                   ausschliessen=self._attr_ausschluss(ref), logo=logo)
         if dlg.result is None:
             return
         self._snapshot()
+        if dlg.logo_neu is not None and logo is not None and not logo["projekt"]:
+            for c in felder:
+                c.bild = dict(dlg.logo_neu) if dlg.logo_neu else None
+            ref._cache = None
         if dlg.variante is not None:
             ref.setze_variante(dlg.variante)
         ref.setze_attribute(dlg.result)

@@ -353,7 +353,7 @@ En el **modelo** (menú **Ver › Modelo**) dibujas a tamaño real. La **present
 
 Los cajetines suministrados tienen en el campo *Empresa* un marco para tu logotipo.
 
-- **Dibujo individual:** Haz doble clic en el marco y elige la imagen en el cuadro de archivos. Un clic derecho en el cajetín ofrece *Elegir logotipo* y *Quitar logotipo*.
+- **Dibujo individual:** Haz doble clic en el marco y elige la imagen en el cuadro de archivos. Un clic derecho en el cajetín ofrece *Elegir logotipo* y *Quitar logotipo*. También puedes ajustar el logotipo en el cuadro de diálogo **Atributos** del cajetín (doble clic en el cajetín), en la fila *Logotipo de la empresa*, con *Elegir imagen …* o *Quitar*. En un proyecto esa fila solo indica que el logotipo viene de las propiedades del proyecto.
 - **Proyecto:** Elige el logotipo una vez en **Proyecto › Propiedades del proyecto… › Logotipo de la empresa**. Vale entonces automáticamente para todas las hojas y páginas de informe con un cajetín así. En un proyecto, un doble clic en el marco abre las propiedades del proyecto.
 
 Los cajetines que insertaste antes de esta función aún no tienen marco de logotipo. En ese caso inserta de nuevo el cajetín con **Marco + cajetín…**.

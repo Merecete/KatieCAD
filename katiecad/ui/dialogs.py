@@ -2244,9 +2244,11 @@ class BlockAttributeDialog(tk.Toplevel):
     result: dict {TAG: value} or None.
     """
 
-    def __init__(self, parent, ref, titel=None, ausschliessen=()):
+    def __init__(self, parent, ref, titel=None, ausschliessen=(), logo=None):
         super().__init__(parent)
         self.result = None
+        self.logo_neu = None          # None = unchanged, dict = new picture, False = remove
+        self._logo = logo             # None (no logo field) or {"bild": dict | None, "projekt": bool}
         self.ausgeblendet = set()
         self._ausschluss = set(ausschliessen or ())
         self.title(titel or tr("dlg.attedit.titel", name=ref.block_name))
@@ -2302,6 +2304,24 @@ class BlockAttributeDialog(tk.Toplevel):
         if not self._vars:
             ttk.Label(f, text=tr("dlg.attedit.keine"),
                       style="Hint.TLabel").grid(row=0, column=0)
+
+        if logo is not None:                         # logo field of a title block
+            ttk.Label(f, text=tr("dlg.pe.logo")).grid(
+                row=zeile, column=0, sticky=tk.W, pady=(10, 3), padx=(0, 10))
+            lf = ttk.Frame(f)
+            lf.grid(row=zeile, column=1, columnspan=2, sticky=tk.W, pady=(10, 3))
+            self._v_logo = tk.StringVar()
+            ttk.Label(lf, textvariable=self._v_logo).pack(side=tk.LEFT, padx=(0, 10))
+            if logo["projekt"]:
+                ttk.Label(lf, text=tr("dlg.attedit.logo.projekt"), style="Hint.TLabel",
+                          wraplength=260, justify=tk.LEFT).pack(side=tk.LEFT)
+            else:
+                ttk.Button(lf, text=tr("dlg.pe.logo.waehlen"),
+                           command=self._logo_waehlen).pack(side=tk.LEFT, padx=(0, 4))
+                ttk.Button(lf, text=tr("dlg.pe.logo.entfernen"),
+                           command=self._logo_entfernen).pack(side=tk.LEFT)
+            self._logo_text(logo["bild"])
+            zeile += 1
 
         # Device (block with electrical mask): main or auxiliary device
         self.rolle = None
@@ -2369,6 +2389,35 @@ class BlockAttributeDialog(tk.Toplevel):
         self._scroll.anpassen(max_h)
         _zentrieren(self, parent)
         self.wait_window(self)
+
+    def _logo_text(self, bild):
+        if bild:
+            self._v_logo.set(tr("dlg.pe.logo.vorhanden", b=bild.get("pw", 0), h=bild.get("ph", 0)))
+        else:
+            self._v_logo.set(tr("dlg.pe.logo.keins"))
+
+    def _logo_waehlen(self):
+        from katiecad.fileio import bild_import
+        titel = tr("dlg.pe.logo")
+        if not bild_import.PIL_OK:
+            messagebox.showwarning(titel, tr("txt.0094"), parent=self)
+            return
+        pfad = filedialog.askopenfilename(
+            parent=self, title=titel,
+            filetypes=[(tr("txt.0197"), bild_import.ENDUNGEN), (tr("txt.0198"), "*.*")])
+        if not pfad:
+            return
+        try:
+            bild = bild_import.lade_logo(pfad)
+        except RuntimeError as ex:
+            messagebox.showerror(titel, str(ex), parent=self)
+            return
+        self.logo_neu = bild
+        self._logo_text(bild)
+
+    def _logo_entfernen(self):
+        self.logo_neu = False
+        self._logo_text(None)
 
     def _ok(self):
         if self._v_variante is not None:

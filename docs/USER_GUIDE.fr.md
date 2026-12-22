@@ -353,7 +353,7 @@ Dans le **modèle** (menu **Affichage › Modèle**), vous dessinez en grandeur 
 
 Les cartouches fournis ont dans le champ *Société* un cadre pour votre logo.
 
-- **Dessin individuel :** Double-cliquez sur le cadre, puis choisissez l'image dans la boîte de dialogue de fichiers. Un clic droit sur le cartouche propose *Choisir le logo* et *Supprimer le logo*.
+- **Dessin individuel :** Double-cliquez sur le cadre, puis choisissez l'image dans la boîte de dialogue de fichiers. Un clic droit sur le cartouche propose *Choisir le logo* et *Supprimer le logo*. Vous pouvez aussi régler le logo dans la boîte de dialogue **Attributs** du cartouche (double-clic sur le cartouche), ligne *Logo de l'entreprise*, avec *Choisir l'image …* ou *Supprimer*. Dans un projet, cette ligne indique seulement que le logo provient des propriétés du projet.
 - **Projet :** Choisissez le logo une fois sous **Projet › Propriétés du projet… › Logo de l'entreprise**. Il vaut alors automatiquement pour toutes les feuilles et pages de rapport avec un tel cartouche. Dans un projet, un double-clic sur le cadre ouvre les propriétés du projet.
 
 Les cartouches que vous avez insérés avant cette fonction n'ont pas encore de cadre de logo. Dans ce cas, insérez de nouveau le cartouche avec **Cadre + cartouche…**.

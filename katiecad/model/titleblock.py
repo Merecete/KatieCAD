@@ -385,6 +385,14 @@ def make_logo(project):
     return b if isinstance(b, dict) and b.get("daten") else None
 
 
+def logo_felder(block):
+    """All logo fields of a title block (current content and every variant)."""
+    out = []
+    for liste in [block.elemente] + [els for _n, els in block.varianten]:
+        out += [c for c in liste if isinstance(c, LogoFeld)]
+    return out
+
+
 def standalone_defaults(lang="en", today=None):
     """Start values of a sheet that is opened WITHOUT a project: they are only entered while the
     field is still empty, so that everything can be changed by hand."""
