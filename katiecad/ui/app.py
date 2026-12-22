@@ -2819,6 +2819,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._3d_var_holen().set(bool(vp3 is not None and getattr(vp3, "ansicht3d", None)))
         elif not self._ist_layout() and self._ansicht3d is None:
             self._3d_var_holen().set(False)
+        # Beim Ansichtwechsel die 2D-Werkzeuge neu freischalten bzw. sperren
+        # (werkzeuge_fuer_3d): sonst bleiben die Symbole nach
+        # Modell -> 3D -> Layout -> Modell ausgegraut, obwohl das 3D-Fenster
+        # schon geschlossen ist.
+        self.werkzeuge_fuer_3d()
         if self._ist_layout():
             idx = self._layout_index()
             if 0 <= idx < len(self.layouts):
