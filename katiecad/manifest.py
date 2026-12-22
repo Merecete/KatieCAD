@@ -4,7 +4,7 @@ katiecad/manifest.py - Central list of all modules + version.
 Used for a start-up self-check: are all modules present?
 """
 
-VERSION = "1.2.5"
+VERSION = "1.2.6"
 
 MODULE = {
     "katiecad.ui.app":            "CadApp: UI, events, tools, state, main()",

@@ -7,7 +7,9 @@ Supported (DXF):
   LINE, CIRCLE, ARC, ELLIPSE, SPLINE, LWPOLYLINE, POLYLINE (2D/3D, with
   bulges), TEXT, MTEXT, ATTRIB, HATCH, SOLID/TRACE, 3DFACE, LEADER,
   MLEADER, DIMENSION (as geometry), INSERT/MINSERT (resolved,
-  also nested).
+  also nested). 3D entities (3DSOLID, BODY, REGION, MESH, POLYFACE,
+  POLYMESH, 3D polylines and 3D 3DFACE/SOLID/TRACE/LINE) are imported as
+  3D bodies (Koerper3D, art "netz"); flat geometry stays 2D as before.
 In addition: layer colours (ACI/RGB), layers off/frozen, line types,
 line weights, units ($INSUNITS -> mm), OCS (extrusion -Z),
 damaged files via ezdxf.recover.
@@ -26,6 +28,7 @@ from collections import Counter
 
 from katiecad.model.core import (
     FARBEN, ZEICHEN_FARBE, Layer, Linie, Kreis, Bogen, Polylinie, Text, Schraffur,
+    Koerper3D,
 )
 
 try:
@@ -123,6 +126,44 @@ def _extrusion_z(e):
     except Exception:
         pass
     return 1.0
+
+
+def _ocs_wcs(n, x, y, z):
+    """Transforms a point from the object coordinate system (normal `n`) into the world coordinate system."""
+    nx, ny, nz = (float(c) for c in n)
+    ln = (nx * nx + ny * ny + nz * nz) ** 0.5
+    if ln < 1e-12:
+        return (x, y, z)
+    nx, ny, nz = nx / ln, ny / ln, nz / ln
+    if abs(nx) + abs(ny) < 1e-9:                  # (0, 0, +-1)
+        return (x, y, z) if nz > 0 else (x, -y, -z)
+    inv = 1.0 / (nx * nx + ny * ny) ** 0.5        # u = (-ny, nx, 0) / |..|
+    ux, uy = -ny * inv, nx * inv
+    vx, vy, vz = -nz * uy, nz * ux, nx * uy - ny * ux   # v = n x u
+    return (ux * x + vx * y + nx * z,
+            uy * x + vy * y + ny * z,
+            nz * z)
+
+
+def _flach(punkte, tol=1e-7):
+    """True if all points lie in the plane z = 0 (within tolerance)."""
+    for p in punkte:
+        z = p[2] if len(p) > 2 else 0.0
+        if abs(z) > tol:
+            return False
+    return True
+
+
+def _kanten_aus_flaeche(flaeche):
+    """The edges of the given faces (each face: sequence of point indices), deduplicated and sorted."""
+    kanten = set()
+    for f in flaeche:
+        n = len(f)
+        for i in range(n):
+            a, b = f[i], f[(i + 1) % n]
+            if a != b:
+                kanten.add((a, b) if a < b else (b, a))
+    return [[a, b] for a, b in sorted(kanten)]
 
 
 # ============================================================
@@ -228,6 +269,32 @@ class DxfImporter:
     def _p(self, v):
         return (float(v[0]) * self.faktor, float(v[1]) * self.faktor)
 
+    def _punkt3(self, e, v):
+        """3D point in world coordinates (respects the entity's OCS), scaled to mm."""
+        x, y = float(v[0]), float(v[1])
+        try:
+            z = float(v[2])
+        except (IndexError, TypeError):
+            z = 0.0
+        try:
+            if e.dxf.hasattr("extrusion"):
+                x, y, z = _ocs_wcs(e.dxf.extrusion, x, y, z)
+        except Exception:
+            pass
+        return (x * self.faktor, y * self.faktor, z * self.faktor)
+
+    def _netz3d(self, e, punkte, kanten=None, flaeche=None, bez=""):
+        """Free mesh as a 3D body (Koerper3D, art "netz")."""
+        if kanten is None:
+            kanten = _kanten_aus_flaeche(flaeche or [])
+        return self._add(Koerper3D(
+            "netz",
+            netzdaten={"p": [[float(c) for c in p] for p in punkte],
+                       "k": [[int(i), int(j)] for i, j in kanten],
+                       "f": [[int(i) for i in f] for f in (flaeche or [])
+                             if len(f) >= 3]},
+            bez=bez or self._typ(e), **self._attr(e)))
+
     # ---- Main loop ---------------------------------------------
     def importiere(self, entitaeten, tiefe=0):
         for e in entitaeten:
@@ -280,8 +347,11 @@ class DxfImporter:
         return True
 
     def _c_line(self, e):
-        s, en = self._p(e.dxf.start), self._p(e.dxf.end)
-        return self._add(Linie(s[0], s[1], en[0], en[1], **self._attr(e)))
+        s = self._punkt3(e, e.dxf.start)
+        en = self._punkt3(e, e.dxf.end)
+        if _flach((s, en)):
+            return self._add(Linie(s[0], s[1], en[0], en[1], **self._attr(e)))
+        return self._netz3d(e, [s, en], [[0, 1]])
 
     def _c_circle(self, e):
         c = e.dxf.center
@@ -362,38 +432,178 @@ class DxfImporter:
         return self._punkte_zu_poly(e, pts, e.closed)
 
     def _c_polyline(self, e):
-        if e.is_polygon_mesh or e.is_poly_face_mesh:
-            return False
+        if e.is_poly_face_mesh:
+            return self._c_polyface(e)
+        if e.is_polygon_mesh:
+            return self._c_polymesh(e)
         if e.is_2d_polyline and any(
                 abs(v.dxf.get("bulge", 0.0)) > 1e-9 for v in e.vertices):
             self.importiere(list(e.virtual_entities()), 1)
             return True
         try:
-            pts = list(e.points_in_wcs())
+            pts = [self._punkt3(e, v.dxf.location) for v in e.vertices]
         except Exception:
-            pts = [v.dxf.location for v in e.vertices]
-        return self._punkte_zu_poly(e, pts, e.is_closed)
+            pts = [(float(p[0]), float(p[1]),
+                    float(p[2]) if len(p) > 2 else 0.0)
+                   for p in e.points_in_wcs()]
+        if e.is_3d_polyline or not _flach(pts):
+            if len(pts) < 2:
+                return False
+            kanten = [[i, i + 1] for i in range(len(pts) - 1)]
+            if e.is_closed:
+                kanten.append([len(pts) - 1, 0])
+            return self._netz3d(e, pts, kanten)
+        return self._add(Polylinie([(p[0], p[1]) for p in pts],
+                                   geschlossen=bool(e.is_closed), **self._attr(e)))
+
+    def _c_polyface(self, e):
+        """POLYFACE: mesh of 3DFACE-like faces sharing vertices."""
+        try:
+            vertices, faces = e.indexed_faces()
+        except Exception:
+            return False
+        if not vertices:
+            return False
+        pts = [self._punkt3(e, v.dxf.location) for v in vertices]
+        flaeche = [[int(i) for i in f.indices] for f in faces
+                   if len(f.indices) >= 3]
+        if not flaeche:
+            return False
+        if _flach(pts):
+            ok = False
+            for f in flaeche:
+                ok = self._add(Polylinie([(pts[i][0], pts[i][1]) for i in f],
+                                         geschlossen=True, **self._attr(e))) or ok
+            return ok
+        return self._netz3d(e, pts, None, flaeche)
+
+    def _c_polymesh(self, e):
+        """POLYGON_MESH: regular (m x n) grid of quadrilateral faces."""
+        try:
+            cache = e.get_mesh_vertex_cache()
+            m_count = int(e.dxf.m_count)
+            n_count = int(e.dxf.n_count)
+        except Exception:
+            return False
+        if m_count < 1 or n_count < 1:
+            return False
+        idx = {}
+        pts = []
+        for m in range(m_count):
+            for n in range(n_count):
+                idx[(m, n)] = len(pts)
+                pts.append(self._punkt3(e, cache[m, n]))
+        m_bis = m_count - int(not e.is_m_closed)
+        n_bis = n_count - int(not e.is_n_closed)
+        flaeche = []
+        for m in range(m_bis):
+            for n in range(n_bis):
+                nm = (m + 1) % m_count
+                nn = (n + 1) % n_count
+                flaeche.append([idx[(m, n)], idx[(nm, n)],
+                                idx[(nm, nn)], idx[(m, nn)]])
+        if _flach(pts):
+            ok = False
+            for f in flaeche:
+                ok = self._add(Polylinie([(pts[i][0], pts[i][1]) for i in f],
+                                         geschlossen=True, **self._attr(e))) or ok
+            return ok
+        return self._netz3d(e, pts, None, flaeche)
 
     # ---- Areas -------------------------------------------------
     def _c_solid(self, e):
         d = e.dxf
         v = [d.vtx0, d.vtx1, d.vtx3 if d.hasattr("vtx3") else d.vtx2, d.vtx2]
-        pts = []
-        for p in v:
-            q = self._p(p)
-            if not pts or (abs(q[0] - pts[-1][0]) > 1e-12 or
-                           abs(q[1] - pts[-1][1]) > 1e-12):
-                pts.append(q)
-        if len(pts) < 3:
+        pts = [self._punkt3(e, p) for p in v]
+        sauber = []
+        for p in pts:
+            if not sauber or (abs(p[0] - sauber[-1][0]) > 1e-12 or
+                              abs(p[1] - sauber[-1][1]) > 1e-12 or
+                              abs(p[2] - sauber[-1][2]) > 1e-12):
+                sauber.append(p)
+        if len(sauber) < 3:
             return False
-        return self._add(Schraffur(pts, muster="solid", **self._attr(e)))
+        if _flach(sauber):
+            return self._add(Schraffur([(p[0], p[1]) for p in sauber],
+                                       muster="solid", **self._attr(e)))
+        fl = [[0, 1, 2]] if len(sauber) == 3 else [[0, 1, 2, 3]]
+        return self._netz3d(e, sauber, None, fl)
 
     _c_trace = _c_solid
 
     def _c_3dface(self, e):
         d = e.dxf
-        pts = [self._p(p) for p in (d.vtx0, d.vtx1, d.vtx2, d.vtx3)]
-        return self._add(Polylinie(pts, geschlossen=True, **self._attr(e)))
+        pts = [self._punkt3(e, p) for p in (d.vtx0, d.vtx1, d.vtx2, d.vtx3)]
+        if _flach(pts):
+            return self._add(Polylinie([(p[0], p[1]) for p in pts],
+                                       geschlossen=True, **self._attr(e)))
+        if pts[2] == pts[3]:                      # triangle: vtx3 == vtx2
+            return self._netz3d(e, pts, None, [[0, 1, 2]])
+        return self._netz3d(e, pts, None, [[0, 1, 2, 3]])
+
+    def _c_mesh(self, e):
+        """MESH: free mesh of vertices, edges and faces."""
+        try:
+            punkte = [self._punkt3(e, v) for v in e.vertices]
+        except Exception:
+            return False
+        if not punkte:
+            return False
+        flaeche = [[int(i) for i in f] for f in e.faces if len(f) >= 3]
+        kanten = [[int(i), int(j)] for i, j in e.edges]
+        if _flach(punkte):
+            ok = False
+            for f in flaeche:
+                ok = self._add(Polylinie([(punkte[i][0], punkte[i][1]) for i in f],
+                                         geschlossen=True, **self._attr(e))) or ok
+            if not flaeche:
+                for i, j in kanten:
+                    ok = self._add(Linie(punkte[i][0], punkte[i][1],
+                                         punkte[j][0], punkte[j][1],
+                                         **self._attr(e))) or ok
+            return ok
+        return self._netz3d(e, punkte, kanten, flaeche)
+
+    def _acis(self, e):
+        """3DSOLID / BODY / REGION via ezdxf.acis (SAT/SAB -> mesh)."""
+        try:
+            from ezdxf.acis.api import load_dxf, mesh_from_body
+            bodies = load_dxf(e)
+        except Exception:
+            return False
+        punkte, flaeche = [], []
+        for body in bodies:
+            try:
+                meshes = mesh_from_body(body)
+            except Exception:
+                continue
+            for mt in meshes:
+                basis = len(punkte)
+                for v in mt.vertices:
+                    punkte.append((v.x * self.faktor, v.y * self.faktor,
+                                   v.z * self.faktor))
+                for f in mt.faces:
+                    flaeche.append([basis + int(i) for i in f])
+        if not punkte:
+            return False
+        if _flach(punkte):
+            ok = False
+            for f in flaeche:
+                ok = self._add(Polylinie([(punkte[i][0], punkte[i][1]) for i in f],
+                                         geschlossen=True, **self._attr(e))) or ok
+            return ok
+        return self._netz3d(e, punkte, None, flaeche)
+
+    def _c_3dsolid(self, e):
+        return self._acis(e)
+
+    _c_body = _c_3dsolid
+    _c_region = _c_3dsolid
+    _c_planesurface = _c_3dsolid
+    _c_extrudedsurface = _c_3dsolid
+    _c_loftedsurface = _c_3dsolid
+    _c_revolvedsurface = _c_3dsolid
+    _c_sweepsurface = _c_3dsolid
 
     def _c_leader(self, e):
         return self._punkte_zu_poly(e, list(e.vertices), False)
@@ -611,6 +821,11 @@ def importiere_datei(pfad, layers):
     erg.fehler = imp.fehler
     erg.neue_layer = imp.neue_layer
     erg.faktor = imp.faktor
+    n3d = sum(1 for el in imp.elemente if isinstance(el, Koerper3D))
+    if n3d:
+        erg.hinweise.append(
+            f"{n3d} Objekt(e) als 3D-Körper importiert "
+            "(in der 3D-Ansicht sichtbar).")
     if _r2007 and (erg.fehler or erg.uebersprungen):
         from katiecad.common.i18n import tr
         erg.hinweise.append(tr("msg.dwg.r2007_hinweis"))

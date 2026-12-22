@@ -203,6 +203,45 @@ class _Schreiber:
         except Exception:
             self.b.uebersprungen[art] += 1
 
+    def mesh(self, raum, e, kw):
+        """ezdxf MESH -> ezdwg. ezdwg has no MESH: faces become 3DFACE (the solid's
+        surface); a mesh without faces exports its edges as 3D lines. Points are in
+        world coordinates."""
+        try:
+            verts = [(float(v[0]), float(v[1]), float(v[2])) for v in e.vertices]
+        except Exception:
+            self.b.uebersprungen["MESH"] += 1
+            return
+        try:
+            faces = [[int(i) for i in f] for f in e.faces]
+        except Exception:
+            faces = []
+        if faces:
+            for idx in faces:
+                pts = [verts[i] for i in idx if 0 <= i < len(verts)]
+                if len(pts) < 3:
+                    continue
+                if len(pts) == 3:                       # triangle -> degenerate quad
+                    pts.append(pts[2])
+                try:
+                    _aufruf(raum.add_3dface, pts, **kw)
+                except Exception as ex:
+                    self.b.fehler.append(f"3DFACE: {ex}")
+            return
+        try:
+            edges = [(int(i), int(j)) for i, j in e.edges]
+        except Exception:
+            edges = []
+        if edges:
+            for i, j in edges:
+                if 0 <= i < len(verts) and 0 <= j < len(verts):
+                    try:
+                        _aufruf(raum.add_line, verts[i], verts[j], **kw)
+                    except Exception as ex:
+                        self.b.fehler.append(f"MESH-Kante: {ex}")
+            return
+        self.b.uebersprungen["MESH"] += 1
+
     # ---- dispatcher --------------------------------------------------------
     def element(self, raum, e, kw_ueberschreiben=None):
         art = e.dxftype()
@@ -228,6 +267,9 @@ class _Schreiber:
                 return self._gezaehlt(art)
             elif art == "POINT":
                 _aufruf(raum.add_point, _p(e.dxf.location), **kw)
+            elif art == "MESH":
+                self.mesh(raum, e, kw)
+                return self._gezaehlt(art)
             else:
                 self.b.uebersprungen[art] += 1
                 return

@@ -8303,6 +8303,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         """Builds an ezdxf document from the current drawing."""
         wand_verknuepfen(self.elemente)
         doc = ezdxf.new(dxfversion="R2010")
+        doc.header["$INSUNITS"] = 4          # Millimeter - KatieCAD rechnet in mm
         for name, l in self.layers.items():
             if name not in doc.layers:
                 doc.layers.add(name, color=self._hex_zu_aci(l.farbe))
@@ -8379,9 +8380,36 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         n = naechstes_aci(h)
         return n[0] if n else 7
 
+    def _netz_zu_mesh(self, msp, nz, attribs):
+        """Schreibt ein Netz (Punkte, Kanten, Fl\u00e4chen) als DXF-MESH; False wenn leer."""
+        if not nz.punkte:
+            return False
+        mesh = msp.add_mesh(dxfattribs=attribs)
+        mesh.vertices = [tuple(p) for p in nz.punkte]
+        if nz.kanten:
+            mesh.edges = [(int(i), int(j)) for (i, j) in nz.kanten]
+        if nz.flaechen:
+            mesh.faces = [list(f) for f in nz.flaechen]
+        if nz.kanten:
+            try:
+                mesh.creases = [0.0] * len(nz.kanten)
+            except Exception:
+                pass
+        return True
+
     def _element_zu_dxf(self, msp, el):
         attribs = {"layer": el.layer}
         try:
+            # Allgemein: alle Elemente, die in der 3D-Ansicht K\u00f6rper sind (W\u00e4nde, Decken,
+            # Treppen, D\u00e4cher, T\u00fcren / Fenster), gehen als Mesh in die DXF - gleiche
+            # Quelle wie die 3D-Ansicht (szene3d.netze_von), damit beide nie divergieren.
+            if not isinstance(el, (Koerper3D, Gruppe3D)):
+                from katiecad.model import szene3d as S3
+                geschrieben = False
+                for nz in S3.netze_von(el):
+                    geschrieben = self._netz_zu_mesh(msp, nz, attribs) or geschrieben
+                if geschrieben:
+                    return
             if isinstance(el, Linie):
                 msp.add_line((el.x1, el.y1), (el.x2, el.y2), dxfattribs=attribs)
             elif isinstance(el, Kreis):
@@ -8431,6 +8459,20 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     s, cx, cy, ang, w, h = g["text"]
                     self._dxf_text(msp, s, cx, cy, h, ang, el.layer, mitte=True,
                                    fam=schrift_name(getattr(el, "schriftart", "Arial")))
+            elif isinstance(el, Gruppe3D):
+                for t in el.teile:
+                    self._element_zu_dxf(msp, t)
+            elif isinstance(el, Koerper3D):
+                # K\u00f6rper, L\u00f6cher und Ausschnitte jeweils als Mesh - wie in der 3D-Ansicht
+                geschrieben = False
+                try:
+                    for nz in el.netze():
+                        geschrieben = self._netz_zu_mesh(msp, nz, attribs) or geschrieben
+                except Exception:
+                    pass
+                if not geschrieben:
+                    for teil in el.aufgeloest():
+                        self._element_zu_dxf(msp, teil)
             elif isinstance(el, ZUSAMMENGESETZT):
                 for kind in el.aufgeloest():
                     self._element_zu_dxf(msp, kind)
