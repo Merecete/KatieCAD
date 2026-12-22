@@ -1,6 +1,9 @@
 # Änderungen
 
 ## 1.2.6
+- Neu: **DXF/DWG-Export mit Modellbereich und Layouts:** Beim Export als DXF oder DWG fragt ein Dialog, ob Modellbereich, einzelne Layouts oder beides geschrieben wird. Layouts werden als echte Papierbereich-Layouts mit Blattgröße geschrieben; in DWG ein Layout im Papierbereich, weitere als Blätter neben dem Modell (mit Hinweis).
+- Neu: **DWG mit 3D:** Enthält die Zeichnung 3D-Körper oder Layouts, wird das DWG im Format R2000 geschrieben. Das bisherige R2018 ließ 3D-Flächen stillschweigend weg.
+- Änderung: **DXF/DWG-Import:** Layouts (Papierbereich) werden als eigene Layouts mit Papierformat und Ansichtsfenstern übernommen und nicht mehr in den Modellbereich gemischt; auch Dateien nur mit Layouts lassen sich öffnen. 3D-Flächen (3DFACE) werden pro zusammenhängender Fläche zu einem Körper verbunden statt zu vielen Einzelflächen.
 - 3D Objekte lassen sich nun auch als .dxf Datei importieren/exportieren. Zuvor war dies nur in 2D möglich.
 - Fensterverhalten wurde verbessert. Das Fenster überlappte am Bildschirmrand, nachdem man es zunächst maximiert gestartet und anschließend wieder verkleinert hatte. 
 

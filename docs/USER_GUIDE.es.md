@@ -286,15 +286,15 @@ Nota sobre DXF y DWG: Estos formatos no conocen las definiciones de bloque de Ka
 
 **Archivo › Importar…** inserta contenido en el dibujo **actual**:
 
-- **DWG y DXF:** KatieCAD pregunta si el archivo debe abrirse como dibujo nuevo o insertarse en el actual. Después la vista hace zoom al dibujo. La importación DWG funciona sin programa adicional. Si un archivo DWG no se lee limpiamente, guárdalo en el programa de origen como DXF o como DWG más reciente (R2013 o R2018).
+- **DWG y DXF:** KatieCAD pregunta si el archivo debe abrirse como dibujo nuevo o insertarse en el actual. Después la vista hace zoom al dibujo. El espacio modelo va al área del modelo, cada presentación (espacio papel) se toma como presentación propia con tamaño de papel y ventanas; también se abre un archivo que solo contiene presentaciones. Las caras 3D (3DFACE, MESH) se convierten en cuerpos 3D, las caras conectadas en un solo cuerpo. La importación DWG funciona sin programa adicional. Si un archivo DWG no se lee limpiamente, guárdalo en el programa de origen como DXF o como DWG más reciente (R2013 o R2018).
 - **.kdraw:** Se toman objetos, capas y definiciones de bloque con sus atributos. Los nombres de bloque que ya existen no cambian.
 - **PDF:** Una página del PDF se lee como geometría vectorial, no como imagen. Eliges la página y un factor de escala (1 = tamaño del papel; para un trazado 1:50 introduces 50). Las capas del PDF se convierten en capas de KatieCAD. No se toman imágenes escaneadas, patrones de sombreado ni tipos de línea discontinua.
 - **Imágenes:** Véase el capítulo 5.
 
 ### Exportar
 
-- **Archivo › Exportar…:** Escribe el dibujo como DXF, DWG o `.kdraw`. El dibujo abierto conserva su propio archivo. Se exporta el área en la que estás: en el modelo el área del modelo, en la presentación la presentación activa como hoja.
-- **Exportación DWG:** Funciona sin programa adicional (formato R2018). El escritor no conoce todos los tipos de elemento: elipses, splines y polilíneas de arco se toman como líneas y arcos, los sombreados solo como contorno. Tras la exportación KatieCAD muestra qué se ha visto afectado. En entregas importantes conviene exportar además como DXF y comprobarlo en el programa de destino.
+- **Archivo › Exportar…:** Escribe el dibujo como DXF, DWG o `.kdraw`. El dibujo abierto conserva su propio archivo. Para DXF y DWG un diálogo pregunta qué se exporta: el **área del modelo**, una o varias **presentaciones**, o ambos. Las presentaciones se escriben como presentaciones reales del espacio papel (tamaño, marco, textos; las ventanas se guardan como geometría, como al imprimir), los cuerpos 3D como MESH (DXF) o 3DFACE (DWG).
+- **Exportación DWG:** Funciona sin programa adicional. Si el dibujo contiene cuerpos 3D o presentaciones, KatieCAD escribe el formato R2000 (AC1015), porque solo este contiene caras 3D y espacio papel; si no, R2018. Un DWG puede llevar una presentación en el espacio papel; KatieCAD coloca las demás como hojas junto al modelo y te lo indica tras la exportación. El escritor no conoce todos los tipos de elemento: elipses, splines y polilíneas de arco se toman como líneas y arcos, los sombreados solo como contorno. Tras la exportación KatieCAD muestra qué se vio afectado. Para entregas importantes exporta además como DXF y compruébalo en el programa de destino.
 - **Exportar proyecto como DWG / DXF…** (menú Proyecto): Coloca todas las hojas una junto a otra en un archivo, como al imprimir.
 - **PDF y salida en papel:** Véase el capítulo 10.
 - **Listas:** Véase el capítulo 13.

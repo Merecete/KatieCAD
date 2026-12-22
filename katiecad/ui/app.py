@@ -106,7 +106,7 @@ from katiecad.ui.dialogs import (
     _LayoutNameDialog, BlattEigenschaftenDialog, PropertiesDialog, ViewportDialog,
     LayerDialog, LayerEditDialog, TextDialog, ArrayDialog, SchraffurDialog, DruckDialog,
     _BlockNameDialog, _BlockAuswahlDialog, BlockBrowserDialog,
-    BlockSpeichernDialog, ImportZielDialog, XrefDialog,
+    BlockSpeichernDialog, ImportZielDialog, ExportBereicheDialog, XrefDialog,
     ProjektNeuDialog, AttributDefinitionDialog, BlockAttributeDialog,
     MasstextDialog, WandDialog, KanalDialog, OeffnungDialog, RaumDialog, DeckeDialog, TreppeDialog, DachDialog, EtageAnsichtDialog, BauteilkatalogDialog, SchnellauswahlDialog, SuchenErsetzenDialog, QuerverweisDialog, PruefungDialog, EigenschaftenPalette, VerbindungspunkteDialog, ProjektDruckDialog,
     VerbindungspunktDialog, VerbindungDialog, FestMaskeDialog,
@@ -7856,7 +7856,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         art = "dwg" if pfad.lower().endswith(".dwg") else "dxf"
         try:
             self._export_ziel = pfad
-            doc = self._dxf_dokument()
+            # the model area and every layout with content go into the file (Open reads them again)
+            lays = [i for i, (_n, n) in enumerate(self._layout_inhalte()) if n > 0]
+            doc = self._dxf_dokument(True, lays, nur_ein_layout=(art == "dwg"))
             if lade_konfiguration().get("bak_anlegen") is not False:
                 SICH.bak_anlegen(pfad)                    # the file replaced -> <file>.bak
             if art == "dwg":
@@ -7969,7 +7971,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         try:
             ziel_layer = dict(self._standard_layers())
             erg = cadimport.importiere_datei(pfad, ziel_layer)
-            if not erg.elemente:
+            if not erg.elemente and not erg.layouts:
                 messagebox.showwarning(titel, tr("txt.0202") + self._import_bericht(erg), parent=self.root)
                 return False
             self._projekt_fuer_einzeldatei_schliessen()
@@ -7977,6 +7979,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                      layer_zuruecksetzen=True)
             self.layers.update(ziel_layer)
             self.elemente = list(erg.elemente)
+            self._layouts_uebernehmen(erg)
             self.layer_cb.config(values=list(self.layers.keys()))
             self._datei_pfad = pfad
             self._undo_reset()
@@ -8299,8 +8302,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             print(f"Fehler beim Laden: {e} - {d}")
         return None
 
-    def _dxf_dokument(self):
-        """Builds an ezdxf document from the current drawing."""
+    def _dxf_dokument(self, modell=True, layout_nr=(), nur_ein_layout=False):
+        """Builds an ezdxf document from the current drawing: the model area (`modell`) and the
+        layouts with the numbers `layout_nr` as real layouts (paper space; the viewports as they
+        are printed). `nur_ein_layout` (DWG): the writer knows ONE layout - further ones are put
+        as sheets next to the model (sheet frame, name, content)."""
+        from katiecad.fileio import dxf_projekt as _dp
         wand_verknuepfen(self.elemente)
         doc = ezdxf.new(dxfversion="R2010")
         doc.header["$INSUNITS"] = 4          # Millimeter - KatieCAD rechnet in mm
@@ -8308,22 +8315,45 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             if name not in doc.layers:
                 doc.layers.add(name, color=self._hex_zu_aci(l.farbe))
         msp = doc.modelspace()
-        for el in self.elemente:
-            self._element_zu_dxf(msp, el)
+        if modell:
+            for el in self.elemente:
+                self._element_zu_dxf(msp, el)
+        layout_nr = list(layout_nr)
+        self._dxf_layouts_als_blaetter = 0
+        if layout_nr:
+            seiten, _ = _dp.seiten_sammeln([(self.layouts[i].name, self, i) for i in layout_nr], False)
+            if not seiten:
+                raise ValueError(tr("msg.druckp.keine_seiten")
+                                 + ("\n\n" + _dp.FEHLER[0] if _dp.FEHLER else ""))
+            _dp.ISO_MODUS = self._dxf_iso_modus()
+            benutzt = set()
+            echt = seiten[:1] if nur_ein_layout else seiten
+            for nr, (name, s) in enumerate(echt, 1):
+                lname = "".join("_" if c in '<>/\\":;?*|=`' else c for c in name).strip() or "Layout"
+                while lname in benutzt:
+                    lname += "_"
+                benutzt.add(lname)
+                _dp.papierbereich_schreiben(doc, lname, s, "Blatt_%02d" % nr)
+            if "Layout1" not in benutzt:          # the empty standard layout of ezdxf is not wanted
+                try:
+                    doc.layouts.delete("Layout1")
+                except Exception:
+                    pass
+            rest = seiten[1:] if nur_ein_layout else []
+            if rest:
+                self._dxf_layouts_als_blaetter = len(rest)
+                x2 = y2 = None
+                if modell and self.elemente:
+                    bb = [e.bbox() for e in self.elemente]
+                    x2, y2 = max(b[2] for b in bb), max(b[3] for b in bb)
+                _dp.dxf_projekt_schreiben(doc, rest, spalten=1,
+                                          ursprung=((x2 + 200.0) if x2 is not None else 0.0,
+                                                    y2 if y2 is not None else 0.0))
         return doc
 
-    def _dxf_dokument_layout(self):
-        """ezdxf document of the ACTIVE LAYOUT (sheet in mm, like the project DXF export)."""
-        from katiecad.fileio import dxf_projekt as _dp
-        lay = self.layouts[self.aktives_layout]
-        seiten, _ = _dp.seiten_sammeln([(lay.name, self)], False)
-        if not seiten:
-            raise ValueError(tr("msg.druckp.keine_seiten")
-                             + ("\n\n" + _dp.FEHLER[0] if _dp.FEHLER else ""))
-        doc = ezdxf.new(dxfversion="R2010")
-        _dp.ISO_MODUS = self._dxf_iso_modus()
-        _dp.dxf_projekt_schreiben(doc, seiten, spalten=1)
-        return doc
+    def _layout_inhalte(self):
+        """[(name, number of objects)] of the layouts (viewports and sheet content)."""
+        return [(lay.name, len(lay.elemente)) for lay in self.layouts]
 
     def export_datei(self):
         """One export for DXF and DWG: the file type chosen in the dialog decides."""
@@ -8348,21 +8378,34 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         titel = art.upper()
         if not pfad.lower().endswith("." + art):
             pfad += "." + art
+        inhalte = self._layout_inhalte()
+        dlg = ExportBereicheDialog(self.root, titel, len(self.elemente), inhalte)
+        if dlg.result is None:
+            return
+        modell, lays = dlg.result
         try:
             self._export_ziel = pfad            # images are written next to it
-            im_layout = self._ist_layout()            # layout view -> the sheet, model view -> the model
-            doc = self._dxf_dokument_layout() if im_layout else self._dxf_dokument()
+            doc = self._dxf_dokument(modell, lays, nur_ein_layout=(art == "dwg"))
             if art == "dwg":
                 from katiecad.fileio.cad_import import dxf_doc_als_dwg_speichern
                 bericht = dxf_doc_als_dwg_speichern(doc, pfad)
             else:
                 doc.saveas(pfad)
                 bericht = ""
-            self.status.set((tr("txt.0102", p0=titel, p1=pfad))
-                            + " [" + (tr("msg.export.bereich_layout", name=self.layouts[self.aktives_layout].name)
-                                      if im_layout else tr("msg.export.bereich_modell")) + "]"
+            namen = ", ".join(inhalte[i][0] for i in lays)
+            if modell and lays:
+                bereich = tr("msg.export.bereich_beides", namen=namen)
+            elif lays:
+                bereich = tr("msg.export.bereich_layout", name=namen)
+            else:
+                bereich = tr("msg.export.bereich_modell")
+            if getattr(self, "_dxf_layouts_als_blaetter", 0):
+                bericht = (bericht + "; " if bericht else "") + tr(
+                    "msg.export.layouts_als_blaetter", n=self._dxf_layouts_als_blaetter)
+            self.status.set((tr("txt.0102", p0=titel, p1=pfad)) + " [" + bereich + "]"
                             + (" - " + bericht if bericht else ""))
-            if bericht and any(w in bericht for w in ("nicht übernommen", "als Linien")):
+            if bericht and (getattr(self, "_dxf_layouts_als_blaetter", 0)
+                            or any(w in bericht for w in ("nicht übernommen", "als Linien"))):
                 messagebox.showinfo(titel, tr("msg.dwg.bericht", bericht=bericht, pfad=pfad))
         except Exception as e:
             messagebox.showerror(titel,
@@ -8583,7 +8626,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         try:
             ziel_layer = dict(self.layers) if neu_oeffnen else self.layers
             erg = cadimport.importiere_datei(pfad, ziel_layer)
-            if not erg.elemente:
+            if not erg.elemente and not erg.layouts:
                 messagebox.showwarning(titel,
                     (tr("txt.0202")) +
                     self._import_bericht(erg))
@@ -8595,6 +8638,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     self.layers.setdefault(nm, l)
             self._snapshot()
             self.elemente.extend(erg.elemente)
+            self._layouts_uebernehmen(erg)
             self.layer_cb.config(values=list(self.layers.keys()))
             self.zoom_grenzen()
             msg = (tr("txt.0031", p0=titel, p1=len(erg.elemente), p2=pfad))
@@ -8610,6 +8654,22 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 self.root.config(cursor="")
             except Exception:
                 pass
+
+    def _layouts_uebernehmen(self, erg):
+        """The layouts of an imported DXF / DWG become KatieCAD layouts (appended; an empty
+        standard layout is replaced). Names are made unique."""
+        if not erg.layouts:
+            return
+        if len(self.layouts) == 1 and not self.layouts[0].elemente:
+            self.layouts = []
+        for il in erg.layouts:
+            name, n = il.name, 2
+            while any(l.name == name for l in self.layouts):
+                name = f"{il.name} ({n})"
+                n += 1
+            self.layouts.append(Layout(name, il.format, self.bg_layout, il.elemente))
+        self.aktives_layout = min(self.aktives_layout, len(self.layouts) - 1)
+        self._layout_switcher_neu_aufbauen()
 
     @staticmethod
     def _import_bericht(erg):

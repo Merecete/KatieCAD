@@ -1,6 +1,9 @@
 # Changes
 
 ## 1.2.6
+- New: **DXF/DWG export with model area and layouts:** when exporting as DXF or DWG a dialog asks whether the model area, individual layouts or both are written. Layouts are written as real paper-space layouts with sheet size; in DWG one layout goes into paper space, further ones are placed as sheets next to the model (with a notice).
+- New: **DWG with 3D:** if the drawing contains 3D bodies or layouts, the DWG is written in format R2000. The former R2018 silently dropped 3D faces.
+- Change: **DXF/DWG import:** layouts (paper space) are taken over as their own layouts with paper size and viewports and no longer mixed into the model area; files containing only layouts can be opened too. 3D faces (3DFACE) are joined into one body per connected surface instead of many single faces.
 - 3D objects can now also be imported/exported as .dxf files. Previously, this was only possible in 2D.
 - Window behavior has been improved. Previously, a window would overlap the edge of the screen if it was initially launched in a maximized state and subsequently resized to be smaller.
 

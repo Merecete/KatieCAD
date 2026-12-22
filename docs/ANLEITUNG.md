@@ -286,15 +286,15 @@ Hinweis zu DXF und DWG: Diese Formate kennen keine KatieCAD-Blockdefinitionen mi
 
 **Datei › Import…** fügt Inhalte in die **aktuelle** Zeichnung ein:
 
-- **DWG und DXF:** KatieCAD fragt, ob die Datei als neue Zeichnung geöffnet oder in die aktuelle eingefügt werden soll. Danach zoomt die Ansicht auf die Zeichnung. Der DWG-Import funktioniert ohne Zusatzprogramm. Wird eine DWG-Datei nicht sauber gelesen, speichere sie im Quellprogramm als DXF oder als neueres DWG (R2013 oder R2018).
+- **DWG und DXF:** KatieCAD fragt, ob die Datei als neue Zeichnung geöffnet oder in die aktuelle eingefügt werden soll. Danach zoomt die Ansicht auf die Zeichnung. Der Modellbereich kommt in den Modellbereich, jedes Layout (Papierbereich) wird als eigenes Layout mit Papierformat und Ansichtsfenstern übernommen; auch eine Datei, die nur Layouts enthält, wird geöffnet. 3D-Flächen (3DFACE, MESH) werden zu 3D-Körpern, zusammenhängende Flächen zu einem Körper. Der DWG-Import funktioniert ohne Zusatzprogramm. Wird eine DWG-Datei nicht sauber gelesen, speichere sie im Quellprogramm als DXF oder als neueres DWG (R2013 oder R2018).
 - **.kdraw:** Objekte, Layer und Blockdefinitionen samt Attributen werden übernommen. Bereits vorhandene Blocknamen bleiben unverändert.
 - **PDF:** Eine Seite des PDFs wird als Vektorgeometrie eingelesen, nicht als Bild. Du wählst die Seite und einen Maßstabsfaktor (1 = Papiergröße; für einen Plot 1:50 gibst du 50 ein). Layer aus dem PDF werden zu KatieCAD-Layern. Nicht übernommen werden eingescannte Bilder, Schraffurmuster und Strichlinientypen.
 - **Bilder:** Siehe Kapitel 5.
 
 ### Exportieren
 
-- **Datei › Export…:** Schreibt die Zeichnung als DXF, DWG oder `.kdraw`. Die geöffnete Zeichnung behält dabei ihre eigene Datei. Exportiert wird der Bereich, in dem du gerade bist: im Modell der Modellbereich, im Layout das aktive Layout als Blatt.
-- **DWG-Export:** Funktioniert ohne Zusatzprogramm (Format R2018). Der Schreiber kennt nicht alle Elementarten: Ellipsen, Splines und Bogenpolylinien werden als Linien und Bögen übernommen, Schraffuren nur als Umriss. KatieCAD zeigt nach dem Export, was betroffen war. Bei wichtigen Abgaben solltest du zusätzlich als DXF exportieren und im Zielprogramm prüfen.
+- **Datei › Export…:** Schreibt die Zeichnung als DXF, DWG oder `.kdraw`. Die geöffnete Zeichnung behält dabei ihre eigene Datei. Bei DXF und DWG fragt ein Dialog, was exportiert wird: der **Modellbereich**, ein oder mehrere **Layouts** oder beides. Layouts landen als echte Papierbereich-Layouts (Blattgröße, Rahmen, Texte; Ansichtsfenster werden wie beim Drucken als Geometrie abgelegt) in der Datei, 3D-Körper als MESH (DXF) bzw. 3DFACE (DWG).
+- **DWG-Export:** Funktioniert ohne Zusatzprogramm. Enthält die Zeichnung 3D-Körper oder Layouts, schreibt KatieCAD das Format R2000 (AC1015), denn nur dieses enthält 3D-Flächen und einen Papierbereich; sonst R2018. Ein DWG kann ein Layout im Papierbereich tragen; weitere Layouts legt KatieCAD als Blätter neben dem Modell ab und sagt es dir nach dem Export. Der Schreiber kennt nicht alle Elementarten: Ellipsen, Splines und Bogenpolylinien werden als Linien und Bögen übernommen, Schraffuren nur als Umriss. KatieCAD zeigt nach dem Export, was betroffen war. Bei wichtigen Abgaben solltest du zusätzlich als DXF exportieren und im Zielprogramm prüfen.
 - **Projekt als DWG / DXF exportieren…** (Projekt-Menü): Legt alle Blätter wie beim Drucken in einer Datei nebeneinander ab.
 - **PDF und Papierausgabe:** Siehe Kapitel 10.
 - **Listen:** Siehe Kapitel 13.

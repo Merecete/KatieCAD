@@ -157,14 +157,16 @@ FEHLER = []          # reasons of the sheets skipped by the last seiten_sammeln 
 
 
 def seiten_sammeln(kontexte, vp_rahmen=False):
-    """kontexte: [(name, ctx)] -> ([(name, DxfSeite)], skipped names).
+    """kontexte: [(name, ctx[, layout index])] -> ([(name, DxfSeite)], skipped names).
     The reasons of skipped sheets are left in FEHLER."""
     seiten, uebersprungen = [], []
     del FEHLER[:]
-    for name, ctx in kontexte:
+    for eintrag in kontexte:
+        name, ctx = eintrag[0], eintrag[1]
+        index = eintrag[2] if len(eintrag) > 2 else None        # layout number (None = active)
         try:
             seiten.append((name, pdf_seite_erzeugen(
-                ctx, "layout", True, vp_rahmen, seite_klasse=DxfSeite)))
+                ctx, "layout", True, vp_rahmen, layout_index=index, seite_klasse=DxfSeite)))
         except Exception as ex:
             uebersprungen.append(name)
             FEHLER.append(f"{name}: {type(ex).__name__}: {ex}")
@@ -172,15 +174,16 @@ def seiten_sammeln(kontexte, vp_rahmen=False):
     return seiten, uebersprungen
 
 
-def dxf_projekt_schreiben(doc, seiten, spalten=4, abstand=50.0):
-    """Places the collected sheets into the model space of `doc`."""
-    from katiecad.common.i18n import tr
+def dxf_projekt_schreiben(doc, seiten, spalten=4, abstand=50.0, ursprung=(0.0, 0.0)):
+    """Places the collected sheets into the model space of `doc` (`ursprung` = lower left corner
+    of the first sheet)."""
     msp = doc.modelspace()
     if not seiten:
         return
     zb = max(s.b for _n, s in seiten)
     zh = max(s.h for _n, s in seiten)
-    pos = gitter_positionen(len(seiten), zb, zh, spalten, abstand)
+    pos = [(x + ursprung[0], y + ursprung[1])
+           for x, y in gitter_positionen(len(seiten), zb, zh, spalten, abstand)]
     for nm in ("Blattgrenze", "Blattnamen"):
         if nm not in doc.layers:
             doc.layers.add(nm, color=8 if nm == "Blattgrenze" else 7)
@@ -193,38 +196,58 @@ def dxf_projekt_schreiben(doc, seiten, spalten=4, abstand=50.0):
                            dxfattribs={"layer": "Blattgrenze", "color": 8})
         msp.add_text(name, dxfattribs={"layer": "Blattnamen", "height": 5.0}
                      ).set_placement((ox, oy + s.h + 4.0))
-        for op in s.ops:
-            k = op[0]
-            if k == "l":
-                _, pts, breite, farbe, dash, geschl = op
-                att = {"layer": layer, "lineweight": _lineweight(breite)}
-                att.update(_farbattribute(farbe))
-                msp.add_lwpolyline([(x + ox, y + oy) for x, y in pts],
-                                   close=bool(geschl), dxfattribs=att)
-            elif k == "f":
-                _, pts, farbe = op
-                h = msp.add_hatch(dxfattribs={"layer": layer,
-                                              **_farbattribute(farbe)})
-                h.paths.add_polyline_path([(x + ox, y + oy) for x, y in pts],
-                                          is_closed=True)
+        blatt_in_raum(doc, msp, s, layer, ox, oy)
+
+
+def papierbereich_schreiben(doc, name, s, layer):
+    """One sheet as a real layout (paper space) of `doc`: paper size in mm, the content of the
+    sheet (viewports as they are printed) in the layout's own coordinates."""
+    lay = doc.layouts.get(name) if name in doc.layouts else doc.layouts.new(name)
+    try:
+        lay.page_setup(size=(s.b, s.h), margins=(0, 0, 0, 0), units="mm", scale=(1, 1))
+    except Exception:
+        pass
+    if layer not in doc.layers:
+        doc.layers.add(layer, color=7)
+    blatt_in_raum(doc, lay, s, layer, 0.0, 0.0)
+    return lay
+
+
+def blatt_in_raum(doc, msp, s, layer, ox, oy):
+    """Writes the drawing operations of sheet `s` into the space `msp` (model space or layout)
+    on layer `layer`, moved by (ox, oy)."""
+    for op in s.ops:
+        k = op[0]
+        if k == "l":
+            _, pts, breite, farbe, dash, geschl = op
+            att = {"layer": layer, "lineweight": _lineweight(breite)}
+            att.update(_farbattribute(farbe))
+            msp.add_lwpolyline([(x + ox, y + oy) for x, y in pts],
+                               close=bool(geschl), dxfattribs=att)
+        elif k == "f":
+            _, pts, farbe = op
+            h = msp.add_hatch(dxfattribs={"layer": layer,
+                                          **_farbattribute(farbe)})
+            h.paths.add_polyline_path([(x + ox, y + oy) for x, y in pts],
+                                      is_closed=True)
+        else:
+            _, x, y, inhalt, hoehe, winkel, farbe, mitte = op[:8]
+            fam = op[8] if len(op) > 8 else ""
+            fett = op[9] if len(op) > 9 else False
+            if fam and NS.ist_normschrift(fam):
+                if ISO_MODUS == "linien":
+                    for zug in NS.zuege_welt(inhalt, x + ox, y + oy, hoehe, winkel,
+                                             NS.ist_kursiv(fam), mitte, TEXT_ZEILE):
+                        att = {"layer": layer,
+                               "lineweight": _lineweight(NS.strichbreite(hoehe, fett))}
+                        att.update(_farbattribute(farbe))
+                        msp.add_lwpolyline(zug, dxfattribs=att)
+                    continue
+                stil = iso_stil(doc, NS.ist_kursiv(fam))
             else:
-                _, x, y, inhalt, hoehe, winkel, farbe, mitte = op[:8]
-                fam = op[8] if len(op) > 8 else ""
-                fett = op[9] if len(op) > 9 else False
-                if fam and NS.ist_normschrift(fam):
-                    if ISO_MODUS == "linien":
-                        for zug in NS.zuege_welt(inhalt, x + ox, y + oy, hoehe, winkel,
-                                                 NS.ist_kursiv(fam), mitte, TEXT_ZEILE):
-                            att = {"layer": layer,
-                                   "lineweight": _lineweight(NS.strichbreite(hoehe, fett))}
-                            att.update(_farbattribute(farbe))
-                            msp.add_lwpolyline(zug, dxfattribs=att)
-                        continue
-                    stil = iso_stil(doc, NS.ist_kursiv(fam))
-                else:
-                    stil = None
-                _text_schreiben(msp, layer, inhalt, x + ox, y + oy, hoehe,
-                                winkel, farbe, mitte, stil)
+                stil = None
+            _text_schreiben(msp, layer, inhalt, x + ox, y + oy, hoehe,
+                            winkel, farbe, mitte, stil)
 
 
 def _text_schreiben(msp, layer, inhalt, x, y, hoehe, winkel, farbe, mitte, stil=None):

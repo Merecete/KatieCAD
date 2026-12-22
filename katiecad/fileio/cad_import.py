@@ -28,7 +28,7 @@ from collections import Counter
 
 from katiecad.model.core import (
     FARBEN, ZEICHEN_FARBE, Layer, Linie, Kreis, Bogen, Polylinie, Text, Schraffur,
-    Koerper3D,
+    Koerper3D, Viewport, ZEICHNUNGSFORMATE,
 )
 
 try:
@@ -188,6 +188,7 @@ class DxfImporter:
                 self.faktor = 1.0
         self._layer_lt = {}
         self._layer_aus = set()
+        self._flaechen = {}               # 3DFACEs waiting to be joined to bodies: key -> [faces]
         self._layer_lesen()
 
     # ---- Layers ------------------------------------------------
@@ -538,8 +539,61 @@ class DxfImporter:
             return self._add(Polylinie([(p[0], p[1]) for p in pts],
                                        geschlossen=True, **self._attr(e)))
         if pts[2] == pts[3]:                      # triangle: vtx3 == vtx2
-            return self._netz3d(e, pts, None, [[0, 1, 2]])
-        return self._netz3d(e, pts, None, [[0, 1, 2, 3]])
+            pts = pts[:3]
+        # a 3D body consists of many single faces: they are collected and joined at the end
+        # (abschliessen()) - one body per connected surface instead of one per face
+        attr = self._attr(e)
+        schluessel = repr(sorted(attr.items()))
+        self._flaechen.setdefault(schluessel, (attr, []))[1].append(pts)
+        return True
+
+    def abschliessen(self):
+        """Joins the collected 3DFACEs: faces that share corners become ONE body (net) per layer
+        and colour. Called once after the last importiere()."""
+        sammlung, self._flaechen = self._flaechen, {}
+        for attr, faces in sammlung.values():
+            eltern = {}
+
+            def finde(a):
+                while eltern.setdefault(a, a) != a:
+                    eltern[a] = eltern[eltern[a]]
+                    a = eltern[a]
+                return a
+
+            punkt_nr = {}
+            netze = []
+            for f in faces:
+                nr = []
+                for p in f:
+                    k = (round(p[0], 4), round(p[1], 4), round(p[2], 4))
+                    if k not in punkt_nr:
+                        punkt_nr[k] = len(punkt_nr)
+                    nr.append(punkt_nr[k])
+                netze.append(nr)
+                for a in nr[1:]:
+                    eltern[finde(a)] = finde(nr[0])
+            punkte = [None] * len(punkt_nr)
+            for k, i in punkt_nr.items():
+                punkte[i] = k
+            gruppen = {}
+            for nr in netze:
+                gruppen.setdefault(finde(nr[0]), []).append(nr)
+            for fl in gruppen.values():
+                lok, pl, fl2 = {}, [], []
+                for nr in fl:
+                    neu = []
+                    for i in nr:
+                        if i not in lok:
+                            lok[i] = len(pl)
+                            pl.append(punkte[i])
+                        neu.append(lok[i])
+                    fl2.append(neu)
+                self.elemente.append(Koerper3D(
+                    "netz",
+                    netzdaten={"p": [[float(c) for c in p] for p in pl],
+                               "k": [[int(i), int(j)] for i, j in _kanten_aus_flaeche(fl2)],
+                               "f": fl2},
+                    bez="3DFACE", **attr))
 
     def _c_mesh(self, e):
         """MESH: free mesh of vertices, edges and faces."""
@@ -725,16 +779,113 @@ def dwg_zu_dxf_doc(pfad):
 
 
 def _ezdwg_zu_dxf_doc(pfad):
-    """Converts a DWG with ezdwg into a DXF file and reads it with ezdxf."""
+    """Converts the MODEL SPACE of a DWG with ezdwg into a DXF file and reads it with ezdxf.
+    (The layouts are read separately by _ezdwg_papier(); a conversion of the whole file would put
+    the layouts into the model space.)"""
     import ezdwg
     with tempfile.TemporaryDirectory() as td:
         ziel = os.path.join(td, "out.dxf")
+        quelle = pfad
+        try:
+            quelle = ezdwg.read(pfad).modelspace()      # only the model space (ezdwg >= 0.2x)
+        except Exception:
+            quelle = pfad
         # No "types" filter: export everything ezdwg supports
         try:
-            ezdwg.to_dxf(pfad, ziel, dxf_version="R2010")
+            ezdwg.to_dxf(quelle, ziel, dxf_version="R2010")
         except TypeError:
-            ezdwg.to_dxf(pfad, ziel)
+            ezdwg.to_dxf(quelle, ziel)
         return dxf_lesen(ziel)[0]
+
+
+def _ezdwg_layout_nur(r, info, name):
+    """ezdwg Layout object that yields only the entities of ONE paper-space layout. ezdwg's own
+    paperspace() returns all layouts mixed; each entity has a placement (entmode, owner): the
+    layout that was current when saving has entmode 1 and no owner, every other layout names its
+    block record as owner. None if this ezdwg version does not allow it."""
+    from ezdwg.document import Layout
+    block = info.get("block_record_handle")
+    aktiv = bool(info.get("active"))
+    plaetze = {}
+    besucht = set()
+
+    def zugehoerig(handle):
+        pl = plaetze.get(handle)
+        if pl is None:
+            try:
+                pl = r.entity_placement(int(handle))
+            except Exception:
+                pl = None
+            plaetze[handle] = pl
+        if pl is None:
+            return False
+        modus, eigner = pl
+        if modus == 1:
+            return aktiv
+        if modus == 0 and eigner:
+            if eigner == block:
+                return True
+            if eigner != handle and handle not in besucht:    # ATTRIB / SEQEND -> their INSERT
+                besucht.add(handle)
+                return zugehoerig(eigner)
+        return False
+
+    class _Eins(Layout):
+        def _placement_filter(self):
+            return zugehoerig
+
+    return _Eins(r, "PAPERSPACE")
+
+
+def _ezdwg_papier(pfad):
+    """The layouts (paper space) of a DWG read with ezdwg: [(name, doc, viewports, paper, factor)].
+    `doc` is an ezdxf document whose MODEL SPACE holds the entities of the layout; `viewports` =
+    [dict(center, width, height, view_center, view_height)]; `paper` = (width, height) in mm;
+    the last value is the factor of the layout coordinates to mm (inches: 25.4)."""
+    import ezdwg
+    try:
+        r = ezdwg.read(pfad)
+        info = r.layouts()
+    except Exception:
+        return []
+    namen = [n for n, d in sorted(info.items(), key=lambda kv: kv[1].get("tab_order", 0))
+             if not d.get("model") and str(n).lower() != "model"]
+    aus = []
+    for name in namen:
+        d = info[name]
+        quelle = None
+        if len(namen) > 1:
+            try:
+                quelle = _ezdwg_layout_nur(r, d, name)
+            except Exception:
+                quelle = None
+        if quelle is None:
+            if aus:                       # several layouts and no way to tell them apart
+                break
+            quelle = r.paperspace()
+        try:
+            eintraege = list(quelle.iter_entities())
+        except Exception:
+            continue
+        vps = [dict(e.dxf) for e in eintraege if e.dxftype == "VIEWPORT"]
+        if not [e for e in eintraege if e.dxftype != "VIEWPORT"]:
+            continue
+        with tempfile.TemporaryDirectory() as td:
+            ziel = os.path.join(td, "papier.dxf")
+            try:
+                ezdwg.to_dxf(quelle, ziel, dxf_version="R2010")
+            except TypeError:
+                ezdwg.to_dxf(quelle, ziel)
+            doc = dxf_lesen(ziel)[0]
+        papier = None
+        if d.get("paper_width") and d.get("paper_height"):         # always millimetres
+            papier = (float(d["paper_width"]), float(d["paper_height"]))
+        f_papier = 25.4 if d.get("paper_units") == 0 else 1.0       # unit of the coordinates
+        # the first viewport of a layout is the overall viewport (the sheet itself)
+        aus.append((str(name), doc,
+                    [v for v in vps[1:] if v.get("view_height") and v.get("width")], papier,
+                    f_papier))
+    return aus
 
 
 # ============================================================
@@ -749,6 +900,17 @@ class ImportErgebnis:
         self.faktor = 1.0
         self.quelle = ""
         self.hinweise = []
+        self.layouts = []               # [ImportLayout] - the layouts (paper space) of the file
+
+
+class ImportLayout:
+    """A layout of the file as KatieCAD layout: name, paper format and elements (viewports
+    included) in sheet coordinates (mm, lower left corner = 0,0)."""
+
+    def __init__(self, name, format, elemente):
+        self.name = name
+        self.format = format
+        self.elemente = elemente
 
 
 def dwg_version(pfad):
@@ -761,27 +923,128 @@ def dwg_version(pfad):
         return ""
 
 
-def _papierbereich_nutzen(doc, imp, erg, n_modell):
-    """Nothing in the model space: many files keep their content in a layout (paper space).
-    Imports the fullest layout instead and tells what the file contains."""
+def _format_waehlen(papier, elemente):
+    """KatieCAD paper format for a layout: by the paper size of the file (+-3 mm, landscape or
+    portrait), else the smallest format that holds the content. -> (format name, exact)"""
+    formate = sorted(ZEICHNUNGSFORMATE.items(), key=lambda kv: kv[1][0])
+    if papier:
+        gross, klein = max(papier), min(papier)
+        for name, (fb, fh) in formate:
+            if abs(fb - gross) <= 3 and abs(fh - klein) <= 3:
+                return name, True
+    mx = my = 0.0
+    for el in elemente:
+        try:
+            b = el.bbox()
+            mx, my = max(mx, b[2]), max(my, b[3])
+        except Exception:
+            pass
+    for name, (fb, fh) in formate:
+        if mx <= fb and my <= fh:
+            return name, False
+    return formate[-1][0], False
+
+
+def _viewport(mitte, breite, hoehe, ansicht_mitte, ansicht_hoehe, f_papier, f_modell):
+    """KatieCAD viewport from the data of a DXF / DWG viewport (paper centre, size, the model
+    point in the middle and the visible model height)."""
+    pb, ph = float(breite) * f_papier, float(hoehe) * f_papier
+    mh = float(ansicht_hoehe) * f_modell
+    if pb <= 0 or ph <= 0 or mh <= 0:
+        return None
+    return Viewport(float(mitte[0]) * f_papier - pb / 2, float(mitte[1]) * f_papier - ph / 2,
+                    pb, ph,
+                    modell_zentrum_x=float(ansicht_mitte[0]) * f_modell,
+                    modell_zentrum_y=float(ansicht_mitte[1]) * f_modell,
+                    zoom=ph / mh)
+
+
+def _layout_importieren(name, entitaeten, doc, layers, erg, f_modell, papier, f_papier,
+                        viewports):
+    """One layout: its entities become elements (sheet coordinates), its viewports KatieCAD
+    viewports. Appended to erg.layouts."""
+    imp = DxfImporter(doc, layers, einheit_auto=False)
+    imp.faktor = f_papier
+    imp.importiere(entitaeten)
+    imp.abschliessen()
+    elemente = list(imp.elemente)
+    erg.uebersprungen.update(imp.uebersprungen)
+    erg.fehler += imp.fehler
+    erg.neue_layer += [n for n in imp.neue_layer if n not in erg.neue_layer]
+    n_vp = 0
+    for v in viewports:
+        try:
+            vp = _viewport(*v, f_papier, f_modell)
+        except Exception:
+            vp = None
+        if vp is not None:
+            elemente.append(vp)
+            n_vp += 1
+    if not elemente:
+        return
+    fmt, genau = _format_waehlen(papier, elemente)
+    erg.layouts.append(ImportLayout(name, fmt, elemente))
     from katiecad.common.i18n import tr
-    layouts = []
+    erg.hinweise.append(tr("msg.import.papierbereich", name=name,
+                           n=len(elemente) - n_vp, v=n_vp, format=fmt.split(" ")[0]))
+    if not genau and papier:
+        erg.hinweise.append(tr("msg.import.format_abweichend", name=name,
+                               b=int(round(papier[0])), h=int(round(papier[1])), format=fmt))
+
+
+def _layouts_aus_dxf(doc, layers, erg, f_modell):
+    """All layouts (paper space) with content of an ezdxf document."""
     try:
-        for lay in doc.layouts:
-            if getattr(lay, "is_modelspace", False) or str(getattr(lay, "name", "")).lower() == "model":
-                continue
-            n = len(lay)
-            if n:
-                layouts.append((n, lay))
+        liste = list(doc.layouts)
     except Exception:
-        pass
-    inhalt = ", ".join(f"{getattr(l, 'name', '?')} ({n})" for n, l in layouts) or "-"
-    erg.hinweise.append(tr("msg.import.inhalt", modell=n_modell, layouts=inhalt))
-    if layouts:
-        n, lay = max(layouts, key=lambda t: t[0])
-        imp.importiere(list(lay))
-        if imp.elemente:
-            erg.hinweise.append(tr("msg.import.papierbereich", name=getattr(lay, "name", "?")))
+        return
+    for lay in liste:
+        try:
+            if lay.name == "Model" or not lay.is_any_paperspace:
+                continue
+            ent = [e for e in lay if e.dxftype() != "VIEWPORT"]
+            vps = []
+            for v in lay.viewports():
+                d = v.dxf
+                if int(d.get("id", 0) or 0) == 1 or not d.get("view_height", 0):
+                    continue                                  # the overall viewport (the sheet)
+                vc = d.get("view_center_point", (0, 0, 0))
+                vps.append(((d.center[0], d.center[1]), d.width, d.height,
+                            (vc[0], vc[1]), d.view_height))
+            if not ent and not vps:
+                continue
+            papier, f_papier = None, 1.0
+            try:
+                pd = lay.dxf_layout.dxf
+                if float(pd.paper_width) > 1 and float(pd.paper_height) > 1:
+                    f_papier = 25.4 if int(pd.get("plot_paper_units", 1)) == 0 else 1.0
+                    papier = (float(pd.paper_width) * f_papier, float(pd.paper_height) * f_papier)
+            except Exception:
+                pass
+            _layout_importieren(lay.name, ent, doc, layers, erg, f_modell, papier, f_papier, vps)
+        except Exception as ex:
+            erg.fehler += 1
+            print(f"[Import] Layout nicht importiert: {type(ex).__name__}: {ex}")
+
+
+def _layouts_aus_dwg(pfad, layers, erg, f_modell):
+    """The layouts of a DWG file (read with ezdwg)."""
+    try:
+        liste = _ezdwg_papier(pfad)
+    except Exception as ex:
+        print(f"[Import] DWG-Layout nicht lesbar: {type(ex).__name__}: {ex}")
+        return
+    for name, pdoc, vps, papier, f_papier in liste:
+        vl = []
+        for v in vps:
+            try:
+                vc = v.get("view_center") or (0.0, 0.0)
+                vl.append(((v["center"][0], v["center"][1]), v["width"], v["height"],
+                           (vc[0], vc[1]), v["view_height"]))
+            except Exception:
+                pass
+        _layout_importieren(name, list(pdoc.modelspace()), pdoc, layers, erg, f_modell, papier,
+                            f_papier, vl)
 
 
 def importiere_datei(pfad, layers):
@@ -814,13 +1077,19 @@ def importiere_datei(pfad, layers):
     imp = DxfImporter(doc, layers)
     modell = list(doc.modelspace())
     imp.importiere(modell)
-    if not imp.elemente:
-        _papierbereich_nutzen(doc, imp, erg, len(modell))
+    imp.abschliessen()
     erg.elemente = imp.elemente
     erg.uebersprungen = imp.uebersprungen
     erg.fehler = imp.fehler
     erg.neue_layer = imp.neue_layer
     erg.faktor = imp.faktor
+    if ext == ".dwg" and erg.quelle == "ezdwg":          # the layouts (paper space)
+        _layouts_aus_dwg(pfad, layers, erg, imp.faktor)
+    elif ext != ".dwg" or erg.quelle != "ezdwg":
+        _layouts_aus_dxf(doc, layers, erg, imp.faktor)
+    if not erg.elemente and not erg.layouts:
+        from katiecad.common.i18n import tr
+        erg.hinweise.append(tr("msg.import.inhalt", modell=len(modell), layouts="-"))
     n3d = sum(1 for el in imp.elemente if isinstance(el, Koerper3D))
     if n3d:
         erg.hinweise.append(

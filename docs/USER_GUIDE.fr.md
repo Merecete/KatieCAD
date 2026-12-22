@@ -286,15 +286,15 @@ Remarque sur DXF et DWG : Ces formats ne connaissent ni les définitions de bloc
 
 **Fichier › Importer…** insère du contenu dans le dessin **actuel** :
 
-- **DWG et DXF :** KatieCAD demande si le fichier doit être ouvert comme nouveau dessin ou inséré dans le dessin actuel. Ensuite, la vue zoome sur le dessin. L'import DWG fonctionne sans programme supplémentaire. Si un fichier DWG n'est pas lu proprement, enregistrez-le dans le programme source en DXF ou en DWG plus récent (R2013 ou R2018).
+- **DWG et DXF :** KatieCAD demande si le fichier doit être ouvert comme nouveau dessin ou inséré dans le dessin actuel. Ensuite, la vue zoome sur le dessin. L'espace objet va dans la zone du modèle, chaque présentation (espace papier) est reprise comme présentation propre avec format de papier et fenêtres ; un fichier ne contenant que des présentations est aussi ouvert. Les faces 3D (3DFACE, MESH) deviennent des corps 3D, les faces connexes un seul corps. L'import DWG fonctionne sans programme supplémentaire. Si un fichier DWG n'est pas lu proprement, enregistrez-le dans le programme source en DXF ou en DWG plus récent (R2013 ou R2018).
 - **.kdraw :** Objets, calques et définitions de bloc avec leurs attributs sont repris. Les noms de bloc déjà existants restent inchangés.
 - **PDF :** Une page du PDF est lue comme géométrie vectorielle, pas comme image. Vous choisissez la page et un facteur d'échelle (1 = taille du papier ; pour un tracé au 1:50, saisissez 50). Les calques du PDF deviennent des calques KatieCAD. Les images numérisées, motifs de hachures et types de ligne en tirets ne sont pas repris.
 - **Images :** Voir chapitre 5.
 
 ### Exporter
 
-- **Fichier › Exporter… :** Écrit le dessin en DXF, DWG ou `.kdraw`. Le dessin ouvert garde son propre fichier. La zone dans laquelle vous vous trouvez est exportée : dans le modèle la zone du modèle, dans la présentation la présentation active comme feuille.
-- **Export DWG :** Fonctionne sans programme supplémentaire (format R2018). Le module d'écriture ne connaît pas tous les types d'éléments : ellipses, splines et polylignes d'arc sont reprises comme lignes et arcs, les hachures seulement comme contour. Après l'export, KatieCAD montre ce qui était concerné. Pour les livraisons importantes, exportez en plus en DXF et vérifiez dans le programme cible.
+- **Fichier › Exporter… :** Écrit le dessin en DXF, DWG ou `.kdraw`. Le dessin ouvert garde son propre fichier. Pour DXF et DWG, une boîte de dialogue demande ce qui est exporté : la **zone du modèle**, une ou plusieurs **présentations**, ou les deux. Les présentations sont écrites comme vraies présentations de l'espace papier (format, cadre, textes ; les fenêtres de présentation sont enregistrées comme géométrie, comme à l'impression), les corps 3D comme MESH (DXF) ou 3DFACE (DWG).
+- **Export DWG :** Fonctionne sans programme supplémentaire. Si le dessin contient des corps 3D ou des présentations, KatieCAD écrit le format R2000 (AC1015), car seul celui-ci contient des faces 3D et un espace papier ; sinon R2018. Un DWG peut porter une présentation dans l'espace papier ; KatieCAD place les autres comme feuilles à côté du modèle et vous l'indique après l'export. Le module d'écriture ne connaît pas tous les types d'éléments : ellipses, splines et polylignes d'arc sont reprises comme lignes et arcs, les hachures seulement comme contour. Après l'export, KatieCAD montre ce qui était concerné. Pour les remises importantes, exportez aussi en DXF et vérifiez dans le programme cible.
 - **Exporter le projet en DWG / DXF…** (menu Projet) : Place toutes les feuilles côte à côte dans un fichier, comme à l'impression.
 - **PDF et sortie papier :** Voir chapitre 10.
 - **Listes :** Voir chapitre 13.

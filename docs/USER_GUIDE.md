@@ -286,15 +286,15 @@ Note on DXF and DWG: These formats know neither KatieCAD block definitions with 
 
 **File › Import…** inserts content into the **current** drawing:
 
-- **DWG and DXF:** KatieCAD asks whether the file is to be opened as a new drawing or inserted into the current one. Afterwards the view zooms to the drawing. DWG import works without any extra program. If a DWG file is not read cleanly, save it in the source program as DXF or as a newer DWG (R2013 or R2018).
+- **DWG and DXF:** KatieCAD asks whether the file is to be opened as a new drawing or inserted into the current one. Afterwards the view zooms to the drawing. The model space goes into the model area, every layout (paper space) is taken over as its own layout with paper size and viewports; a file that contains only layouts is opened too. 3D faces (3DFACE, MESH) become 3D bodies, connected faces one body. DWG import works without any extra program. If a DWG file is not read cleanly, save it in the source program as DXF or as a newer DWG (R2013 or R2018).
 - **.kdraw:** Objects, layers and block definitions with their attributes are taken over. Block names that already exist stay unchanged.
 - **PDF:** One page of the PDF is read as vector geometry, not as a picture. You choose the page and a scale factor (1 = paper size; for a 1:50 plot you enter 50). Layers from the PDF become KatieCAD layers. Scanned pictures, hatch patterns and dashed line types are not taken over.
 - **Pictures:** See chapter 5.
 
 ### Exporting
 
-- **File › Export…:** Writes the drawing as DXF, DWG or `.kdraw`. The open drawing keeps its own file. The area you are in is exported: in the model the model area, in the layout the active layout as a sheet.
-- **DWG export:** Works without any extra program (format R2018). The writer does not know all element types: ellipses, splines and arc polylines are taken over as lines and arcs, hatches only as an outline. After the export KatieCAD shows what was affected. For important deliveries you should also export as DXF and check it in the target program.
+- **File › Export…:** Writes the drawing as DXF, DWG or `.kdraw`. The open drawing keeps its own file. For DXF and DWG a dialog asks what is exported: the **model area**, one or more **layouts**, or both. Layouts are written as real paper-space layouts (sheet size, frame, texts; viewports are stored as geometry as when printing), 3D bodies as MESH (DXF) or 3DFACE (DWG).
+- **DWG export:** Works without any extra program. If the drawing contains 3D bodies or layouts, KatieCAD writes format R2000 (AC1015), because only that one holds 3D faces and a paper space; otherwise R2018. A DWG can carry one layout in paper space; KatieCAD places further layouts as sheets next to the model and tells you after the export. The writer does not know all element types: ellipses, splines and arc polylines are taken over as lines and arcs, hatches only as an outline. After the export KatieCAD shows what was affected. For important hand-ins also export as DXF and check it in the target program.
 - **Export project as DWG / DXF…** (Project menu): Places all sheets side by side in one file, as when printing.
 - **PDF and paper output:** See chapter 10.
 - **Lists:** See chapter 13.

@@ -372,6 +372,52 @@ class ImportZielDialog(tk.Toplevel):
         self.destroy()
 
 
+class ExportBereicheDialog(tk.Toplevel):
+    """Which areas go into a DXF / DWG export: the model area and / or layouts.
+    `layouts` = [(name, number of objects)]; result = (model: bool, [layout indices]) or None."""
+
+    def __init__(self, parent, art, modell_n, layouts):
+        super().__init__(parent)
+        self.result = None
+        self.title(tr("dlg.export.titel", art=art))
+        self.transient(parent)
+        _modal(self)
+        self.configure(bg=FARBEN["bg_mittel"])
+        f = ttk.Frame(self, padding=14)
+        f.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(f, text=tr("dlg.export.frage")).pack(anchor=tk.W, pady=(0, 8))
+        self.modell_var = tk.BooleanVar(value=modell_n > 0)
+        ttk.Checkbutton(f, text=tr("dlg.export.modell", n=modell_n),
+                        variable=self.modell_var).pack(anchor=tk.W)
+        self.lay_vars = []
+        if layouts:
+            ttk.Label(f, text=tr("dlg.export.layouts")).pack(anchor=tk.W, pady=(8, 0))
+            for name, n in layouts:
+                v = tk.BooleanVar(value=n > 0)
+                self.lay_vars.append(v)
+                ttk.Checkbutton(f, text=tr("dlg.export.layout_zeile", name=name, n=n),
+                                variable=v).pack(anchor=tk.W, padx=(16, 0))
+        ttk.Label(f, text=tr("dlg.export.hinweis_dwg" if art == "DWG" else "dlg.export.hinweis_dxf"),
+                  style="Hint.TLabel", wraplength=420, justify=tk.LEFT).pack(anchor=tk.W, pady=(10, 4))
+        bf = ttk.Frame(f)
+        bf.pack(pady=(8, 0))
+        ok = ttk.Button(bf, text=tr("dlg.ok"), command=self._ok)
+        ok.pack(side=tk.LEFT, padx=4)
+        ttk.Button(bf, text=tr("dlg.abbrechen"), command=self.destroy).pack(side=tk.LEFT, padx=4)
+        ok.focus_set()
+        self.bind("<Return>", lambda e: self._ok())
+        self.bind("<Escape>", lambda e: self.destroy())
+        self.wait_window(self)
+
+    def _ok(self):
+        idx = [i for i, v in enumerate(self.lay_vars) if v.get()]
+        if not self.modell_var.get() and not idx:
+            messagebox.showwarning(self.title(), tr("dlg.export.nichts"), parent=self)
+            return
+        self.result = (bool(self.modell_var.get()), idx)
+        self.destroy()
+
+
 class MasstextDialog(tk.Toplevel):
     """Free dimension text. result = text ("" = show the measured value again) or None."""
 
