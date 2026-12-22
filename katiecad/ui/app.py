@@ -14606,6 +14606,12 @@ def main():
                            lambda *f: f and app.datei_von_aussen_oeffnen(f[0]))
     except tk.TclError:
         pass
+    # Die Oberflaeche ist aufgebaut: das Fenster zeigen. Beim Start war es verdeckt
+    # (kt/__init__.py installiert), damit es nicht flackernd leer erscheint - mit der
+    # Tk-Oberflaeche (KATIECAD_UI=tk) gibt es kein Verdecken, dann ist _zeigen None.
+    _zeigen = getattr(root, "_kt_fenster_zeigen", None)
+    if _zeigen is not None:
+        root.after(200, lambda: _zeigen(True))
     root.mainloop()
 
 

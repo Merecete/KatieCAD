@@ -173,6 +173,14 @@ def installieren():
     from kivy.core.window import Window      # raises/exits without a usable window provider
     if Window is None:
         raise RuntimeError("no Kivy window")
+    # Das Fenster sofort wieder verdecken: es wird erst gezeigt, wenn die Oberflaeche
+    # aufgebaut ist (app.main). So gibt es beim Start kein Flackern und keine sichtbaren
+    # Zwischenzustaende (schwarzes leeres Fenster, einzeln auftauchende Widgets und die
+    # Lage-Korrekturen der Titelleiste laufen alle ungesesehen ab).
+    try:
+        Window.hide()
+    except Exception:
+        pass
     for k in echte:
         del sys.modules[k]
     from katiecad.ui.kt import tkmod, ttkmod, fontmod, dlgmod
