@@ -156,6 +156,15 @@ def _lage_von_hwnd(hwnd):
             maximiert = True                      # SW_SHOWMAXIMIZED
         if u32.GetWindowLongW(hwnd, -16) & 0x01000000:
             maximiert = True                      # WS_MAXIMIZE
+        if maximiert:
+            # rcNormalPosition ist in der Regel das normale Fensterrechteck von vor der
+            # Maximierung - das ist die Lage, aus der das Fenster beim Wiederherstellen
+            # zurueckkommen soll. SDL-Fenstern kann sie leer lassen (0x0): dann bleibt es
+            # beim maximierten Rechteck (Fallback).
+            rn = wp.rcNormalPosition
+            nw, nh = rn.right - rn.left, rn.bottom - rn.top
+            if 200 <= nw and 150 <= nh:
+                return {"x": rn.left, "y": rn.top, "w": nw, "h": nh, "maximiert": True}
         return {"x": x, "y": y, "w": w, "h": h, "maximiert": maximiert}
     except Exception:
         return None
@@ -200,6 +209,42 @@ def aktuelle_lage_speichern(root=None):
 
 
 # ------------------------------------------------------------ anwenden (Kivy)
+def _arbeitsbereich():
+    """Groesse (Breite, Hoehe) des Arbeitsbereichs des Hauptmonitors (ohne Taskleiste),
+    sonst None."""
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = [("left", wintypes.LONG), ("top", wintypes.LONG),
+                        ("right", wintypes.LONG), ("bottom", wintypes.LONG)]
+
+        u32 = ctypes.WinDLL("user32")
+        r = RECT()
+        if u32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0):   # SPI_GETWORKAREA
+            return r.right - r.left, r.bottom - r.top
+    except Exception:
+        pass
+    return None
+
+
+def _wiederherstellungsgroesse(w, h):
+    """Wuerde das Fenster beim Wiederherstellen aus dem maximierten Zustand mit der gemerkten
+    Groesse gebaut, und waere diese fast so gross wie der ganze Monitor, ware sie das
+    maximierte Rechteck von damals (rcNormalPosition war beim Speichern leer) - das Fenster
+    ragte dann ueber den Bildschirm. Statt dessen eine vernuenftige Groesse."""
+    arb = _arbeitsbereich()
+    if arb is None:
+        return w, h
+    aw, ah = arb
+    if w > aw * 0.95 and h > ah * 0.95:
+        return min(aw, 1600), min(ah, 1000)
+    return w, h
+
+
 def kivy_config_anwenden(Config):
     """Trägt die gemerkte Geometrie in die Kivy-Konfiguration ein - MUSS vor dem Existieren
     des Fensters geschehen, dann wird das Fenster direkt mit der gemerkten Lage gebaut
@@ -207,11 +252,17 @@ def kivy_config_anwenden(Config):
     dat = lage_laden()
     if not dat:
         return False
-    Config.set("graphics", "width", str(dat["w"]))
-    Config.set("graphics", "height", str(dat["h"]))
     if dat["maximiert"]:
+        # Groesse für das Wiederherstellen: die gemerkte normale Lage - nicht das
+        # maximierte Rechteck, sonst ragt das Fenster nach dem Wiederherstellen ueber
+        # den Bildschirm.
+        w, h = _wiederherstellungsgroesse(dat["w"], dat["h"])
+        Config.set("graphics", "width", str(w))
+        Config.set("graphics", "height", str(h))
         Config.set("graphics", "window_state", "maximized")
     else:
+        Config.set("graphics", "width", str(dat["w"]))
+        Config.set("graphics", "height", str(dat["h"]))
         Config.set("graphics", "position", "custom")
         Config.set("graphics", "left", str(dat["x"]))
         Config.set("graphics", "top", str(dat["y"]))

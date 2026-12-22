@@ -848,6 +848,38 @@ def _rahmen_zurueck():
         pass
 
 
+def zurueckgeschnitten():
+    """Nach dem Wiederherstellen aus dem maximierten Zustand: ragt das Fenster ueber die
+    Arbeitsbereiche der Monitore heraus (z. B. weil ein maximierter Start die maximierte
+    Geometrie gemerkt hat), wird es zurueckgesetzt und passt ganz auf die Monitore.
+    Fenster, die absichtlich ueber mehrere Monitore gehen, bleiben unangetastet - zur
+    Korrektur dient nur das Vereinigungsrechteck aller Arbeitsbereiche."""
+    if not sys.platform.startswith("win"):
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = _user32()
+        hwnd = _win_hwnd()
+        if not hwnd or u.IsIconic(hwnd) or u.IsZoomed(hwnd):
+            return
+        r = wintypes.RECT()
+        u.GetWindowRect(hwnd, ctypes.byref(r))
+        flaeche = alle_monitore()
+        if flaeche is None:
+            return
+        x0, y0, x1, y1 = r.left, r.top, r.right, r.bottom
+        neu = (max(x0, flaeche[0]), max(y0, flaeche[1]),
+               min(x1, flaeche[2]), min(y1, flaeche[3]))
+        if (neu[0], neu[1], neu[2], neu[3]) == (x0, y0, x1, y1) or neu[2] - neu[0] < 200 \
+                or neu[3] - neu[1] < 150:
+            return
+        u.SetWindowPos(hwnd, 0, neu[0], neu[1], neu[2] - neu[0], neu[3] - neu[1],
+                       0x0004 | 0x0010)                   # NOZORDER | NOACTIVATE
+    except Exception:
+        pass
+
+
 def einrichten(root):
     """-> Titelleiste or None (system title bar)."""
     if not gewuenscht() or not getattr(Window, "custom_titlebar", False):
@@ -869,6 +901,11 @@ def einrichten(root):
         leiste.man_max = None
         root._kt_rand_setzen(an)
         leiste.zeichnen()
+        if not an:
+            # Wiederhergestellt: ragt das Fenster ueber den Monitor (z. B. nach Start im
+            # maximierten Zustand), wird es zurueckgeschnitten.
+            from kivy.clock import Clock
+            Clock.schedule_once(lambda _dt: zurueckgeschnitten(), 0.2)
 
     def minimiert(*_a):
         # full screen just started and the system minimised the window (the window "vanishes",
