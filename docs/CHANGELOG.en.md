@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.6
+- Change: **Project data only in the project properties:** the “Create / update documentation” dialog no longer has duplicate input fields for plant, customer, company etc. It keeps the choice of reports, title block template, font and sheet format; the project data are only changed under Project › Project properties.
 - New: **Switchable window frame:** under Settings › “Own KatieCAD window frame” you can switch between the KatieCAD frame (default) and the normal frame of the system, effective after a restart. If the window causes problems, simply switch it off.
 - New: **Logo in the title block of a single drawing:** the “Attributes” dialog of the title block now has a “Company logo” row to choose and remove the picture. In a project the logo of the project properties still applies.
 - New: **DXF/DWG export with model area and layouts:** when exporting as DXF or DWG a dialog asks whether the model area, individual layouts or both are written. Layouts are written as real paper-space layouts with sheet size; in DWG one layout goes into paper space, further ones are placed as sheets next to the model (with a notice).

@@ -13571,15 +13571,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         cfg = lade_konfiguration()
         vorgabe = cfg.get("title_block")
         vorgabe = vorgabe if vorgabe and vorgabe != "builtin" else None
-        dlg = DokumentationDialog(self.root, eintraege, p.doku, p.daten,
-                                  p.name, vorlage_vorgabe=vorgabe)
+        dlg = DokumentationDialog(self.root, eintraege, p.doku, vorlage_vorgabe=vorgabe)
         res = dlg.result
         if res is None:
             return
         if not res["berichte"]:
             self.status.set(tr("msg.doku.keine_auswahl"))
             return
-        p.daten = {**p.daten, **res["daten"]}      # keeps the revision table
         p.doku = {"berichte": res["berichte"], "vorlage": res["vorlage"],
                   "klemmen_geraete": res["klemmen_geraete"],
                   "einpolig_auswerten": bool(res.get("einpolig_auswerten")),

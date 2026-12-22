@@ -502,7 +502,7 @@ Im Geräte-Dialog wählst du unter *Darstellung*: Referenzliste, Kontaktspiegel 
 - **SPS-Liste:** Die E/A-Liste aller SPS-Baugruppen. Als SPS-Baugruppe gilt jeder Block mit dem Attribut `SPS` = `DI`, `DO`, `AI` oder `AO` (die Symbole aus „10 PLC“ haben es).
 - Weitere Listen, die du im Dialog zuschaltest: **Verbindungsliste**, **Stückliste**, **Querverweisliste**, **Potenzialübersicht**, **Steckerübersicht**, **Etikettenliste** und **Revisionsübersicht**.
 
-Im Dialog wählst du die gewünschten Blätter, die Schriftkopf-Vorlage, die Projektdaten, die Schriftart der Dokumente (Standard Arial, wählbar zum Beispiel ISO) und das Blattformat. Die Berichtsblätter werden bei jedem Lauf komplett neu erzeugt. Änderungen, die du von Hand darin machst, gehen verloren. Deine eigenen Zeichnungsblätter bleiben unverändert.
+Im Dialog wählst du die gewünschten Blätter, die Schriftkopf-Vorlage, die Schriftart der Dokumente (Standard Arial, wählbar zum Beispiel ISO) und das Blattformat. Die Berichtsblätter werden bei jedem Lauf komplett neu erzeugt. Änderungen, die du von Hand darin machst, gehen verloren. Deine eigenen Zeichnungsblätter bleiben unverändert. Die Projektdaten (Anlage, Kunde, Firma …) änderst du nur unter **Projekt › Projekteigenschaften…**; der Dialog verwendet sie für Deckblatt und Schriftköpfe.
 
 ### Woher kommen die Angaben?
 

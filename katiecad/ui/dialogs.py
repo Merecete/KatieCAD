@@ -3002,22 +3002,19 @@ class SchriftenDialog(tk.Toplevel):
 
 class DokumentationDialog(tk.Toplevel):
     """Choose report sheets (cover sheet, table of contents, device list,
-    terminal diagram, cable plan) and project data.
+    terminal diagram, cable plan), title block template, font and sheet format.
+    The project data (plant, customer, ...) are only changed in the project properties.
 
     vorlagen: [(display_name, path|None)] - None = without title block
     einst:    saved settings {"berichte", "vorlage", "klemmen_geraete"}
-    daten:    project data {"anlage", "kunde", ...}
-    result:   {"berichte": [...], "daten": {...}, "vorlage": path|None,
-               "klemmen_geraete": bool} or None"""
+    result:   {"berichte": [...], "vorlage": path|None, "klemmen_geraete": bool,
+               "einpolig_auswerten": bool, "format": str, "schrift": str} or None"""
 
-    FELDER = ("anlage", "kunde", "auftrag", "zeichnungsnummer", "firma",
-              "gezeichnet", "geprueft", "revision", "datum")
     STANDARD = ("deckblatt", "inhalt", "geraete", "klemmen", "kabel")
     TYPEN = STANDARD + ("verbindungen", "stueckliste", "querverweise",
                         "potenziale", "stecker", "etiketten", "revisionen", "sps")
 
-    def __init__(self, parent, vorlagen, einst, daten, projektname,
-                 vorlage_vorgabe=None):
+    def __init__(self, parent, vorlagen, einst, vorlage_vorgabe=None):
         super().__init__(parent)
         self.result = None
         self._pfade = [pf for _n, pf in vorlagen]
@@ -3044,22 +3041,6 @@ class DokumentationDialog(tk.Toplevel):
         self.v_klg = tk.BooleanVar(value=bool(einst.get("klemmen_geraete", True)))
         ttk.Checkbutton(f, text=tr("dlg.doku.klemmen_geraete"),
                         variable=self.v_klg).pack(anchor=tk.W, padx=10, pady=(4, 0))
-
-        ttk.Label(f, text=tr("dlg.doku.daten"), style="Title.TLabel").pack(
-            anchor=tk.W, pady=(12, 2))
-        g = ttk.Frame(f)
-        g.pack(fill=tk.X)
-        g.columnconfigure(1, weight=1)
-        self.v_f = {}
-        for i, k in enumerate(self.FELDER):
-            ttk.Label(g, text=tr("dlg.doku.f." + k)).grid(
-                row=i, column=0, sticky=tk.W, padx=(10, 8), pady=1)
-            wert = daten.get(k, "")
-            if k == "anlage" and not wert:
-                wert = projektname
-            self.v_f[k] = tk.StringVar(value=wert)
-            ttk.Entry(g, textvariable=self.v_f[k], width=34).grid(
-                row=i, column=1, sticky=tk.EW, pady=1)
 
         ttk.Label(f, text=tr("dlg.doku.vorlage"), style="Title.TLabel").pack(
             anchor=tk.W, pady=(12, 2))
@@ -3113,7 +3094,6 @@ class DokumentationDialog(tk.Toplevel):
         pfad = self._pfade[i] if 0 <= i < len(self._pfade) else None
         self.result = {
             "berichte": typen,
-            "daten": {k: v.get().strip() for k, v in self.v_f.items()},
             "vorlage": pfad,
             "klemmen_geraete": bool(self.v_klg.get()),
             "einpolig_auswerten": bool(self.v_ep.get()),

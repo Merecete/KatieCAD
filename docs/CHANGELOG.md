@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.6
+- Änderung: **Projektdaten nur noch in den Projekteigenschaften:** Der Dialog „Dokumentation erzeugen / aktualisieren“ enthält keine doppelten Eingabefelder für Anlage, Kunde, Firma usw. mehr. Er behält Berichtsauswahl, Schriftkopf-Vorlage, Schriftart und Blattformat; die Projektdaten werden nur unter Projekt › Projekteigenschaften geändert.
 - Neu: **Fensterrahmen umschaltbar:** Unter Einstellungen › „Eigener KatieCAD-Fensterrahmen“ lässt sich zwischen dem KatieCAD-Rahmen (Standard) und dem normalen Rahmen des Systems wechseln, wirksam nach einem Neustart. Bei Problemen mit dem Fenster einfach ausschalten.
 - Neu: **Logo im Schriftkopf einer Einzelzeichnung:** Im Dialog „Attribute“ des Schriftkopfs gibt es jetzt die Zeile „Firmen-Logo“ zum Wählen und Entfernen des Bildes. In einem Projekt bleibt das Logo aus den Projekteigenschaften maßgebend.
 - Neu: **DXF/DWG-Export mit Modellbereich und Layouts:** Beim Export als DXF oder DWG fragt ein Dialog, ob Modellbereich, einzelne Layouts oder beides geschrieben wird. Layouts werden als echte Papierbereich-Layouts mit Blattgröße geschrieben; in DWG ein Layout im Papierbereich, weitere als Blätter neben dem Modell (mit Hinweis).

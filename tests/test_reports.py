@@ -349,13 +349,13 @@ with tempfile.TemporaryDirectory() as tmp:
     fake._zeichnungsblaetter_einlesen = lambda: A.CadApp._zeichnungsblaetter_einlesen(fake)
     A.DokumentationDialog = lambda *a, **k: SimpleNamespace(result={
         "berichte": ["deckblatt", "inhalt", "geraete", "klemmen", "kabel"],
-        "daten": {"anlage": "Pumpwerk", "kunde": "SW"}, "vorlage": tbpfad,
+        "vorlage": tbpfad,
         "klemmen_geraete": True})
     A.CadApp.dokumentation_erzeugen(fake)
     namen = [b.name for b in p.blaetter]
     check(namen == ["Deckblatt", "Inhaltsverzeichnis", "Einspeisung", "Steuerung", "Geräteliste", "Klemmenplan X1", "Kabelplan"], f"App: Reihenfolge {namen}")
     check(geladen == [2] and p.aktiv == 2, f"App: aktives Blatt Einspeisung neu geladen: {geladen}")
-    check(p.daten["kunde"] == "SW" and p.doku["vorlage"] == tbpfad, "App: Einstellungen im Projekt gemerkt")
+    check("kunde" not in p.daten and p.doku["vorlage"] == tbpfad, "App: Dokumentations-Dialog aendert keine Projektdaten, Einstellungen gemerkt")
     check("erzeugt: 2 Blatt" in fake.meldung and "3 hinten" in fake.meldung, f"App: Statusmeldung {fake.meldung}")
     d = json.load(open(p.blatt_pfad(5), encoding="utf-8"))
     texte = [e.get("inhalt") for e in d["layouts"][0]["elemente"] if e.get("typ") == "text"]

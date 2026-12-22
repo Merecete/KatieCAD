@@ -502,7 +502,7 @@ En el cuadro de diálogo del aparato eliges en *Representación*: lista de refer
 - **Lista PLC:** La lista de E/S de todos los módulos PLC. Cualquier bloque con el atributo `SPS` = `DI`, `DO`, `AI` o `AO` cuenta como módulo PLC (los símbolos de «10 PLC» lo tienen).
 - Más listas que activas en el cuadro de diálogo: **lista de conexiones**, **lista de materiales**, **lista de referencias cruzadas**, **resumen de potenciales**, **resumen de conectores**, **lista de etiquetas** y **resumen de revisiones**.
 
-En el cuadro de diálogo eliges las hojas deseadas, la plantilla de cajetín, los datos del proyecto, la fuente de los documentos (predeterminada Arial, por ejemplo ISO a elección) y el formato de hoja. Las hojas de informe se crean por completo de nuevo en cada ejecución. Los cambios que hagas a mano en ellas se pierden. Tus propias hojas de dibujo no cambian.
+En el cuadro de diálogo eliges las hojas deseadas, la plantilla de cajetín, la fuente de los documentos (predeterminada Arial, por ejemplo ISO a elección) y el formato de hoja. Las hojas de informe se crean por completo de nuevo en cada ejecución. Los cambios que hagas a mano en ellas se pierden. Tus propias hojas de dibujo no cambian. Los datos del proyecto (instalación, cliente, empresa …) se cambian solo en **Proyecto › Propiedades del proyecto…**; el cuadro de diálogo las usa para la portada y los cajetines.
 
 ### ¿De dónde salen los datos?
 

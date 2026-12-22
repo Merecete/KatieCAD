@@ -502,7 +502,7 @@ Dans la boîte de dialogue de l'appareil, vous choisissez sous *Représentation*
 - **Liste API :** La liste E/S de tous les modules API. Tout bloc ayant l'attribut `SPS` = `DI`, `DO`, `AI` ou `AO` compte comme module API (les symboles de « 10 PLC » l'ont).
 - D'autres listes que vous activez dans la boîte de dialogue : **liste des connexions**, **nomenclature**, **liste des renvois**, **aperçu des potentiels**, **aperçu des connecteurs**, **liste d'étiquettes** et **aperçu des révisions**.
 
-Dans la boîte de dialogue, vous choisissez les feuilles souhaitées, le modèle de cartouche, les données du projet, la police des documents (Arial par défaut, ISO par exemple au choix) et le format de feuille. Les feuilles de rapport sont recréées entièrement à chaque exécution. Les modifications que vous y faites à la main sont perdues. Vos propres feuilles de dessin restent inchangées.
+Dans la boîte de dialogue, vous choisissez les feuilles souhaitées, le modèle de cartouche, la police des documents (Arial par défaut, ISO par exemple au choix) et le format de feuille. Les feuilles de rapport sont recréées entièrement à chaque exécution. Les modifications que vous y faites à la main sont perdues. Vos propres feuilles de dessin restent inchangées. Les données du projet (installation, client, société …) se modifient uniquement sous **Projet › Propriétés du projet…** ; la boîte de dialogue les utilise pour la feuille de garde et les cartouches.
 
 ### D'où viennent les données ?
 

@@ -502,7 +502,7 @@ In the device dialog you choose under *Appearance*: reference list, contact mirr
 - **PLC list:** The I/O list of all PLC modules. Every block with the attribute `SPS` = `DI`, `DO`, `AI` or `AO` counts as a PLC module (the symbols from "10 PLC" have it).
 - Further lists that you switch on in the dialog: **connection list**, **parts list**, **cross reference list**, **potential overview**, **connector overview**, **label list** and **revision overview**.
 
-In the dialog you choose the sheets you want, the title block template, the project data, the font of the documents (default Arial, selectable for example ISO) and the sheet format. The report sheets are created completely anew on every run. Changes that you make in them by hand are lost. Your own drawing sheets stay unchanged.
+In the dialog you choose the sheets you want, the title block template, the font of the documents (default Arial, selectable for example ISO) and the sheet format. The report sheets are created completely anew on every run. Changes that you make in them by hand are lost. Your own drawing sheets stay unchanged. The project data (plant, customer, company …) are changed only under **Project › Project properties…**; the dialog uses them for the cover sheet and title blocks.
 
 ### Where does the data come from?
 
