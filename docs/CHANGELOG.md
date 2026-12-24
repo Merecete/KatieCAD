@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.6
+- Korrektur: **Mehrzeilige Eingabefelder** (Text-Dialog, Eigenschaften von Text und Polylinie) zeigen wieder Rahmen und Textcursor; der Text-Dialog setzt den Fokus direkt ins Feld „Inhalt“.
 - Änderung: **Projektdaten nur noch in den Projekteigenschaften:** Der Dialog „Dokumentation erzeugen / aktualisieren“ enthält keine doppelten Eingabefelder für Anlage, Kunde, Firma usw. mehr. Er behält Berichtsauswahl, Schriftkopf-Vorlage, Schriftart und Blattformat; die Projektdaten werden nur unter Projekt › Projekteigenschaften geändert.
 - Neu: **Fensterrahmen umschaltbar:** Unter Einstellungen › „Eigener KatieCAD-Fensterrahmen“ lässt sich zwischen dem KatieCAD-Rahmen (Standard) und dem normalen Rahmen des Systems wechseln, wirksam nach einem Neustart. Bei Problemen mit dem Fenster einfach ausschalten.
 - Neu: **Logo im Schriftkopf einer Einzelzeichnung:** Im Dialog „Attribute“ des Schriftkopfs gibt es jetzt die Zeile „Firmen-Logo“ zum Wählen und Entfernen des Bildes. In einem Projekt bleibt das Logo aus den Projekteigenschaften maßgebend.

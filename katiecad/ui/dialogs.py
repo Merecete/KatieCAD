@@ -902,7 +902,7 @@ class PropertiesDialog(tk.Toplevel):
         elif isinstance(element, Polylinie):
             ttk.Label(f, text="Punkte:").grid(row=row, column=0, sticky=tk.NW, pady=3)
             self.punkte_text = tk.Text(f, width=25, height=8,
-                                       bg=FARBEN["bg_hell"], fg=FARBEN["cyan"])
+                                       bg=FARBEN["bg_hell"], fg=FARBEN["cyan"], **_textfeld_stil())
             self.punkte_text.grid(row=row, column=1, sticky=tk.W, pady=3)
             for (x, y) in element.punkte:
                 self.punkte_text.insert(tk.END, f"{x},{y}\n")
@@ -911,7 +911,7 @@ class PropertiesDialog(tk.Toplevel):
             ttk.Label(f, text=tr("dlg.text.inhalt")).grid(row=row, column=0,
                                                           sticky=tk.NW, pady=3)
             self.inhalt_text = tk.Text(f, width=25, height=3,
-                                       bg=FARBEN["bg_hell"], fg=FARBEN["cyan"])
+                                       bg=FARBEN["bg_hell"], fg=FARBEN["cyan"], **_textfeld_stil())
             self.inhalt_text.grid(row=row, column=1, sticky=tk.W, pady=3)
             self.inhalt_text.insert("1.0", element.inhalt)
             row += 1
@@ -1514,6 +1514,15 @@ class LayerEditDialog(tk.Toplevel):
         self.destroy()
 
 
+def _textfeld_stil():
+    """Look of a multi-line input field like the one-line fields: frame (in the focus colour when
+    focused), visible text cursor and selection colours."""
+    return dict(insertbackground=FARBEN["text"], insertwidth=2, relief="flat", bd=0,
+                highlightthickness=1, highlightbackground=FARBEN["rand"],
+                highlightcolor=FARBEN["cyan"], selectbackground=FARBEN["select_bg"],
+                selectforeground=FARBEN["select_fg"], padx=3, pady=2)
+
+
 # ============================================================
 # Text, array and print dialogs
 # ============================================================
@@ -1535,9 +1544,10 @@ class TextDialog(tk.Toplevel):
         ttk.Label(f, text=tr("dlg.text.inhalt")).grid(row=0, column=0,
                                                        sticky=tk.NW, pady=4)
         self.text_widget = tk.Text(f, width=42, height=5,
-                                   bg=FARBEN["bg_hell"], fg=FARBEN["cyan"])
+                                   bg=FARBEN["bg_hell"], fg=FARBEN["cyan"], **_textfeld_stil())
         self.text_widget.grid(row=0, column=1, pady=4)
         self.text_widget.insert("1.0", "Text")
+        self.text_widget.focus_set()
 
         ttk.Label(f, text=tr("dlg.text.schrift")).grid(row=1, column=0,
                                                         sticky=tk.W, pady=4)

@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.6
+- Fix: **Multi-line input fields** (text dialog, properties of text and polyline) show their frame and text cursor again; the text dialog puts the focus into the “Content” field right away.
 - Change: **Project data only in the project properties:** the “Create / update documentation” dialog no longer has duplicate input fields for plant, customer, company etc. It keeps the choice of reports, title block template, font and sheet format; the project data are only changed under Project › Project properties.
 - New: **Switchable window frame:** under Settings › “Own KatieCAD window frame” you can switch between the KatieCAD frame (default) and the normal frame of the system, effective after a restart. If the window causes problems, simply switch it off.
 - New: **Logo in the title block of a single drawing:** the “Attributes” dialog of the title block now has a “Company logo” row to choose and remove the picture. In a project the logo of the project properties still applies.
