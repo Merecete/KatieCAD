@@ -886,31 +886,11 @@ WUERFEL_TEXT = {
 }
 
 
-WUERFEL_MIN_YAW = 30.0            # at least this far from an exact front / side view (degrees)
-WUERFEL_MIN_NICK = 28.0           # at least this much tilt from the side
-WUERFEL_MAX_NICK = 58.0           # from above / below: no steeper than this
-
-
-def wuerfel_kamera(kamera):
-    """Camera the cube is drawn with: turned further than the real view so that three faces of
-    a good size can always be seen and clicked, even in an exact front, side or top view."""
-    yaw = kamera.yaw
-    d = (yaw + 45.0) % 90.0 - 45.0              # distance to the nearest axis view: -45 .. 45
-    if abs(d) < WUERFEL_MIN_YAW:
-        yaw += (WUERFEL_MIN_YAW if d >= 0 else -WUERFEL_MIN_YAW) - d
-    p = kamera.pitch
-    if p >= 0:
-        p = max(WUERFEL_MIN_NICK, min(WUERFEL_MAX_NICK, p))
-    else:
-        p = min(-WUERFEL_MIN_NICK, max(-WUERFEL_MAX_NICK, p))
-    return Kamera(yaw=yaw, pitch=p)
-
-
 def wuerfel_zeichnung(kamera, mx, my, groesse):
     """View cube centred at (mx, my) with half edge `groesse` pixels.
     -> [(name, [(x, y)...], (tx, ty), sichtbarkeit)] back to front; only
     faces turned towards the viewer are returned."""
-    r, u, f = wuerfel_kamera(kamera).basis()
+    r, u, f = kamera.basis()
     zum_auge = v_mul(f, -1.0)
     s = groesse / math.sqrt(3.0)
     out = []
@@ -952,7 +932,7 @@ def wuerfel_schrift(kamera, name, text, mx, my, groesse):
     linien = strichschrift.text_zuege(text, strichschrift.KAPPE)
     nrm, _e = WUERFEL_FLAECHEN[name]
     rechts, oben = WUERFEL_TEXT[name]
-    r, u, _f = wuerfel_kamera(kamera).basis()
+    r, u, _f = kamera.basis()
     s = groesse / math.sqrt(3.0)
     k = min(1.5 / breite, 0.68 / 6.0)    # at most 75 % of the face wide and 34 % high (face = 2)
     out = []
