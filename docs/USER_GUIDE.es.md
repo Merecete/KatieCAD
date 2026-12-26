@@ -600,7 +600,7 @@ La vista 3D muestra tu dibujo como estructura alámbrica. La activas y desactiva
 - **Arrastrar con el botón derecho del ratón:** Desplaza la vista.
 - **Rueda del ratón:** Zoom.
 - **Doble clic con el botón central:** Muestra todo.
-- **Cubo de vistas** (arriba a la derecha): Un clic en una cara fija la vista estándar (Superior, Frontal, Izquierda …). El cubo se dibuja siempre algo más girado, de modo que en cada vista ves y puedes pulsar tres caras; los nombres están impresos en las caras. Los dos anillos alrededor del cubo giran la vista: arrastra el **anillo horizontal** para girar alrededor del eje vertical y el **anillo vertical** para inclinar la vista; el anillo sigue al puntero. Un simple clic en un anillo gira por pasos (90° o 45°).
+- **Cubo de vistas** (arriba a la derecha): Un clic en una cara fija la vista estándar (Superior, Frontal, Izquierda …). El cubo se dibuja siempre claramente girado, de modo que en cada vista ves y puedes pulsar tres caras grandes. Un clic en la cara de la vista estándar actual salta al lado opuesto (así llegas a Posterior, Izquierda e Inferior); los nombres están impresos en las caras. Los dos anillos alrededor del cubo giran la vista: arrastra el **anillo horizontal** para girar alrededor del eje vertical y el **anillo vertical** para inclinar la vista; el anillo sigue al puntero. Un simple clic en un anillo gira por pasos (90° o 45°).
 - Los iconos de la parte superior del área 3D activan y desactivan cubo de vistas, perspectiva y cuadrícula y fijan la vista isométrica.
 
 ### Crear cuerpos

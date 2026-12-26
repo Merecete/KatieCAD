@@ -49,8 +49,8 @@ BTN_MITTE, BTN_RECHTS = (("3", "2") if (__import__("sys").platform == "darwin"
                          and not tk.__name__.startswith("katiecad.ui.kt")) else ("2", "3"))
 
 ACHSEN_FARBE = {"x": "#ff4d4d", "y": "#3ddc84", "z": "#4da6ff"}
-WUERFEL_MITTE = (84, 96)         # distance from the upper right corner
-WUERFEL_GROESSE = 46
+WUERFEL_MITTE = (100, 108)        # distance from the upper right corner
+WUERFEL_GROESSE = 56
 PARAMETER = {                    # field keys per body type
     "quader": ("breite", "tiefe", "hoehe"),
     "zylinder": ("radius", "hoehe"),
@@ -2685,6 +2685,12 @@ class Ansicht3D(tk.Frame):
         self.zeichne()
 
     def on_doppel(self, e):
+        if self._platz is None and self.wuerfel_var.get():
+            mx, my = self._wuerfel_mitte()
+            if (G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y)
+                    or self._ring_treffer(e.x, e.y)):
+                self.on_klick(e)                    # a fast second click on the cube is a click
+                return
         if self._modus or self._platz is not None:
             # Tk reports a fast second click as <Double-Button-1> and would not call
             # on_klick: in drawing modes it must still count as an ordinary click.
@@ -2714,8 +2720,8 @@ class Ansicht3D(tk.Frame):
         if not d:
             return
         if d["art"] == "wuerfel":
-            if not d["bewegt"] and abs(e.x - d["x"]) + abs(e.y - d["y"]) < 4:
-                return
+            if not d["bewegt"] and abs(e.x - d["x"]) + abs(e.y - d["y"]) < 8:
+                return                      # a slightly wobbling click is still a click
             d["bewegt"] = True
             if d.get("ring"):
                 w = G.ring_winkel(d["r"], e.x, e.y)
@@ -2811,7 +2817,7 @@ class Ansicht3D(tk.Frame):
                 if d.get("ring"):
                     self._pfeil_ausfuehren(d["schritt"])
                 elif d["name"]:
-                    self.ansicht(d["name"])
+                    self.ansicht(G.wuerfel_ziel(self.kamera.yaw, self.kamera.pitch, d["name"]))
             elif d.get("ring"):
                 self.zeichne()
         elif d["art"] == "objekt":

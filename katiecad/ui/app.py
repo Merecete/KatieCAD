@@ -5595,6 +5595,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._auswahl_richtung = None
 
     def on_doppelklick(self, event):
+        if self._ist_layout() and self._vpw_treffer(event) is not None:
+            self.on_click(event)                # a fast second click on the view cube is a click
+            return
         if self._op is not None or getattr(self, "_warte_auf_blockpunkt", False):
             # a fast second click of a running operation (move, copy, manipulator ...)
             # must count as an ordinary click, not as "edit element"
@@ -7209,7 +7212,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                         tags=("layout",))
 
     # ---- view cube in the layout viewport (screen only, not printed) ----------
-    _VPW_GR = 30                  # half edge of the cube in pixels
+    _VPW_GR = 36                  # half edge of the cube in pixels
 
     def _vpw_viewports(self):
         """3D viewports of the layout that show the view cube: active or selected ones."""
@@ -7299,8 +7302,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         d = self._vpw_drag
         if d["art"] == "knopf":
             return
-        if not d["bewegt"] and abs(event.x - d["x"]) + abs(event.y - d["y"]) < 4:
-            return
+        if not d["bewegt"] and abs(event.x - d["x"]) + abs(event.y - d["y"]) < 8:
+            return                              # a slightly wobbling click is still a click
         vp = d["vp"]
         if not d["snap"]:
             self._snapshot()
@@ -7331,7 +7334,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if d["art"] == "knopf":
             self._vp_3d_verdeckt(vp)
         elif d["art"] == "flaeche" and d["name"]:
-            self._vp_3d_ansicht(vp, d["name"])
+            k = self._vpw_kamera(vp)
+            from katiecad.model.geom3d import wuerfel_ziel
+            self._vp_3d_ansicht(vp, wuerfel_ziel(k.yaw, k.pitch, d["name"]))
         elif d["art"] == "ring":
             a3 = vp.ansicht3d
             self._snapshot()

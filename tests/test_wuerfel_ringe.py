@@ -108,4 +108,15 @@ check(all(k.get("dash") for _a, k in c.linien), "gestrichelt")
 check({k["fill"] for _a, k in c.linien} == {FARBEN["orange"], FARBEN["text_dim"]}, "Farben aus dem Farbschema")
 check(sorted({k["width"] for _a, k in c.linien}) == [1, 2], "duenn, aktiver Ring dicker")
 check(sum(len(a) // 2 for a, _k in c.linien) >= 2 * 72, "Ringe geschlossen gezeichnet")
+# every shown face is big enough to hit, in every standard view
+for _n, (_y, _p) in G.ANSICHTEN.items():
+    for _name, _pts, _c, _q in G.wuerfel_zeichnung(G.Kamera(yaw=_y, pitch=_p), 0, 0, 56):
+        _fl = abs(sum(_pts[i][0] * _pts[(i + 1) % 4][1] - _pts[(i + 1) % 4][0] * _pts[i][1]
+                      for i in range(4))) / 2
+        check(_fl > 900, f"Flaeche {_name} in Ansicht {_n} gross genug ({_fl:.0f} px2)")
+# second click on the face of the current view -> opposite view
+check(G.wuerfel_ziel(0.0, 0.0, "vorne") == "hinten", "Klick auf aktuelle Vorderansicht -> hinten")
+check(G.wuerfel_ziel(0.0, 0.0, "rechts") == "rechts", "andere Flaeche -> diese Ansicht")
+check(G.wuerfel_ziel(0.5, 89.5, "oben") == "unten", "Draufsicht erneut -> unten")
+check(G.wuerfel_ziel(-45.0, 35.264, "vorne") == "vorne", "Iso -> Vorderansicht")
 print(f"test_wuerfel_ringe - OK ({ok} Pruefungen)")

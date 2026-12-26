@@ -876,7 +876,6 @@ WUERFEL_FLAECHEN = {          # view name -> (outward normal, 4 corners)
 }
 
 
-WUERFEL_VERSATZ = (28.0, 22.0)    # the cube is shown turned by this much (yaw, pitch)
 
 # Orientation of the text on a face: (right, up) in cube coordinates, so that it reads upright
 # when the face is seen from outside.
@@ -887,16 +886,37 @@ WUERFEL_TEXT = {
 }
 
 
+WUERFEL_MIN_YAW = 30.0            # at least this far from an exact front / side view (degrees)
+WUERFEL_MIN_NICK = 28.0           # at least this much tilt from the side
+WUERFEL_MAX_NICK = 58.0           # from above / below: no steeper than this
+
+
 def wuerfel_kamera(kamera):
-    """Camera the cube is drawn with: turned a little further than the real view so that three
-    faces can always be seen and clicked, even in an exact front, side or top view."""
-    dy, dp = WUERFEL_VERSATZ
+    """Camera the cube is drawn with: turned further than the real view so that three faces of
+    a good size can always be seen and clicked, even in an exact front, side or top view."""
+    yaw = kamera.yaw
+    d = (yaw + 45.0) % 90.0 - 45.0              # distance to the nearest axis view: -45 .. 45
+    if abs(d) < WUERFEL_MIN_YAW:
+        yaw += (WUERFEL_MIN_YAW if d >= 0 else -WUERFEL_MIN_YAW) - d
     p = kamera.pitch
-    if abs(p) < 62.0:
-        dp = max(10.0, dp - 0.5 * abs(p))         # already tilted: a smaller extra tilt is enough
-    if p >= 62.0 or -62.0 < p <= -12.0:
-        dp = -dp                      # from above / from below: tilt on to the other side
-    return Kamera(yaw=kamera.yaw + dy, pitch=max(-90.0, min(90.0, p + dp)))
+    if p >= 0:
+        p = max(WUERFEL_MIN_NICK, min(WUERFEL_MAX_NICK, p))
+    else:
+        p = min(-WUERFEL_MIN_NICK, max(-WUERFEL_MAX_NICK, p))
+    return Kamera(yaw=yaw, pitch=p)
+
+
+GEGENSEITE = {"vorne": "hinten", "hinten": "vorne", "rechts": "links", "links": "rechts",
+              "oben": "unten", "unten": "oben"}
+
+
+def wuerfel_ziel(yaw, pitch, name):
+    """View a click on the cube face `name` leads to: that view - or, when the view already is
+    exactly that one, the opposite one (so the faces not shown on the cube can be reached too)."""
+    y0, p0 = ANSICHTEN[name]
+    if abs((yaw - y0 + 180.0) % 360.0 - 180.0) < 1.0 and abs(pitch - p0) < 1.0:
+        return GEGENSEITE[name]
+    return name
 
 
 def wuerfel_zeichnung(kamera, mx, my, groesse):
