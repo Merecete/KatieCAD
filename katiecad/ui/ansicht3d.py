@@ -871,7 +871,10 @@ class Ansicht3D(tk.Frame):
         if d and d["art"] in ("orbit", "pan"):
             self._drag = None
             if d.get("rechts") and abs(e.x - d["x0"]) + abs(e.y - d["y0"]) < 4:
-                self.kontextmenue(e)
+                if self._auf_wuerfel(e.x, e.y):
+                    self._wuerfel_menue(e)
+                else:
+                    self.kontextmenue(e)
             elif self.verdeckt_var.get():
                 self.zeichne_spaeter()            # full hidden-line drawing after the move
 
@@ -1343,6 +1346,28 @@ class Ansicht3D(tk.Frame):
                     lauf = [p] if p is not None else []
                 else:
                     lauf.append(p)
+        for name, (kx, ky) in G.wuerfel_kugeln(mx, my, groesse).items():      # click = this view
+            c.create_oval(kx - G.KUGEL_R, ky - G.KUGEL_R, kx + G.KUGEL_R, ky + G.KUGEL_R,
+                          fill=FARBEN["orange"], outline=FARBEN["bg_dunkel"], width=1, tags=tag)
+
+    def _auf_wuerfel(self, x, y):
+        """True when (x, y) is on the view cube (faces, balls, rings)."""
+        if not self.wuerfel_var.get():
+            return False
+        mx, my = self._wuerfel_mitte()
+        return math.hypot(x - mx, y - my) <= WUERFEL_GROESSE * G.RING_FAKTOR + G.KUGEL_R + 3
+
+    def _wuerfel_menue(self, e):
+        """Right click on the cube: all standard views and the 45 degree views in one menu."""
+        stil = dict(tearoff=0, bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
+                    activebackground=FARBEN["cyan"], activeforeground=FARBEN["bg_dunkel"])
+        m = tk.Menu(self, **stil)
+        for nm in G.MENUE_ANSICHTEN:
+            if nm == "-":
+                m.add_separator()
+            else:
+                m.add_command(label=tr("d3.vp." + nm), command=lambda n=nm: self.ansicht(n))
+        self.app._menue_zeigen(m, e.x_root, e.y_root)
 
     def _ring_treffer(self, x, y):
         mx, my = self._wuerfel_mitte()
@@ -2628,7 +2653,8 @@ class Ansicht3D(tk.Frame):
             return
         if self.wuerfel_var.get():
             mx, my = self._wuerfel_mitte()
-            name = G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y)
+            name = (G.kugel_treffer(mx, my, WUERFEL_GROESSE, e.x, e.y)         # balls, then faces
+                    or G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y))
             ring = None if name else self._ring_treffer(e.x, e.y)   # faces first, rings outside
             if ring:
                 r = G.wuerfel_ringe(mx, my, WUERFEL_GROESSE)[ring]
@@ -2687,7 +2713,8 @@ class Ansicht3D(tk.Frame):
     def on_doppel(self, e):
         if self._platz is None and self.wuerfel_var.get():
             mx, my = self._wuerfel_mitte()
-            if (G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y)
+            if (G.kugel_treffer(mx, my, WUERFEL_GROESSE, e.x, e.y)
+                    or G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y)
                     or self._ring_treffer(e.x, e.y)):
                 self.on_klick(e)                    # a fast second click on the cube is a click
                 return
@@ -2817,7 +2844,7 @@ class Ansicht3D(tk.Frame):
                 if d.get("ring"):
                     self._pfeil_ausfuehren(d["schritt"])
                 elif d["name"]:
-                    self.ansicht(G.wuerfel_ziel(self.kamera.yaw, self.kamera.pitch, d["name"]))
+                    self.ansicht(d["name"])
             elif d.get("ring"):
                 self.zeichne()
         elif d["art"] == "objekt":

@@ -3636,6 +3636,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def on_rechtsklick_start(self, event):
         self._rc_start = (event.x, event.y)
         self._rc_bewegt = False
+        self._rc_wuerfel = None
+        if self._ist_layout() and self._op is None and not self._pts:
+            t = self._vpw_treffer(event)
+            if t is not None:                   # right click on a view cube: its view menu
+                self._rc_wuerfel = t[0]
+                self.pan_start = None
+                return
         if self._attdef_wartend is not None:
             self._attdef_wartend = None
             self._update_eingabe_hinweis()
@@ -3721,6 +3728,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self.on_pan_start(event)
 
     def on_rechtsklick_end(self, event):
+        vp = getattr(self, "_rc_wuerfel", None)
+        if vp is not None:
+            self._rc_wuerfel = None
+            if not self._rc_bewegt:
+                self._vpw_menue(event, vp)
+            return
         if self.pan_start:
             self.pan_start = None
             self._vp_pan_start = None
@@ -7272,7 +7285,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             mx, my, gr, knopf = self._vpw_geometrie(vp)
             if knopf[0] <= event.x <= knopf[2] and knopf[1] <= event.y <= knopf[3]:
                 return vp, "knopf", None
-            name = G3.wuerfel_treffer(self._vpw_kamera(vp), mx, my, gr, event.x, event.y)
+            name = (G3.kugel_treffer(mx, my, gr, event.x, event.y)         # balls, then faces
+                    or G3.wuerfel_treffer(self._vpw_kamera(vp), mx, my, gr, event.x, event.y))
             if name:
                 return vp, "flaeche", name              # faces first, rings outside of them
             ring = G3.ring_treffer(mx, my, gr, event.x, event.y)
@@ -7281,6 +7295,19 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             if math.hypot(event.x - mx, event.y - my) <= gr * 1.3:
                 return vp, "flaeche", None
         return None
+
+    def _vpw_menue(self, event, vp):
+        """Right click on the cube of a viewport: all standard and 45 degree views in one menu."""
+        from katiecad.model.geom3d import MENUE_ANSICHTEN
+        stil = dict(tearoff=0, bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
+                    activebackground=FARBEN["cyan"], activeforeground=FARBEN["bg_dunkel"])
+        m = tk.Menu(self.root, **stil)
+        for nm in MENUE_ANSICHTEN:
+            if nm == "-":
+                m.add_separator()
+            else:
+                m.add_command(label=tr("d3.vp." + nm), command=lambda n=nm: self._vp_3d_ansicht(vp, n))
+        self._menue_zeigen(m, event.x_root, event.y_root)
 
     def _vpw_klick(self, event):
         t = self._vpw_treffer(event) if self._ist_layout() else None
@@ -7334,9 +7361,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if d["art"] == "knopf":
             self._vp_3d_verdeckt(vp)
         elif d["art"] == "flaeche" and d["name"]:
-            k = self._vpw_kamera(vp)
-            from katiecad.model.geom3d import wuerfel_ziel
-            self._vp_3d_ansicht(vp, wuerfel_ziel(k.yaw, k.pitch, d["name"]))
+            self._vp_3d_ansicht(vp, d["name"])
         elif d["art"] == "ring":
             a3 = vp.ansicht3d
             self._snapshot()

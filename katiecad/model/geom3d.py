@@ -906,19 +906,6 @@ def wuerfel_kamera(kamera):
     return Kamera(yaw=yaw, pitch=p)
 
 
-GEGENSEITE = {"vorne": "hinten", "hinten": "vorne", "rechts": "links", "links": "rechts",
-              "oben": "unten", "unten": "oben"}
-
-
-def wuerfel_ziel(yaw, pitch, name):
-    """View a click on the cube face `name` leads to: that view - or, when the view already is
-    exactly that one, the opposite one (so the faces not shown on the cube can be reached too)."""
-    y0, p0 = ANSICHTEN[name]
-    if abs((yaw - y0 + 180.0) % 360.0 - 180.0) < 1.0 and abs(pitch - p0) < 1.0:
-        return GEGENSEITE[name]
-    return name
-
-
 def wuerfel_zeichnung(kamera, mx, my, groesse):
     """View cube centred at (mx, my) with half edge `groesse` pixels.
     -> [(name, [(x, y)...], (tx, ty), sichtbarkeit)] back to front; only
@@ -1037,6 +1024,34 @@ def ring_abstand(ring, x, y):
         if best is None or d < best:
             best = d
     return best
+
+
+# order of the right-click menu of the cube: standard views, then the 45 degree views
+MENUE_ANSICHTEN = ("oben", "unten", "rechts", "links", "vorne", "hinten", "-",
+                   "iso_so", "iso_sw", "iso_no", "iso_nw")
+
+KUGEL_R = 5.0                 # radius of the balls on the rings (pixels)
+
+# the view the cube rings lead to, view name -> ball position (rings are flat ellipses)
+KUGEL_ANSICHTEN = ("rechts", "links", "oben", "unten")
+
+
+def wuerfel_kugeln(mx, my, groesse):
+    """Balls on the rings: right / left on the horizontal, top / bottom on the vertical ring
+    -> {view name: (x, y)}; a click on one leads exactly to that view."""
+    rad = groesse * RING_FAKTOR
+    return {"rechts": (mx + rad, my), "links": (mx - rad, my),
+            "oben": (mx, my - rad), "unten": (mx, my + rad)}
+
+
+def kugel_treffer(mx, my, groesse, x, y, toleranz=KUGEL_R + 4.0):
+    """Name of the ball under (x, y) or None."""
+    best, name = toleranz, None
+    for k, (kx, ky) in wuerfel_kugeln(mx, my, groesse).items():
+        d = math.hypot(x - kx, y - ky)
+        if d <= best:
+            best, name = d, k
+    return name
 
 
 def ring_treffer(mx, my, groesse, x, y, toleranz=7.0):

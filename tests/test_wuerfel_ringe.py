@@ -98,6 +98,9 @@ class Canvas:
     def create_line(self, *a, **k):
         self.linien.append((a, k))
 
+    def create_oval(self, *a, **k):
+        self.ovale = getattr(self, "ovale", []) + [(a, k)]
+
 
 from katiecad.ui.ansicht3d import Ansicht3D
 from katiecad.model.core import FARBEN
@@ -114,9 +117,22 @@ for _n, (_y, _p) in G.ANSICHTEN.items():
         _fl = abs(sum(_pts[i][0] * _pts[(i + 1) % 4][1] - _pts[(i + 1) % 4][0] * _pts[i][1]
                       for i in range(4))) / 2
         check(_fl > 900, f"Flaeche {_name} in Ansicht {_n} gross genug ({_fl:.0f} px2)")
-# second click on the face of the current view -> opposite view
-check(G.wuerfel_ziel(0.0, 0.0, "vorne") == "hinten", "Klick auf aktuelle Vorderansicht -> hinten")
-check(G.wuerfel_ziel(0.0, 0.0, "rechts") == "rechts", "andere Flaeche -> diese Ansicht")
-check(G.wuerfel_ziel(0.5, 89.5, "oben") == "unten", "Draufsicht erneut -> unten")
-check(G.wuerfel_ziel(-45.0, 35.264, "vorne") == "vorne", "Iso -> Vorderansicht")
+# balls on the rings: right / left / top / bottom, exact views
+_k = G.wuerfel_kugeln(200, 100, 56)
+check(set(_k) == {"rechts", "links", "oben", "unten"}, "vier Kugeln")
+check(_k["rechts"][1] == 100 and _k["rechts"][0] > 200 and _k["links"][0] < 200, "Kugeln links/rechts auf dem waagerechten Ring")
+check(_k["oben"][0] == 200 and _k["oben"][1] < 100 and _k["unten"][1] > 100, "Kugeln oben/unten auf dem senkrechten Ring")
+for _n, (_x, _y) in _k.items():
+    check(G.kugel_treffer(200, 100, 56, _x + 2, _y - 2) == _n, f"Kugel {_n} trifft")
+    check(G.kugel_treffer(200, 100, 56, _x + 30, _y) is None, f"neben Kugel {_n} kein Treffer")
+    check(G.ANSICHTEN[_n] in ((90.0, 0.0), (270.0, 0.0), (0.0, 90.0), (0.0, -90.0)), f"Kugel {_n} -> Standardansicht")
+check(G.kugel_treffer(200, 100, 56, 200, 100) is None, "Würfelmitte ist keine Kugel")
+# right-click menu: all six views + the 45 degree views, all known
+_m = [n for n in G.MENUE_ANSICHTEN if n != "-"]
+check(set(_m) >= {"oben", "unten", "rechts", "links", "vorne", "hinten"}, "Menue: alle sechs Ansichten")
+check(sum(n.startswith("iso_") for n in _m) == 4, "Menue: vier 45-Grad-Ansichten")
+check(all(n in G.ANSICHTEN for n in _m), "Menue: nur bekannte Ansichten")
+from katiecad.common.i18n import TEXTE
+for _l in ("de", "en", "es", "fr"):
+    check(all("d3.vp." + n in TEXTE[_l] for n in _m), f"Menuetexte {_l}")
 print(f"test_wuerfel_ringe - OK ({ok} Pruefungen)")
