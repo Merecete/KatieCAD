@@ -1302,19 +1302,30 @@ class Ansicht3D(tk.Frame):
                              tags="wuerfel")
             if q > 0.35:
                 c.create_text(mitte[0], mitte[1], text=tr("d3.ansicht." + name),
-                              fill=FARBEN["cyan"], font=(UI_SCHRIFT, 8, "bold"), tags="wuerfel")
+                              fill=FARBEN["text"], font=(UI_SCHRIFT, 8, "bold"), tags="wuerfel")
         self._ringe_zeichnen(c, mx, my, WUERFEL_GROESSE, "wuerfel",
                              getattr(self, "_drag", None) and self._drag.get("ring"))
 
     @staticmethod
     def _ringe_zeichnen(c, mx, my, groesse, tag, aktiv=None):
-        """The two rings around the cube: far half dim, near half bright (active ring thick)."""
+        """The two rings around the cube: thin and dashed, the near half in the signal colour, the
+        far half dim (active ring thicker). Colours follow the colour scheme."""
         for name, ring in G.wuerfel_ringe(mx, my, groesse).items():
             pts = G.ring_punkte(ring)
-            breit = 3 if name == aktiv else 2
-            for (x1, y1, n1), (x2, y2, _n2) in zip(pts, pts[1:]):
-                c.create_line(x1, y1, x2, y2, width=breit if n1 else 1,
-                              fill=FARBEN["cyan"] if n1 else FARBEN["rand"], tags=tag)
+            lauf = [pts[0]]
+            for p in pts[1:] + [None]:
+                if p is None or p[2] != lauf[0][2]:
+                    if p is not None:
+                        lauf.append(p)               # the runs touch each other
+                    if len(lauf) > 1:
+                        nah = lauf[0][2]
+                        c.create_line(*[v for q in lauf for v in q[:2]],
+                                      width=2 if name == aktiv else 1, dash=(4, 3),
+                                      fill=FARBEN["orange"] if nah else FARBEN["text_dim"],
+                                      tags=tag)
+                    lauf = [p] if p is not None else []
+                else:
+                    lauf.append(p)
 
     def _ring_treffer(self, x, y):
         mx, my = self._wuerfel_mitte()

@@ -7253,7 +7253,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                              tags=("layout", "vpwuerfel"))
             if q > 0.35:
                 c.create_text(mitte[0], mitte[1], text=tr("d3.ansicht." + name),
-                              fill=FARBEN["cyan"], font=(UI_SCHRIFT, 7, "bold"),
+                              fill=FARBEN["text"], font=(UI_SCHRIFT, 7, "bold"),
                               tags=("layout", "vpwuerfel"))
         d = getattr(self, "_vpw_drag", None)
         from katiecad.ui.ansicht3d import Ansicht3D

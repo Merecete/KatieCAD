@@ -1,7 +1,7 @@
 # Changes
 
 ## 1.2.6
-- Change: **View cube with two rings:** instead of the rotation arrows a horizontal and a vertical ring now surround the cube. Dragging a ring turns or tilts the view smoothly (the ring follows the pointer), a click turns in steps. Also applies to the cubes of 3D viewports in the layout.
+- Change: **View cube with two rings:** instead of the rotation arrows a horizontal and a vertical ring now surround the cube (thin, dashed, in the signal colour of the colour scheme; the face labels have a colour of their own too). Dragging a ring turns or tilts the view smoothly (the ring follows the pointer), a click turns in steps. Also applies to the cubes of 3D viewports in the layout.
 - Fix: **Multi-line input fields** (text dialog, properties of text and polyline) show their frame and text cursor again; the text dialog puts the focus into the “Content” field right away.
 - Change: **Project data only in the project properties:** the “Create / update documentation” dialog no longer has duplicate input fields for plant, customer, company etc. It keeps the choice of reports, title block template, font and sheet format; the project data are only changed under Project › Project properties.
 - New: **Switchable window frame:** under Settings › “Own KatieCAD window frame” you can switch between the KatieCAD frame (default) and the normal frame of the system, effective after a restart. If the window causes problems, simply switch it off.

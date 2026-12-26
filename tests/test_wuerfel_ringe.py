@@ -64,13 +64,19 @@ check(any(p[2] for p in pts) and any(not p[2] for p in pts), "nahe / ferne Haelf
 
 class Canvas:
     def __init__(self):
-        self.n = 0
+        self.linien = []
+
     def create_line(self, *a, **k):
-        self.n += 1
+        self.linien.append((a, k))
 
 
 from katiecad.ui.ansicht3d import Ansicht3D
+from katiecad.model.core import FARBEN
 c = Canvas()
 Ansicht3D._ringe_zeichnen(c, mx, my, gr, "t", "wagerecht")
-check(c.n == 2 * 72, "beide Ringe gezeichnet")
+check(len(c.linien) >= 4, "je Ring eine nahe und eine ferne Linie (%d)" % len(c.linien))
+check(all(k.get("dash") for _a, k in c.linien), "gestrichelt")
+check({k["fill"] for _a, k in c.linien} == {FARBEN["orange"], FARBEN["text_dim"]}, "Farben aus dem Farbschema")
+check(sorted({k["width"] for _a, k in c.linien}) == [1, 2], "duenn, aktiver Ring dicker")
+check(sum(len(a) // 2 for a, _k in c.linien) >= 2 * 72, "Ringe geschlossen gezeichnet")
 print(f"test_wuerfel_ringe - OK ({ok} Pruefungen)")
