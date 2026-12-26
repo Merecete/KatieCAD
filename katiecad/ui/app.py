@@ -7269,12 +7269,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             mx, my, gr, knopf = self._vpw_geometrie(vp)
             if knopf[0] <= event.x <= knopf[2] and knopf[1] <= event.y <= knopf[3]:
                 return vp, "knopf", None
+            name = G3.wuerfel_treffer(self._vpw_kamera(vp), mx, my, gr, event.x, event.y)
+            if name:
+                return vp, "flaeche", name              # faces first, rings outside of them
             ring = G3.ring_treffer(mx, my, gr, event.x, event.y)
             if ring:
                 return vp, "ring", ring
-            name = G3.wuerfel_treffer(self._vpw_kamera(vp), mx, my, gr, event.x, event.y)
-            if name:
-                return vp, "flaeche", name
             if math.hypot(event.x - mx, event.y - my) <= gr * 1.3:
                 return vp, "flaeche", None
         return None

@@ -2628,9 +2628,8 @@ class Ansicht3D(tk.Frame):
             return
         if self.wuerfel_var.get():
             mx, my = self._wuerfel_mitte()
-            ring = self._ring_treffer(e.x, e.y)
-            name = None if ring else G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE,
-                                                       e.x, e.y)
+            name = G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y)
+            ring = None if name else self._ring_treffer(e.x, e.y)   # faces first, rings outside
             if ring:
                 r = G.wuerfel_ringe(mx, my, WUERFEL_GROESSE)[ring]
                 self._drag = {"art": "wuerfel", "x": e.x, "y": e.y, "bewegt": False,
