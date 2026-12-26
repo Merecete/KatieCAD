@@ -600,7 +600,7 @@ The 3D view shows your drawing as a wireframe. You switch it on and off with the
 - **Drag with the right mouse button:** Pans the view.
 - **Mouse wheel:** Zooms.
 - **Double click with the middle button:** Shows everything.
-- **View cube** (top right): A click on a face sets the standard view (Top, Front, Left …). The two rings around the cube turn the view: drag the **horizontal ring** to turn around the vertical axis and the **vertical ring** to tilt the view; the ring follows the mouse pointer. A plain click on a ring turns in steps (90° or 45°).
+- **View cube** (top right): A click on a face sets the standard view (Top, Front, Left …). The cube is always drawn turned a little further, so you can see and click three faces in every view; the names are printed on the faces. The two rings around the cube turn the view: drag the **horizontal ring** to turn around the vertical axis and the **vertical ring** to tilt the view; the ring follows the mouse pointer. A plain click on a ring turns in steps (90° or 45°).
 - The icons at the top of the 3D area switch view cube, perspective and grid on and off and set the isometric view.
 
 ### Creating bodies

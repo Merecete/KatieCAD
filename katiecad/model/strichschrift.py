@@ -63,7 +63,8 @@ _A = {
 }
 _PUNKTE = {"Ä": ("A", [(1, 7), (1, 7.4)], [(3, 7), (3, 7.4)]),
            "Ö": ("O", [(1, 7), (1, 7.4)], [(3, 7), (3, 7.4)]),
-           "Ü": ("U", [(1, 7), (1, 7.4)], [(3, 7), (3, 7.4)])}
+           "Ü": ("U", [(1, 7), (1, 7.4)], [(3, 7), (3, 7.4)]),
+           "È": ("E", [(1, 7.9), (2.3, 6.9)]), "É": ("E", [(3, 7.9), (1.7, 6.9)])}
 BREITE = 4.0
 SCHRITT = 6.0
 KAPPE = 6.0
@@ -77,13 +78,18 @@ def _glyphen(c):
         if ch in _A:
             out.append(_A[ch])
         elif ch in _PUNKTE:
-            b, p1, p2 = _PUNKTE[ch]
-            out.append(_A[b] + [p1, p2])
+            b, *zeichen = _PUNKTE[ch]
+            out.append(_A[b] + list(zeichen))
         elif ch == " ":
             out.append([])
         else:
             out.append([])
     return out
+
+
+def hat_glyphen(inhalt):
+    """True when every character of `inhalt` has a glyph (blanks and line breaks count)."""
+    return all(c in _A or c in _PUNKTE or c in " \nß" for c in (inhalt or "").upper())
 
 
 def text_zuege(inhalt, hoehe):

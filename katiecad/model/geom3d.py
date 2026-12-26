@@ -876,11 +876,34 @@ WUERFEL_FLAECHEN = {          # view name -> (outward normal, 4 corners)
 }
 
 
+WUERFEL_VERSATZ = (28.0, 22.0)    # the cube is shown turned by this much (yaw, pitch)
+
+# Orientation of the text on a face: (right, up) in cube coordinates, so that it reads upright
+# when the face is seen from outside.
+WUERFEL_TEXT = {
+    "vorne": ((1, 0, 0), (0, 0, 1)), "hinten": ((-1, 0, 0), (0, 0, 1)),
+    "rechts": ((0, 1, 0), (0, 0, 1)), "links": ((0, -1, 0), (0, 0, 1)),
+    "oben": ((1, 0, 0), (0, 1, 0)), "unten": ((1, 0, 0), (0, -1, 0)),
+}
+
+
+def wuerfel_kamera(kamera):
+    """Camera the cube is drawn with: turned a little further than the real view so that three
+    faces can always be seen and clicked, even in an exact front, side or top view."""
+    dy, dp = WUERFEL_VERSATZ
+    p = kamera.pitch
+    if abs(p) < 62.0:
+        dp = max(10.0, dp - 0.5 * abs(p))         # already tilted: a smaller extra tilt is enough
+    if p >= 62.0 or -62.0 < p <= -12.0:
+        dp = -dp                      # from above / from below: tilt on to the other side
+    return Kamera(yaw=kamera.yaw + dy, pitch=max(-90.0, min(90.0, p + dp)))
+
+
 def wuerfel_zeichnung(kamera, mx, my, groesse):
     """View cube centred at (mx, my) with half edge `groesse` pixels.
     -> [(name, [(x, y)...], (tx, ty), sichtbarkeit)] back to front; only
     faces turned towards the viewer are returned."""
-    r, u, f = kamera.basis()
+    r, u, f = wuerfel_kamera(kamera).basis()
     zum_auge = v_mul(f, -1.0)
     s = groesse / math.sqrt(3.0)
     out = []
@@ -892,6 +915,48 @@ def wuerfel_zeichnung(kamera, mx, my, groesse):
         c = (sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4)
         out.append((name, pts, c, q))
     out.sort(key=lambda t: t[3])
+    return out
+
+
+def abgerundet(pts, anteil=0.2, n=5):
+    """Polygon with rounded corners (quadratic curves); `anteil` = share of the edge length."""
+    out = []
+    k = len(pts)
+    for i in range(k):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % k]
+        a = (p1[0] + (p0[0] - p1[0]) * anteil, p1[1] + (p0[1] - p1[1]) * anteil)
+        b = (p1[0] + (p2[0] - p1[0]) * anteil, p1[1] + (p2[1] - p1[1]) * anteil)
+        for j in range(n + 1):
+            t = j / n
+            out.append(((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * p1[0] + t * t * b[0],
+                        (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * p1[1] + t * t * b[1]))
+    return out
+
+
+def wuerfel_schrift(kamera, name, text, mx, my, groesse):
+    """Poly-lines of `text` as if printed on the cube face `name` (turned and foreshortened
+    with the face) -> [[(x, y), ...]] or None when the font has no glyph for a character."""
+    from katiecad.model import strichschrift
+    if not strichschrift.hat_glyphen(text):
+        return None
+    breite = strichschrift.text_breite(text, strichschrift.KAPPE)
+    if breite <= 0:
+        return []
+    linien = strichschrift.text_zuege(text, strichschrift.KAPPE)
+    nrm, _e = WUERFEL_FLAECHEN[name]
+    rechts, oben = WUERFEL_TEXT[name]
+    r, u, _f = wuerfel_kamera(kamera).basis()
+    s = groesse / math.sqrt(3.0)
+    k = min(1.5 / breite, 0.68 / 6.0)    # at most 75 % of the face wide and 34 % high (face = 2)
+    out = []
+    for zug in linien:
+        pts = []
+        for px, py in zug:
+            tx = (px - breite / 2.0) * k
+            ty = (py - 3.0) * k
+            p = tuple(nrm[i] + rechts[i] * tx + oben[i] * ty for i in range(3))
+            pts.append((mx + s * v_dot(p, r), my - s * v_dot(p, u)))
+        out.append(pts)
     return out
 
 

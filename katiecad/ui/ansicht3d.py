@@ -1296,15 +1296,32 @@ class Ansicht3D(tk.Frame):
     def _wuerfel_zeichnen(self):
         mx, my = self._wuerfel_mitte()
         c = self.canvas
-        for name, pts, mitte, q in G.wuerfel_zeichnung(self.kamera, mx, my, WUERFEL_GROESSE):
-            flat = [v for p in pts for v in p]
-            c.create_polygon(*flat, fill=FARBEN["bg_hell"], outline=FARBEN["cyan"], width=1,
-                             tags="wuerfel")
-            if q > 0.35:
-                c.create_text(mitte[0], mitte[1], text=tr("d3.ansicht." + name),
-                              fill=FARBEN["text"], font=(UI_SCHRIFT, 8, "bold"), tags="wuerfel")
+        self._wuerfel_flaechen_zeichnen(c, self.kamera, mx, my, WUERFEL_GROESSE, "wuerfel", 8)
         self._ringe_zeichnen(c, mx, my, WUERFEL_GROESSE, "wuerfel",
                              getattr(self, "_drag", None) and self._drag.get("ring"))
+
+    @staticmethod
+    def _wuerfel_flaechen_zeichnen(c, kamera, mx, my, groesse, tag, schriftgroesse):
+        """The faces of the cube: rounded corners and the names printed on them (turned and
+        foreshortened with the face)."""
+        for name, pts, mitte, q in G.wuerfel_zeichnung(kamera, mx, my, groesse):
+            cx, cy = mitte
+            innen = [(cx + (x - cx) * 0.94, cy + (y - cy) * 0.94) for x, y in pts]
+            flat = [v for p in G.abgerundet(innen, 0.22) for v in p]
+            c.create_polygon(*flat, fill=FARBEN["bg_hell"], outline=FARBEN["cyan"], width=1,
+                             tags=tag)
+            if q <= 0.25:
+                continue
+            text = tr("d3.ansicht." + name)
+            striche = G.wuerfel_schrift(kamera, name, text, mx, my, groesse)
+            if striche is None:
+                if q > 0.35:
+                    c.create_text(cx, cy, text=text, fill=FARBEN["text"],
+                                  font=(UI_SCHRIFT, schriftgroesse, "bold"), tags=tag)
+                continue
+            for zug in striche:
+                c.create_line(*[v for p in zug for v in p], fill=FARBEN["text"], width=1,
+                              capstyle="round", joinstyle="round", tags=tag)
 
     @staticmethod
     def _ringe_zeichnen(c, mx, my, groesse, tag, aktiv=None):

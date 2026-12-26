@@ -62,6 +62,35 @@ pts = G.ring_punkte(wr)
 check(any(p[2] for p in pts) and any(not p[2] for p in pts), "nahe / ferne Haelfte")
 
 
+# ---- cube: three faces always visible, rounded corners, text printed on the faces ----------
+for name, (yaw, pitch) in G.ANSICHTEN.items():
+    n = len(G.wuerfel_zeichnung(G.Kamera(yaw=yaw, pitch=pitch), mx, my, gr))
+    check(n == 3, "Ansicht %s: drei Flaechen sichtbar und klickbar (%d)" % (name, n))
+for yaw, pitch in ((0, 0), (90, 0), (0, 90), (0, -90), (-45, 35.264), (200, -40)):
+    k = G.Kamera(yaw=yaw, pitch=pitch)
+    flaechen = G.wuerfel_zeichnung(k, mx, my, gr)
+    check(len(flaechen) == 3, "(%s, %s): drei Flaechen" % (yaw, pitch))
+    check(G.wuerfel_treffer(k, mx, my, gr, *flaechen[-1][2]) == flaechen[-1][0], "Treffer auf vorderster Flaeche")
+quad = [(0, 0), (10, 0), (10, 10), (0, 10)]
+rund = G.abgerundet(quad, 0.2, 5)
+check(len(rund) == 4 * 6, "abgerundet: Punkte")
+check((0, 0) not in rund and all(0 <= x <= 10 and 0 <= y <= 10 for x, y in rund), "Ecken weg, Form innerhalb")
+k = G.Kamera(yaw=0, pitch=0)
+st = G.wuerfel_schrift(k, "vorne", "Vorne", mx, my, gr)
+check(st and all(len(z) >= 2 for z in st), "Schrift: Striche")
+fl = dict((n, p) for n, p, _c, _q in G.wuerfel_zeichnung(k, mx, my, gr))["vorne"]
+xs = [x for x, _y in fl]; ys = [y for _x, y in fl]
+check(all(min(xs) <= x <= max(xs) and min(ys) <= y <= max(ys) for z in st for x, y in z), "Schrift liegt auf der Flaeche")
+check(G.wuerfel_schrift(k, "vorne", "Ä", mx, my, gr) is not None, "Ä hat eine Glyphe")
+check(G.wuerfel_schrift(k, "vorne", "@", mx, my, gr) is None, "Zeichen ohne Glyphe: None")
+from katiecad.common import i18n
+from katiecad.model import strichschrift
+for lang in ("de", "en", "es", "fr"):
+    for n in ("oben", "unten", "vorne", "hinten", "rechts", "links"):
+        t = i18n.TEXTE[lang]["d3.ansicht." + n]
+        check(strichschrift.hat_glyphen(t), "Glyphen fuer %s/%s" % (lang, n))
+
+
 class Canvas:
     def __init__(self):
         self.linien = []

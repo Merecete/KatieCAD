@@ -7242,21 +7242,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         a3 = vp.ansicht3d or {}
         return Kamera(yaw=a3.get("yaw", -45.0), pitch=a3.get("pitch", 35.264))
 
-    def _vpw_zeichnen(self, vp):
-        from katiecad.model import geom3d as G3
+    def _vpw_zeichnen(self, vp):
         c = self.canvas
         mx, my, gr, knopf = self._vpw_geometrie(vp)
         kam = self._vpw_kamera(vp)
-        for name, pts, mitte, q in G3.wuerfel_zeichnung(kam, mx, my, gr):
-            flat = [v for p in pts for v in p]
-            c.create_polygon(*flat, fill=FARBEN["bg_hell"], outline=FARBEN["cyan"], width=1,
-                             tags=("layout", "vpwuerfel"))
-            if q > 0.35:
-                c.create_text(mitte[0], mitte[1], text=tr("d3.ansicht." + name),
-                              fill=FARBEN["text"], font=(UI_SCHRIFT, 7, "bold"),
-                              tags=("layout", "vpwuerfel"))
-        d = getattr(self, "_vpw_drag", None)
         from katiecad.ui.ansicht3d import Ansicht3D
+        Ansicht3D._wuerfel_flaechen_zeichnen(c, kam, mx, my, gr, ("layout", "vpwuerfel"), 7)
+        d = getattr(self, "_vpw_drag", None)
         Ansicht3D._ringe_zeichnen(c, mx, my, gr, ("layout", "vpwuerfel"),
                                   d.get("name") if d and d["art"] == "ring" and d["vp"] is vp
                                   else None)

@@ -600,7 +600,7 @@ La vue 3D montre votre dessin en fil de fer. Vous l'activez et la désactivez av
 - **Faire glisser avec le bouton droit de la souris :** Déplace la vue.
 - **Molette de la souris :** Zoome.
 - **Double-clic avec le bouton central :** Affiche tout.
-- **Cube de vues** (en haut à droite) : Un clic sur une face règle la vue standard (Dessus, Face, Gauche …). Les deux anneaux autour du cube font tourner la vue : faites glisser l'**anneau horizontal** pour tourner autour de l'axe vertical et l'**anneau vertical** pour incliner la vue ; l'anneau suit le pointeur. Un simple clic sur un anneau fait tourner par étapes (90° ou 45°).
+- **Cube de vues** (en haut à droite) : Un clic sur une face règle la vue standard (Dessus, Face, Gauche …). Le cube est toujours dessiné légèrement tourné, de sorte que vous voyez et pouvez cliquer trois faces dans chaque vue ; les noms sont imprimés sur les faces. Les deux anneaux autour du cube font tourner la vue : faites glisser l'**anneau horizontal** pour tourner autour de l'axe vertical et l'**anneau vertical** pour incliner la vue ; l'anneau suit le pointeur. Un simple clic sur un anneau fait tourner par étapes (90° ou 45°).
 - Les icônes en haut de la zone 3D activent et désactivent cube de vues, perspective et grille et règlent la vue isométrique.
 
 ### Créer des corps
