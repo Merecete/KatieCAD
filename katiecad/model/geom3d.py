@@ -913,6 +913,75 @@ def wuerfel_treffer(kamera, mx, my, groesse, px, py):
     return None
 
 
+# Rings around the view cube: a horizontal one (turns the view around the vertical axis) and a
+# vertical one (tilts it). Both are drawn as flat ellipses on the screen, so they can always be
+# reached; the near half is drawn bright, the far half dim.
+RING_FAKTOR = 1.5             # ring radius in cube half edges
+RING_FLACH = 0.34             # minor / major axis of the ellipses
+
+
+def wuerfel_ringe(mx, my, groesse):
+    """-> {name: (mx, my, rx, ry)}; "wagerecht" turns (yaw), "senkrecht" tilts (pitch)."""
+    rad = groesse * RING_FAKTOR
+    return {"wagerecht": (mx, my, rad, rad * RING_FLACH),
+            "senkrecht": (mx, my, rad * RING_FLACH, rad)}
+
+
+def ring_punkte(ring, n=72):
+    """Points of a ring -> [(x, y, near)]; near = nearer half (below / right of the centre)."""
+    mx, my, rx, ry = ring
+    out = []
+    for i in range(n + 1):
+        t = 2.0 * math.pi * i / n
+        x, y = mx + rx * math.cos(t), my + ry * math.sin(t)
+        out.append((x, y, (math.sin(t) >= 0) if rx > ry else (math.cos(t) >= 0)))
+    return out
+
+
+def ring_winkel(ring, x, y):
+    """Angle (degrees) of the point (x, y) on the ellipse; screen y points down."""
+    mx, my, rx, ry = ring
+    return math.degrees(math.atan2((y - my) / ry, (x - mx) / rx))
+
+
+def ring_abstand(ring, x, y):
+    """Distance in pixels from (x, y) to the ring line."""
+    best = None
+    for px, py, _n in ring_punkte(ring, 90):
+        d = math.hypot(px - x, py - y)
+        if best is None or d < best:
+            best = d
+    return best
+
+
+def ring_treffer(mx, my, groesse, x, y, toleranz=7.0):
+    """Name of the ring under (x, y) or None."""
+    best, name = toleranz, None
+    for k, ring in wuerfel_ringe(mx, my, groesse).items():
+        d = ring_abstand(ring, x, y)
+        if d <= best:
+            best, name = d, k
+    return name
+
+
+def ring_drehen(name, yaw, pitch, w0, w1):
+    """New (yaw, pitch) when the pointer moves on the ring from angle w0 to w1 (degrees); the
+    ring follows the pointer one to one."""
+    d = (w1 - w0 + 180.0) % 360.0 - 180.0
+    if name == "wagerecht":
+        return (yaw + d) % 360.0, pitch
+    return yaw, max(-90.0, min(90.0, pitch + d))
+
+
+def ring_schritt(ring, x, y, name):
+    """Key of the 90 / 45 degree step for a plain click on a ring: right / left half of the
+    horizontal ring, upper / lower half of the vertical ring."""
+    mx, my = ring[0], ring[1]
+    if name == "wagerecht":
+        return "rechts" if x >= mx else "links"
+    return "oben" if y <= my else "unten"
+
+
 # --------------------------------------------------------------------------
 # Work planes ("Ebene"): 9-tuple (ox, oy, oz,  ux, uy, uz,  vx, vy, vz);
 # the normal is w = u x v. Local (x, y, z) -> world  o + x u + y v + z w.

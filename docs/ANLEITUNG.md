@@ -600,7 +600,7 @@ Die 3D-Ansicht zeigt deine Zeichnung als Drahtmodell. Du schaltest sie mit dem W
 - **Rechte Maustaste ziehen:** Verschiebt die Ansicht.
 - **Mausrad:** Zoomt.
 - **Doppelklick mit der mittleren Taste:** Zeigt alles.
-- **Ansichtswürfel** (oben rechts): Ein Klick auf eine Fläche setzt die Standardansicht (Oben, Vorne, Links …). Die Pfeile drehen in Schritten weiter.
+- **Ansichtswürfel** (oben rechts): Ein Klick auf eine Fläche setzt die Standardansicht (Oben, Vorne, Links …). Die zwei Ringe um den Würfel drehen die Ansicht: Ziehe am **waagerechten Ring**, um um die senkrechte Achse zu drehen, und am **senkrechten Ring**, um die Ansicht zu kippen; der Ring folgt dem Mauszeiger. Ein einfacher Klick auf einen Ring dreht in Schritten weiter (90° bzw. 45°).
 - Die Symbole oben im 3D-Bereich schalten Ansichtswürfel, Perspektive und Raster ein und aus und setzen die isometrische Ansicht.
 
 ### Körper erzeugen

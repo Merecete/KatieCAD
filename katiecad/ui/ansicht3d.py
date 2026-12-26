@@ -1293,17 +1293,6 @@ class Ansicht3D(tk.Frame):
     def _wuerfel_mitte(self):
         return self.breite - WUERFEL_MITTE[0], WUERFEL_MITTE[1]
 
-    def _pfeile(self):
-        """Rotation arrows around the cube: key -> triangle points."""
-        mx, my = self._wuerfel_mitte()
-        R, a = WUERFEL_GROESSE * 1.0 + 20, 8
-        return {
-            "rechts": [(mx + R + a, my), (mx + R - a, my - a), (mx + R - a, my + a)],
-            "links": [(mx - R - a, my), (mx - R + a, my - a), (mx - R + a, my + a)],
-            "oben": [(mx, my - R - a), (mx - a, my - R + a), (mx + a, my - R + a)],
-            "unten": [(mx, my + R + a), (mx - a, my + R - a), (mx + a, my + R - a)],
-        }
-
     def _wuerfel_zeichnen(self):
         mx, my = self._wuerfel_mitte()
         c = self.canvas
@@ -1314,16 +1303,22 @@ class Ansicht3D(tk.Frame):
             if q > 0.35:
                 c.create_text(mitte[0], mitte[1], text=tr("d3.ansicht." + name),
                               fill=FARBEN["cyan"], font=(UI_SCHRIFT, 8, "bold"), tags="wuerfel")
-        for key, pts in self._pfeile().items():
-            flat = [v for p in pts for v in p]
-            c.create_polygon(*flat, fill=FARBEN["cyan"], outline=FARBEN["cyan"], tags="wuerfel")
+        self._ringe_zeichnen(c, mx, my, WUERFEL_GROESSE, "wuerfel",
+                             getattr(self, "_drag", None) and self._drag.get("ring"))
 
-    def _pfeil_treffer(self, x, y):
-        for key, pts in self._pfeile().items():
-            if G.punkt_in_polygon(x, y, pts) or math.hypot(
-                    x - sum(p[0] for p in pts) / 3, y - sum(p[1] for p in pts) / 3) < 11:
-                return key
-        return None
+    @staticmethod
+    def _ringe_zeichnen(c, mx, my, groesse, tag, aktiv=None):
+        """The two rings around the cube: far half dim, near half bright (active ring thick)."""
+        for name, ring in G.wuerfel_ringe(mx, my, groesse).items():
+            pts = G.ring_punkte(ring)
+            breit = 3 if name == aktiv else 2
+            for (x1, y1, n1), (x2, y2, _n2) in zip(pts, pts[1:]):
+                c.create_line(x1, y1, x2, y2, width=breit if n1 else 1,
+                              fill=FARBEN["cyan"] if n1 else FARBEN["rand"], tags=tag)
+
+    def _ring_treffer(self, x, y):
+        mx, my = self._wuerfel_mitte()
+        return G.ring_treffer(mx, my, WUERFEL_GROESSE, x, y)
 
     def _pfeil_ausfuehren(self, key):
         k = self.kamera
@@ -2605,11 +2600,20 @@ class Ansicht3D(tk.Frame):
             return
         if self.wuerfel_var.get():
             mx, my = self._wuerfel_mitte()
-            pf = self._pfeil_treffer(e.x, e.y)
-            name = G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE, e.x, e.y)
-            if pf or name or math.hypot(e.x - mx, e.y - my) <= WUERFEL_GROESSE * 1.3:
+            ring = self._ring_treffer(e.x, e.y)
+            name = None if ring else G.wuerfel_treffer(self.kamera, mx, my, WUERFEL_GROESSE,
+                                                       e.x, e.y)
+            if ring:
+                r = G.wuerfel_ringe(mx, my, WUERFEL_GROESSE)[ring]
                 self._drag = {"art": "wuerfel", "x": e.x, "y": e.y, "bewegt": False,
-                              "name": name, "pfeil": pf}
+                              "name": None, "ring": ring, "r": r,
+                              "w": G.ring_winkel(r, e.x, e.y),
+                              "schritt": G.ring_schritt(r, e.x, e.y, ring)}
+                self.zeichne()
+                return
+            if name or math.hypot(e.x - mx, e.y - my) <= WUERFEL_GROESSE * 1.3:
+                self._drag = {"art": "wuerfel", "x": e.x, "y": e.y, "bewegt": False,
+                              "name": name, "ring": None}
                 return
         if self._modus:
             self._modus_klick(e)
@@ -2686,7 +2690,13 @@ class Ansicht3D(tk.Frame):
             if not d["bewegt"] and abs(e.x - d["x"]) + abs(e.y - d["y"]) < 4:
                 return
             d["bewegt"] = True
-            self.kamera.orbit(e.x - d["x"], e.y - d["y"])
+            if d.get("ring"):
+                w = G.ring_winkel(d["r"], e.x, e.y)
+                self.kamera.yaw, self.kamera.pitch = G.ring_drehen(
+                    d["ring"], self.kamera.yaw, self.kamera.pitch, d["w"], w)
+                d["w"] = w
+            else:
+                self.kamera.orbit(e.x - d["x"], e.y - d["y"])
             d["x"], d["y"] = e.x, e.y
             self.zeichne()
         elif d["art"] == "rahmen":
@@ -2771,10 +2781,12 @@ class Ansicht3D(tk.Frame):
             return
         if d["art"] == "wuerfel":
             if not d["bewegt"]:
-                if d["pfeil"]:
-                    self._pfeil_ausfuehren(d["pfeil"])
+                if d.get("ring"):
+                    self._pfeil_ausfuehren(d["schritt"])
                 elif d["name"]:
                     self.ansicht(d["name"])
+            elif d.get("ring"):
+                self.zeichne()
         elif d["art"] == "objekt":
             if d["bewegt"]:
                 f = self.app._einh_faktor()

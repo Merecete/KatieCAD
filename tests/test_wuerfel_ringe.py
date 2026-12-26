@@ -1,0 +1,76 @@
+"""Rings around the view cube: geometry, hit test, rotation and step."""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stub  # noqa: F401
+from katiecad.model import geom3d as G
+
+ok = 0
+
+
+def check(c, m):
+    global ok
+    assert c, "FEHLER: " + m
+    ok += 1
+
+
+mx, my, gr = 100.0, 100.0, 46.0
+ringe = G.wuerfel_ringe(mx, my, gr)
+wr, sr = ringe["wagerecht"], ringe["senkrecht"]
+check(wr[2] > wr[3] and sr[3] > sr[2], "waagerecht breit, senkrecht hoch")
+check(abs(wr[2] - sr[3]) < 1e-9, "beide Ringe gleich gross")
+
+# hits: on the near arc, far from everything, inside the cube between the rings
+check(G.ring_treffer(mx, my, gr, mx, my + wr[3]) == "wagerecht", "Treffer unten auf waagerechtem Ring")
+check(G.ring_treffer(mx, my, gr, mx + sr[2], my) == "senkrecht", "Treffer rechts auf senkrechtem Ring")
+check(G.ring_treffer(mx, my, gr, mx + 200, my + 200) is None, "weit weg: kein Treffer")
+check(G.ring_treffer(mx, my, gr, mx - 3, my - 3) is None, "Mitte des Wuerfels: kein Treffer")
+
+# one to one: the same movement of the pointer as in an ordinary orbit gives the same sign
+w0 = G.ring_winkel(wr, mx, my + wr[3])
+w1 = G.ring_winkel(wr, mx + 20, my + wr[3] * math.sqrt(max(0.0, 1 - (20 / wr[2]) ** 2)))
+yaw, pitch = G.ring_drehen("wagerecht", 0.0, 30.0, w0, w1)
+check(yaw > 180.0 and pitch == 30.0, "vorne nach rechts ziehen: Yaw sinkt wie bei Orbit (%.1f)" % yaw)
+w0 = G.ring_winkel(sr, mx + sr[2], my)
+w1 = G.ring_winkel(sr, mx + sr[2] * math.sqrt(1 - (20 / sr[3]) ** 2), my + 20)
+yaw, pitch = G.ring_drehen("senkrecht", 45.0, 30.0, w0, w1)
+check(yaw == 45.0 and pitch > 30.0, "rechts nach unten ziehen: Pitch steigt wie bei Orbit (%.1f)" % pitch)
+check(G.ring_drehen("senkrecht", 0.0, 85.0, 0.0, 90.0)[1] == 90.0, "Pitch begrenzt")
+check(G.ring_drehen("wagerecht", 10.0, 0.0, 179.0, -179.0)[0] == 12.0, "Sprung ueber 180 Grad")
+
+# whole turn of the pointer on the ring = whole turn of the view
+yaw = 0.0
+alt = G.ring_winkel(wr, mx + wr[2], my)
+for i in range(1, 37):
+    t = 2 * math.pi * i / 36
+    neu = G.ring_winkel(wr, mx + wr[2] * math.cos(t), my + wr[3] * math.sin(t))
+    yaw, _p = G.ring_drehen("wagerecht", yaw, 0.0, alt, neu)
+    alt = neu
+check(abs(((yaw + 180) % 360) - 180) < 1e-6, "volle Umdrehung = 360 Grad")
+
+# step for a plain click
+check(G.ring_schritt(wr, mx + 30, my, "wagerecht") == "rechts", "Klick rechts")
+check(G.ring_schritt(wr, mx - 30, my, "wagerecht") == "links", "Klick links")
+check(G.ring_schritt(sr, mx, my - 30, "senkrecht") == "oben", "Klick oben")
+check(G.ring_schritt(sr, mx, my + 30, "senkrecht") == "unten", "Klick unten")
+
+# near / far halves
+pts = G.ring_punkte(wr)
+check(any(p[2] for p in pts) and any(not p[2] for p in pts), "nahe / ferne Haelfte")
+
+
+class Canvas:
+    def __init__(self):
+        self.n = 0
+    def create_line(self, *a, **k):
+        self.n += 1
+
+
+from katiecad.ui.ansicht3d import Ansicht3D
+c = Canvas()
+Ansicht3D._ringe_zeichnen(c, mx, my, gr, "t", "wagerecht")
+check(c.n == 2 * 72, "beide Ringe gezeichnet")
+print(f"test_wuerfel_ringe - OK ({ok} Pruefungen)")

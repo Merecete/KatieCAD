@@ -7233,15 +7233,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         x2, y2 = self.mm_to_px(vp.x + vp.breite, vp.y)
         mx, my = max(x1, x2) - 64, min(y1, y2) + 68
         gr = self._VPW_GR
-        R, a = gr + 16, 7
-        pfeile = {
-            "rechts": [(mx + R + a, my), (mx + R - a, my - a), (mx + R - a, my + a)],
-            "links": [(mx - R - a, my), (mx - R + a, my - a), (mx - R + a, my + a)],
-            "oben": [(mx, my - R - a), (mx - a, my - R + a), (mx + a, my - R + a)],
-            "unten": [(mx, my + R + a), (mx - a, my + R - a), (mx + a, my + R - a)],
-        }
-        knopf = (mx - 52, my + R + a + 8, mx + 52, my + R + a + 28)
-        return mx, my, gr, pfeile, knopf
+        R = gr * 1.5                                  # outer radius of the rings
+        knopf = (mx - 52, my + R + 8, mx + 52, my + R + 28)
+        return mx, my, gr, knopf
 
     def _vpw_kamera(self, vp):
         from katiecad.model.geom3d import Kamera
@@ -7251,7 +7245,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     def _vpw_zeichnen(self, vp):
         from katiecad.model import geom3d as G3
         c = self.canvas
-        mx, my, gr, pfeile, knopf = self._vpw_geometrie(vp)
+        mx, my, gr, knopf = self._vpw_geometrie(vp)
         kam = self._vpw_kamera(vp)
         for name, pts, mitte, q in G3.wuerfel_zeichnung(kam, mx, my, gr):
             flat = [v for p in pts for v in p]
@@ -7261,10 +7255,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 c.create_text(mitte[0], mitte[1], text=tr("d3.ansicht." + name),
                               fill=FARBEN["cyan"], font=(UI_SCHRIFT, 7, "bold"),
                               tags=("layout", "vpwuerfel"))
-        for pts in pfeile.values():
-            flat = [v for p in pts for v in p]
-            c.create_polygon(*flat, fill=FARBEN["cyan"], outline=FARBEN["cyan"],
-                             tags=("layout", "vpwuerfel"))
+        d = getattr(self, "_vpw_drag", None)
+        from katiecad.ui.ansicht3d import Ansicht3D
+        Ansicht3D._ringe_zeichnen(c, mx, my, gr, ("layout", "vpwuerfel"),
+                                  d.get("name") if d and d["art"] == "ring" and d["vp"] is vp
+                                  else None)
         an = bool(vp.ansicht3d.get("verdeckt"))
         c.create_rectangle(*knopf, outline=FARBEN["cyan"], width=1,
                            fill=FARBEN["cyan"] if an else FARBEN["bg_hell"],
@@ -7276,17 +7271,15 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         c.tag_raise("vpwuerfel")
 
     def _vpw_treffer(self, event):
-        """-> (viewport, art, name) for a click on the cube, an arrow or the button."""
+        """-> (viewport, art, name) for a click on the cube, a ring or the button."""
         from katiecad.model import geom3d as G3
         for vp in self._vpw_viewports():
-            mx, my, gr, pfeile, knopf = self._vpw_geometrie(vp)
+            mx, my, gr, knopf = self._vpw_geometrie(vp)
             if knopf[0] <= event.x <= knopf[2] and knopf[1] <= event.y <= knopf[3]:
                 return vp, "knopf", None
-            for key, pts in pfeile.items():
-                if G3.punkt_in_polygon(event.x, event.y, pts) or math.hypot(
-                        event.x - sum(q[0] for q in pts) / 3,
-                        event.y - sum(q[1] for q in pts) / 3) < 10:
-                    return vp, "pfeil", key
+            ring = G3.ring_treffer(mx, my, gr, event.x, event.y)
+            if ring:
+                return vp, "ring", ring
             name = G3.wuerfel_treffer(self._vpw_kamera(vp), mx, my, gr, event.x, event.y)
             if name:
                 return vp, "flaeche", name
@@ -7301,11 +7294,18 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         vp, art, name = t
         self._vpw_drag = {"vp": vp, "art": art, "name": name, "x": event.x, "y": event.y,
                           "bewegt": False, "snap": False}
+        if art == "ring":
+            from katiecad.model import geom3d as G3
+            mx, my, gr, _k = self._vpw_geometrie(vp)
+            r = G3.wuerfel_ringe(mx, my, gr)[name]
+            self._vpw_drag.update(r=r, w=G3.ring_winkel(r, event.x, event.y),
+                                  schritt=G3.ring_schritt(r, event.x, event.y, name))
+            self.redraw()
         return True
 
     def _vpw_ziehen(self, event):
         d = self._vpw_drag
-        if d["art"] == "knopf" or d["art"] == "pfeil":
+        if d["art"] == "knopf":
             return
         if not d["bewegt"] and abs(event.x - d["x"]) + abs(event.y - d["y"]) < 4:
             return
@@ -7315,7 +7315,13 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             d["snap"] = True
         d["bewegt"] = True
         k = self._vpw_kamera(vp)
-        k.orbit(event.x - d["x"], event.y - d["y"])
+        if d["art"] == "ring":
+            from katiecad.model import geom3d as G3
+            w = G3.ring_winkel(d["r"], event.x, event.y)
+            k.yaw, k.pitch = G3.ring_drehen(d["name"], k.yaw, k.pitch, d["w"], w)
+            d["w"] = w
+        else:
+            k.orbit(event.x - d["x"], event.y - d["y"])
         vp.ansicht3d["yaw"], vp.ansicht3d["pitch"] = k.yaw, k.pitch
         d["x"], d["y"] = event.x, event.y
         self._vp_bewegt = True                  # fast wireframe while turning
@@ -7334,16 +7340,16 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._vp_3d_verdeckt(vp)
         elif d["art"] == "flaeche" and d["name"]:
             self._vp_3d_ansicht(vp, d["name"])
-        elif d["art"] == "pfeil":
+        elif d["art"] == "ring":
             a3 = vp.ansicht3d
             self._snapshot()
-            if d["name"] == "rechts":
+            if d["schritt"] == "rechts":
                 a3["yaw"] = (round(a3.get("yaw", 0.0) / 90.0) * 90.0 + 90.0) % 360.0
-            elif d["name"] == "links":
+            elif d["schritt"] == "links":
                 a3["yaw"] = (round(a3.get("yaw", 0.0) / 90.0) * 90.0 - 90.0) % 360.0
-            elif d["name"] == "oben":
+            elif d["schritt"] == "oben":
                 a3["pitch"] = min(90.0, a3.get("pitch", 0.0) + 45.0)
-            elif d["name"] == "unten":
+            elif d["schritt"] == "unten":
                 a3["pitch"] = max(-90.0, a3.get("pitch", 0.0) - 45.0)
             self.redraw()
 
