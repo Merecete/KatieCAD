@@ -21,7 +21,7 @@ from tkinter import ttk
 from katiecad.ui import meldung as messagebox
 
 from katiecad.common.i18n import tr
-from katiecad.model.core import (KANAL_STIPPLE, XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
+from katiecad.model.core import (KANAL_STIPPLE, BlockReferenz, XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
                                  quader, zylinder, kegel, pyramide, kugel)
 VERDECKT_SCHNELL_S = 0.25      # hidden-line run faster than this (seconds): full quality while navigating
 VERDECKT_GROB_S = 1.5          # coarse run slower than this: wireframe while navigating (very big models)
@@ -1078,8 +1078,8 @@ class Ansicht3D(tk.Frame):
         gewaehlt = set()
         for el in self.app.auswahl:
             gewaehlt.add(id(el))
-            if isinstance(el, XrefElement):
-                gewaehlt.update(id(k) for k in el.welt3d())
+            for k in (el.welt3d() if isinstance(el, BlockReferenz) else [el]):
+                gewaehlt.update(id(t) for t in S.farb_traeger(k))
         schl = [verd, tuple(bg)]
         je_el = {}
         for el, nz in paare:
@@ -1285,15 +1285,17 @@ class Ansicht3D(tk.Frame):
         farbe = FARBEN["cyan"]
         gewaehlt = []
         for el in self.app.auswahl:                  # a selected reference: all its 3D copies
-            gewaehlt.extend(el.welt3d() if isinstance(el, XrefElement) else [el])
+            gewaehlt.extend((el.welt3d() or [el]) if isinstance(el, BlockReferenz) else [el])
         for el in gewaehlt:
             if S.hat_netze(el):
                 if self._gpu_jetzt:                        # drawn by the GPU layer (cyan, thick)
                     continue
                 erg = self._verdeckt_aktuell
-                if erg is not None and id(el) in erg:      # only the visible edges
-                    for pl in erg[id(el)][0]:
-                        self._zug_px(pl, farbe, 3, "auswahl")
+                sichtbar = [id(t) for t in S.farb_traeger(el) if id(t) in erg] if erg is not None else []
+                if sichtbar:                               # only the visible edges
+                    for i in sichtbar:
+                        for pl in erg[i][0]:
+                            self._zug_px(pl, farbe, 3, "auswahl")
                     continue
                 for nz in S.netze_von(el):
                     for (i, j) in nz.kanten:
@@ -1592,7 +1594,7 @@ class Ansicht3D(tk.Frame):
     def _xref_kopien(self):
         aus = []
         for x in self.app.elemente:
-            if isinstance(x, XrefElement) and self._sichtbar(x):
+            if isinstance(x, BlockReferenz) and self._sichtbar(x):
                 aus.extend(x.welt3d())
         return aus
 
@@ -2389,6 +2391,46 @@ class Ansicht3D(tk.Frame):
                 self._linie(G.v_add(nz.punkte[i], off), G.v_add(nz.punkte[j], off),
                             FARBEN["gelb"], 1, (4, 3), "vorschau")
 
+    def block_platzieren(self):
+        """The 3D block chosen in the block browser hangs on the mouse and is put down with a click:
+        on a face, a top-hat rail (next to the blocks already there) or the floor. Blocks without 3D
+        content are placed in the 2D view."""
+        d = self.app._wartender_block()
+        if d is None:
+            return
+        rein = S.ist_3d_block(d)
+        teile = [S.block_gruppe(d)] if rein else [deepcopy(x) for x in d.elemente if S.ist_raum(x)]
+        if not teile:
+            return
+        self._modus_ende()
+        bs = [b for b in (x.bbox3() for x in teile if S.ist_3d(x)) if b]
+        self._platz = {"art": "block", "par": None, "z": 0.0, "maus": self._maus, "rein": rein,
+                       "kopie": teile, "ref": (0.0, 0.0, 0.0), "lage": None, "gedreht": teile,
+                       "breite": (min(b[0] for b in bs), max(b[3] for b in bs)) if bs else (0.0, 0.0)}
+        self.info_var.set(tr("d3.modus.block"))
+        self.zeichne()
+
+    def _block_pos(self, e, pl):
+        """Position of the block being placed; turns the preview to match the face / rail under the
+        mouse. -> (point or None, on a rail, snap marks)"""
+        r = None
+        if pl["rein"] and self.zustand.get("auto", True):
+            r = S.block_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, pl["breite"],
+                               self._raster_fang(), 12.0 if self.app.osnap.get() else 0.0)
+        if r is None:
+            p, u, v, schiene, marke = self._bodenpunkt(e), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), False, None
+        else:
+            p, u, v, schiene, marke = r
+        if pl["lage"] != (u, v):
+            pl["lage"] = (u, v)
+            achse, w = G.drehung_aus_basis(u, v)
+            pl["gedreht"] = pl["kopie"]
+            if w:
+                pl["gedreht"] = [deepcopy(x) for x in pl["kopie"]]
+                for x in pl["gedreht"]:
+                    x.drehen3((0.0, 0.0, 0.0), achse, w)
+        return p, schiene, [(marke, "end")] if marke else []
+
     def _hutschiene_klick(self, e):
         """Top-hat rail: click the upper duct, then the lower one (parallel ducts on the same plate)
         -> rail centred in the gap, as long as the ducts."""
@@ -2657,11 +2699,19 @@ class Ansicht3D(tk.Frame):
             p = (round(p[0] / r) * r, round(p[1] / r) * r, p[2])
         return p
 
-    def on_klick(self, e):
-        self.canvas.focus_set()
-        if (self._platz is None and not self._modus and getattr(self.app, "_xref_neu_pfad", None)
+    def _wartendes_platzieren(self):
+        """Reference or 3D block chosen elsewhere (dialog, block browser, 2D view): place it here."""
+        if self._platz is not None or self._modus:
+            return
+        if (getattr(self.app, "_xref_neu_pfad", None)
                 and getattr(self.app, "_block_einfuege_name", None) == "__xref__"):
             self._xref_platzieren()
+        else:
+            self.block_platzieren()
+
+    def on_klick(self, e):
+        self.canvas.focus_set()
+        self._wartendes_platzieren()
         if self._platz is not None:
             self._platz_klick(e)
             return
@@ -2937,9 +2987,7 @@ class Ansicht3D(tk.Frame):
 
     def on_bewegt(self, e):
         self._maus = e
-        if (self._platz is None and not self._modus and getattr(self.app, "_xref_neu_pfad", None)
-                and getattr(self.app, "_block_einfuege_name", None) == "__xref__"):
-            self._xref_platzieren()                   # file chosen in the XREF dialog / 2D: place it here
+        self._wartendes_platzieren()                  # file chosen in the XREF dialog / block browser / 2D
         if self._platz is not None:
             self._platz["maus"] = e
             self.zeichne()
@@ -3287,13 +3335,20 @@ class Ansicht3D(tk.Frame):
         -> (position or None, [(snap point, kind)])"""
         if pl.get("phase") == "mass" and not wahl:
             return pl["pos"], []                     # position already clicked
-        p = self._neu_basis(e) if pl.get("neu") else self._bodenpunkt(e, pl["z"])
+        if pl["art"] == "block":
+            p, schiene, marken = self._block_pos(e, pl)
+            if schiene:
+                return p, marken
+        else:
+            p = self._neu_basis(e) if pl.get("neu") else self._bodenpunkt(e, pl["z"])
         if p is None:
             return None, []
         if not self.app.osnap.get():
             return p, []
         mx, my = self._mitte()
-        if pl.get("kopie"):
+        if pl["art"] == "block":
+            eigene = [p]                       # the insertion point of the block
+        elif pl.get("kopie"):
             eigene = self._ecken_von(self._kopie_bilden(pl, p))
         elif pl["art"] in ("montageplatte", "sammelschiene", "xref") or pl["par"] is None:
             eigene = [p]                       # defined insertion point (not corners / centres)
@@ -3341,6 +3396,13 @@ class Ansicht3D(tk.Frame):
             self.app._xref_einfuegen_an(pos[0], pos[1])
             self.zeichne()
             return
+        if pl["art"] == "block":
+            if pl["rein"]:
+                self.app._block_3d_absetzen(self._kopie_bilden(pl, pos)[0])
+            else:
+                self.app._block_einfuegen_an(pos[0], pos[1])
+            self.zeichne()
+            return
         if pl.get("kopie"):
             neu = self._kopie_bilden(pl, pos)
             self.app._snapshot()
@@ -3385,7 +3447,7 @@ class Ansicht3D(tk.Frame):
             self._modus_ende()
             self.zeichne()
         elif self._platz is not None:
-            if self._platz["art"] == "xref":            # cancel the reference, too
+            if self._platz["art"] in ("xref", "block"):  # cancel the reference / block, too
                 self.app._xref_neu_pfad = None
                 self.app._block_einfuege_name = None
                 self.app._warte_auf_blockpunkt = False
@@ -3750,7 +3812,7 @@ class Ansicht3D(tk.Frame):
         """Moved copies of the template objects, base corner at `pos`."""
         d = (pos[0] - pl["ref"][0], pos[1] - pl["ref"][1], pos[2] - pl["ref"][2])
         out = []
-        for x in pl["kopie"]:
+        for x in pl.get("gedreht") or pl["kopie"]:
             k = deepcopy(x)
             k.verschieben(*d)
             out.append(k)

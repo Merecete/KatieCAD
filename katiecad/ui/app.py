@@ -54,6 +54,7 @@ from katiecad.model.project import (Projekt, ProjektFehler, PROJEKT_ENDUNG,
                               BLOCK_ENDUNG, PROJEKT_ENDUNGEN, BLATT_ENDUNG, hat_endung,
                               ist_altformat, neue_endung, vorhandene_datei,
                               DATEITYP_ZEICHNUNG, DATEITYP_BLOCK)
+from katiecad.model.szene3d import ist_3d_block, block_gruppe
 from katiecad.model.blocks import (block_speichern, block_laden,
                               vorschlag_dateiname, BlockDateiFehler,
                               vorschau_geometrie, standard_ordner, symbol_ordner)
@@ -4496,7 +4497,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 continue
             if isinstance(el, (Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D)):
                 aus.append(el)
-            elif isinstance(el, core.XrefElement):
+            elif isinstance(el, BlockReferenz):          # nested references, blocks with 3D content
                 aus.extend(el.welt3d())
         return aus
 
@@ -7438,7 +7439,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         3D viewport shows."""
         aus = list(self.elemente)
         for x in self.elemente:
-            if isinstance(x, XrefElement):
+            if isinstance(x, BlockReferenz):
                 l = self.layers.get(x.layer)
                 if not (l and not l.sichtbar):
                     aus.extend(x.welt3d())
@@ -14171,6 +14172,43 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._update_eingabe_hinweis()
         self.status.set(tr("msg.block.einfuegepunkt"))
         self.entry_eingabe.focus_set()
+        if self.ansicht3d_aktiv():
+            self._ansicht3d.block_platzieren()
+
+    def _wartender_block(self):
+        """Definition of the block that waits for its insertion point, or None."""
+        if not self._warte_auf_blockpunkt or self._block_einfuege_name in (None, "", "__xref__"):
+            return None
+        return self.block_bibliothek.get(self._block_einfuege_name)
+
+    def _block_3d_absetzen(self, gruppe):
+        """Puts the 3D block (Gruppe3D, already at its place) of the waiting block definition into
+        the drawing."""
+        d = self._wartender_block()
+        if d is None:
+            return
+        self._snapshot()
+        blk_layer = self.aktiver_layer.get()
+        self._block_layer_sicherstellen(blk_layer, d)
+        if gruppe.eig_farbe or gruppe.teilfarben:
+            gruppe.layer = blk_layer
+        self._ziel_liste().append(gruppe)
+        self._block_eingefuegt(gruppe, d.name, gruppe.anker[0], gruppe.anker[1])
+
+    def _block_eingefuegt(self, el, name, x, y):
+        """Common end of inserting a block: select it, leave the insertion mode, message."""
+        self.auswahl = [el]
+        self._warte_auf_blockpunkt = False
+        self._block_einfuege_name = None
+        a3 = self._ansicht3d
+        if a3 is not None and (a3._platz or {}).get("art") == "block":
+            a3._platz = None                              # point was typed in: no preview any more
+        self._clear_temp()
+        self.redraw()
+        self._update_eingabe_hinweis()
+        self.status.set(tr("msg.block.eingefuegt", name=name,
+                           x=x / self._einh_faktor(),
+                           y=y / self._einh_faktor()))
 
     def _block_einfuegen_an(self, x, y):
         if not self._block_einfuege_name:
@@ -14184,6 +14222,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._block_einfuege_name = None
             self._update_eingabe_hinweis()
             return
+        if ist_3d_block(d):                               # bodies only: a real 3D block
+            g = block_gruppe(d)
+            g.verschieben(x, y, 0.0)
+            self._block_3d_absetzen(g)
+            return
         self._snapshot()
         blk_layer = self._block_layer(d.elemente)
         self._block_layer_sicherstellen(blk_layer, d)
@@ -14196,16 +14239,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._attribute_abfragen(ref)
         self._ziel_liste().append(ref)
         self._einrasten([ref])
-        self.auswahl = [ref]
-        self._warte_auf_blockpunkt = False
-        name = self._block_einfuege_name
-        self._block_einfuege_name = None
-        self._clear_temp()
-        self.redraw()
-        self._update_eingabe_hinweis()
-        self.status.set(tr("msg.block.eingefuegt", name=name,
-                           x=x / self._einh_faktor(),
-                           y=y / self._einh_faktor()))
+        self._block_eingefuegt(ref, self._block_einfuege_name, x, y)
 
     def block_liste(self):
         self.block_einfuegen()
