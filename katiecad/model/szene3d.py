@@ -193,6 +193,29 @@ def _schneidet(a, b, c, d):
     return d1 * d2 < -1e-9 and d3 * d4 < -1e-9
 
 
+def _bruecke_frei(poly, oj, h, kanten, punkte):
+    """May the hole corner `h` be joined to the corner number `oj` of the counter-clockwise
+    polygon `poly`? The bridge has to start into the inside of the polygon (a corner that occurs
+    several times has one inside per occurrence) and must not cross or touch anything."""
+    p, v, n = poly[oj - 1], poly[oj], poly[(oj + 1) % len(poly)]
+    dx, dy = h[0] - v[0], h[1] - v[1]
+    ln = math.hypot(dx, dy)
+    if ln < 1e-9:
+        return False
+    links_p = (v[0] - p[0]) * dy - (v[1] - p[1]) * dx > 1e-9
+    links_n = (n[0] - v[0]) * dy - (n[1] - v[1]) * dx > 1e-9
+    konvex = (v[0] - p[0]) * (n[1] - v[1]) - (v[1] - p[1]) * (n[0] - v[0]) > 0
+    if not ((links_p and links_n) if konvex else (links_p or links_n)):
+        return False
+    if any(_schneidet(v, h, c, d) for c, d in kanten):
+        return False
+    for q in punkte:                                     # a corner exactly on the bridge
+        t = ((q[0] - v[0]) * dx + (q[1] - v[1]) * dy) / ln
+        if 1e-9 < t < ln - 1e-9 and abs((q[0] - v[0]) * dy - (q[1] - v[1]) * dx) / ln < 1e-9:
+            return False
+    return True
+
+
 def _ohr_dreiecke(poly):
     """Ear clipping of a counter-clockwise polygon that may contain duplicated points (a
     polygon with holes joined by bridges). -> [(p, q, r)] as coordinates."""
@@ -223,6 +246,13 @@ def _ohr_dreiecke(poly):
                 del pts[i]
                 gefunden = True
                 break
+        if not gefunden:                                 # only a corner without area is left over?
+            for i in range(n):
+                a, b, c = pts[i - 1], pts[i], pts[(i + 1) % n]
+                if abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) <= 1e-9:
+                    del pts[i]
+                    gefunden = True
+                    break
         if not gefunden:
             break
     if len(pts) == 3:
@@ -239,25 +269,28 @@ def platte_netz(aussen, loecher, z0, z1):
     loecher = [list(l) if _flaeche2(l) < 0 else list(reversed(l)) for l in loecher if len(l) >= 3]
     poly = list(aussen)
     rest = list(loecher)
-    # join the holes to the outline with a bridge (keyhole)
+    # join the holes to the outline with a bridge (keyhole); a hole that is hidden behind
+    # another one waits until that one has been joined
+    alle = [aussen] + loecher
+    kanten = [(pl[i], pl[(i + 1) % len(pl)]) for pl in alle for i in range(len(pl))]
+    punkte = [p for pl in alle for p in pl]
     while rest:
-        alle = [aussen] + loecher
-        kanten = [(pl[i], pl[(i + 1) % len(pl)]) for pl in alle for i in range(len(pl))]
-        paare = []
-        for hi, hp in enumerate(rest[0]):
-            for oj, op in enumerate(poly):
-                paare.append((math.hypot(hp[0] - op[0], hp[1] - op[1]), hi, oj))
-        paare.sort()
-        wahl = paare[0]
-        for dist, hi, oj in paare:
-            a, b = rest[0][hi], poly[oj]
-            if not any(_schneidet(a, b, c, d) for c, d in kanten):
-                wahl = (dist, hi, oj)
+        wahl = None
+        for k, h in enumerate(rest):
+            paare = sorted((math.hypot(hp[0] - op[0], hp[1] - op[1]), hi, oj)
+                           for hi, hp in enumerate(h) for oj, op in enumerate(poly))
+            for _d, hi, oj in paare:
+                if _bruecke_frei(poly, oj, h[hi], kanten, punkte):
+                    wahl = (k, hi, oj)
+                    break
+            if wahl is None and k == 0:
+                notfall = (0, paare[0][1], paare[0][2])
+            if wahl is not None:
                 break
-        _d, hi, oj = wahl
-        h = rest[0]
+        k, hi, oj = wahl or notfall                      # overlapping holes: nearest corners
+        h = rest.pop(k)
+        kanten.append((poly[oj], h[hi]))                 # later bridges must not cross this one
         poly = poly[:oj + 1] + h[hi:] + h[:hi] + [h[hi]] + poly[oj:]
-        rest.pop(0)
     nz = G.Netz()
     idx_cache = {}
 
