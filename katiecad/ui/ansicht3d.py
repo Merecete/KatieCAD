@@ -2505,7 +2505,8 @@ class Ansicht3D(tk.Frame):
         self._platz = {"art": "block", "par": None, "z": 0.0, "maus": self._maus, "rein": rein,
                        "kopie": teile, "ref": (0.0, 0.0, 0.0), "lage": None, "gedreht": teile,
                        "breite": (min(b[0] for b in bs), max(b[3] for b in bs)) if bs else (0.0, 0.0),
-                       "hoehe": S.schienen_hoehe(teile[0]) if rein else None}
+                       "hoehe": S.schienen_hoehe(teile[0]) if rein else None, "merker": {},
+                       "reihe": teile[0].bbox3()[1::3] if rein and S.reihen_geraet(teile[0]) else None}
         self.info_var.set(tr("d3.modus.block"))
         self.zeichne()
 
@@ -2514,8 +2515,11 @@ class Ansicht3D(tk.Frame):
         mouse. -> (point or None, on a rail, snap marks)"""
         r = None
         if pl["rein"] and self.zustand.get("auto", True):
-            r = S.block_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, pl["breite"],
-                               self._raster_fang(), 12.0 if self.app.osnap.get() else 0.0, pl["hoehe"])
+            if pl["reihe"] and self.app.osnap.get():              # tall devices: flush side by side
+                r = S.nachbar_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, pl["breite"],
+                                     pl["reihe"], self.app.block_bibliothek.get, pl["merker"])
+            r = r or S.block_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, pl["breite"],
+                                    self._raster_fang(), 12.0 if self.app.osnap.get() else 0.0, pl["hoehe"])
         if r is None:
             p, u, v, schiene, marke = self._bodenpunkt(e), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), False, None
         else:
@@ -2968,8 +2972,8 @@ class Ansicht3D(tk.Frame):
 
     def _schiene_ziehen(self, d, e):
         """Dragging blocks (terminals, PLC modules ...): a DIN rail nearby attracts them; they turn
-        upright and stand next to the blocks already there. Without object snap (F3) they are moved
-        freely. -> True if they are on a rail now."""
+        upright and stand next to the blocks already there; tall devices (NH fuse strips) do so beside
+        each other. Without object snap (F3) they are moved freely. -> True if they are locked now."""
         sel = self.app.auswahl
         if "satz" not in d:
             d["satz"] = (S.schienen_satz(sel, self.app.block_bibliothek.get)
@@ -2988,9 +2992,14 @@ class Ansicht3D(tk.Frame):
         r = None
         m = self.kamera.proj(satz["anker"], mx, my)
         if m is not None and self.app.osnap.get():
-            r = S.block_ablage([x for x in self._sichtbare() if x not in sel], self.kamera, mx, my,
-                               m[0] + e.x - d["x"], m[1] + e.y - d["y"], satz["breite"], self._raster_fang(),
-                               12.0, satz["hoehe"], 0.0)
+            andere = [x for x in self._sichtbare() if x not in sel]
+            sx, sy = m[0] + e.x - d["x"], m[1] + e.y - d["y"]
+            if satz["reihe"]:
+                r = S.nachbar_ablage(andere, self.kamera, mx, my, sx, sy, satz["breite"], satz["hoehe"],
+                                     self.app.block_bibliothek.get, d.setdefault("merker", {}))
+            else:
+                r = S.block_ablage(andere, self.kamera, mx, my, sx, sy, satz["breite"], self._raster_fang(),
+                                   12.0, satz["hoehe"], 0.0)
         if r is None or not r[3]:
             if d.get("rastet"):                               # pulled off the rail again
                 d["rastet"] = False
@@ -3978,10 +3987,14 @@ class Ansicht3D(tk.Frame):
         self.zeichne()
 
     def _kopie_auf_schiene(self, e, pl):
-        """Pasted blocks near a DIN rail: puts their copies on it (pl["gedreht"]). -> True if so."""
+        """Pasted blocks near a DIN rail (tall devices: beside another one): puts their copies there
+        (pl["gedreht"]). -> True if so."""
         satz, r = pl["satz"], None
         pl["gedreht"] = None
-        if self.app.osnap.get():
+        if self.app.osnap.get() and satz["reihe"]:
+            r = S.nachbar_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, satz["breite"],
+                                 satz["hoehe"], self.app.block_bibliothek.get, pl.setdefault("merker", {}))
+        elif self.app.osnap.get():
             r = S.block_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, satz["breite"],
                                self._raster_fang(), 12.0, satz["hoehe"])
         if r is None or not r[3]:
