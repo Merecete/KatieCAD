@@ -21,7 +21,7 @@ from tkinter import ttk
 from katiecad.ui import meldung as messagebox
 
 from katiecad.common.i18n import tr
-from katiecad.model.core import (XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
+from katiecad.model.core import (KANAL_STIPPLE, XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
                                  quader, zylinder, kegel, pyramide, kugel)
 VERDECKT_SCHNELL_S = 0.25      # hidden-line run faster than this (seconds): full quality while navigating
 VERDECKT_GROB_S = 1.5          # coarse run slower than this: wireframe while navigating (very big models)
@@ -30,6 +30,7 @@ from katiecad.model import szene3d as S
 from katiecad.model import schrank as SCHR
 from katiecad.model import montage as MON
 from katiecad.model import hutschiene as HUT
+from katiecad.model import kanalfuellung as KF
 import numpy as np
 from katiecad.ui import gpu3d as GPU
 from katiecad.ui.dialogs import _modal, _LayoutNameDialog
@@ -733,6 +734,7 @@ class Ansicht3D(tk.Frame):
         if "flaeche" not in z:
             z["flaeche"] = tk.BooleanVar(value=False)
         self.flaeche_var = z["flaeche"]            # "pick face (work plane)" is switched on
+        self._fuellung_cache = []                  # light fill of the cable ducts (signature, result)
         self._verdeckt_cache = None                # (signature, result of the hidden-line run)
         self._verdeckt_aktuell = None              # result used by the current drawing
         self._verdeckt_dauer = None                # seconds of the last real hidden-line run
@@ -1017,6 +1019,11 @@ class Ansicht3D(tk.Frame):
             paare, offen = S.koerper_netze_offen(elemente)
             erg = self._verdeckt_ergebnis(paare, offen, self._verdeckt_grob()) if self._verdeckt_an() else None
             self._verdeckt_aktuell = erg
+        for el, polys in KF.sichtbare_flaechen(paare, offen, self.kamera, *self._mitte(),
+                                               verdeckt=erg is not None, cache=self._fuellung_cache):
+            for p in polys:
+                self.canvas.create_polygon(*[v for q in p for v in q], fill=self._farbe(el), outline="",
+                                           stipple=KANAL_STIPPLE, tags="szene")
         if erg is not None:
             fertig = set()
             for el, _nz in paare:
@@ -1081,12 +1088,12 @@ class Ansicht3D(tk.Frame):
                 je_el[id(el)] = (GPU.hex_rgba(FARBEN["cyan"]) if sel else GPU.hex_rgba(self._farbe(el)),
                                  3.0 if sel else float(self._breite(el)))
             f, br = je_el[id(el)]
-            schl.append((id(el), len(nz.punkte), len(nz.kanten), round(sum(c for p in nz.punkte for c in p), 2),
+            schl.append((id(el), KF.ist_fuellung(nz) and self._farbe(el), len(nz.punkte), len(nz.kanten), round(sum(c for p in nz.punkte for c in p), 2),
                          offen.get(id(nz)), f, br))
         schl = tuple(schl)
         if g._geom == schl:
             return
-        kanten, tris = [], ([] if verd else None)
+        kanten, tris, fuell = [], ([] if verd else None), {}
         lo = np.full(3, np.inf)
         hi = np.full(3, -np.inf)
         for el, nz in paare:
@@ -1099,7 +1106,9 @@ class Ansicht3D(tk.Frame):
             if nz.kanten:
                 k = np.asarray(nz.kanten, dtype=np.intp)
                 kanten.append((pts[k[:, 0]], pts[k[:, 1]], f, br))
-            if verd:
+            if KF.ist_fuellung(nz):                       # cable duct: light fill in its colour
+                fuell.setdefault(self._farbe(el), []).extend(nz.dreiecke())
+            elif verd:
                 d = nz.dreiecke(offen.get(id(nz)))
                 if d:
                     tris.append(np.asarray(d, dtype=np.float64))
@@ -1108,7 +1117,8 @@ class Ansicht3D(tk.Frame):
             kugel = (tuple(mitte), rad, (tuple(lo), tuple(hi)))
         else:
             kugel = None
-        g.koerper_setzen(schl, kanten, tris, bg, kugel)
+        g.koerper_setzen(schl, kanten, tris, bg, kugel,
+                         [(np.asarray(d, dtype=np.float64), GPU.hex_rgba(f)) for f, d in fuell.items()])
 
     def _gpu_boden(self, g):
         """Floor (grid or dots) and axes - rebuilt only when its grid or the axis length changed."""
@@ -2268,10 +2278,13 @@ class Ansicht3D(tk.Frame):
         b, h = self.zustand.get("kanal") or (self.app._kanal_breite, self.app._kanal_hoehe)
         return b, h
 
-    def _kanal_koerper(self, ebene, punkte, art, breite, hoehe):
+    def _kanal_koerper(self, ebene, punkte, art, breite, hoehe, fuellung=None):
         daten = self.app._kanal_layer_daten()
+        kanal = {"art": art, "breite": breite}
+        if not (self.app._kanal_fuellung if fuellung is None else fuellung):
+            kanal["fuellung"] = False
         return Koerper3D("prisma", profil=punkte, z0=0.0, hoehe=hoehe, ebene=ebene,
-                         bez=tr("kanal.bez." + art), kanal={"art": art, "breite": breite}, **daten)
+                         bez=tr("kanal.bez." + art), kanal=kanal, **daten)
 
     def _kanal_klick(self, e):
         """Each click after the first creates one straight duct piece (chain)."""
@@ -2341,7 +2354,8 @@ class Ansicht3D(tk.Frame):
             self.info_var.set(tr("msg.kanal.kein_formstueck"))
             self.zeichne()
             return
-        neu = self._kanal_koerper(a.ebene, r["punkte"], r["art"], r["breite"], max(a.hoehe, k.hoehe))
+        neu = self._kanal_koerper(a.ebene, r["punkte"], r["art"], r["breite"], max(a.hoehe, k.hoehe),
+                                  a.kanal.get("fuellung", True))
         self.app._snapshot()
         self.app.elemente.append(neu)
         self.app.auswahl = [neu]

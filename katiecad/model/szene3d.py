@@ -1749,6 +1749,18 @@ def szene_segmente(elemente, kamera, cx, cy, sichtbar=None, verdeckt=False, cach
     return linien, texte
 
 
+def kanal_fuellung(elemente, kamera, cx, cy, sichtbar=None, verdeckt=False, cache=None, aufloesung=1.0):
+    """Light fill of the cable ducts for szene_segmente: [(element, [polygon, ...])]."""
+    from katiecad.model.kanalfuellung import sichtbare_flaechen
+    paare, offen = koerper_netze_offen([el for el in elemente if (verdeckt or ist_3d(el))
+                                        and (sichtbar is None or sichtbar(el))])
+    f = float(aufloesung)
+    k = copy.copy(kamera)
+    k.skala = kamera.skala * f
+    return [(el, [[(x / f, y / f) for x, y in p] for p in polys]) for el, polys in
+            sichtbare_flaechen(paare, offen, k, cx * f, cy * f, verdeckt, cache)]
+
+
 def clip_segment(seg, rect):
     """Liang-Barsky: segment clipped to rect (x1, y1, x2, y2) or None."""
     (x0, y0), (x1, y1) = seg

@@ -26,6 +26,8 @@ drawing: `GpuSzene.erstellen` returns None / `aktiv` is set to False.
 import os
 from array import array
 
+from katiecad.model.core import KANAL_DECKKRAFT
+
 import numpy as np
 
 KANTEN_JE_MESH = 16000            # 4 vertices per edge, indices are 16 bit
@@ -227,7 +229,8 @@ def kanten_vertices(a, b, farbe, breite):
 
 
 def dreiecke_vertices(tris, farbe):
-    """Vertices (3 per triangle) of triangles (n, 3, 3); only depth matters, colour = background."""
+    """Vertices (3 per triangle) of triangles (n, 3, 3): colour = background (only the depth
+    matters) or the light fill of a cable duct."""
     n = len(tris)
     v = np.zeros((n, 3, _FLOATS), dtype=np.float32)
     v[:, :, 0:3] = tris
@@ -382,10 +385,11 @@ class GpuSzene:
                                    indices=ind, fmt=_FORMAT, mode="triangles"))
         return meshes
 
-    def koerper_setzen(self, schluessel, kanten, dreiecke, bg, kugel):
+    def koerper_setzen(self, schluessel, kanten, dreiecke, bg, kugel, fuellung=()):
         """New body geometry.
         kanten: list of (A (n,3), B (n,3), colour (4,), width); dreiecke: list of (m,3,3) arrays or
-        None (wireframe); kugel: (centre (3,), radius) around everything."""
+        None (wireframe); kugel: (centre (3,), radius) around everything;
+        fuellung: list of (triangles (m,3,3), colour (4,)) = cable ducts with the light fill."""
         pk, pd = _Puffer(), _Puffer()
         nk = 0
         for (a, b, farbe, breite) in kanten:
@@ -398,6 +402,15 @@ class GpuSzene:
         for t in (dreiecke or []):
             if len(t):
                 pd.add(dreiecke_vertices(t, bg))
+                nd += len(t)
+        for t, farbe in fuellung:
+            if len(t):
+                a = KANAL_DECKKRAFT
+                if dreiecke is not None:             # hidden-line: opaque, mixed with the background
+                    f = tuple(bg[i] * (1.0 - a) + farbe[i] * a for i in range(3)) + (1.0,)
+                else:                                # wireframe: front and back face add up to `a`
+                    f = tuple(farbe[:3]) + (1.0 - (1.0 - a) ** 0.5,)
+                pd.add(dreiecke_vertices(t, f))
                 nd += len(t)
         self._koerper_meshes = ([("tri", m) for m in self._meshes(pd, "tri")]
                                 + [("quad", m) for m in self._meshes(pk, "quad")])

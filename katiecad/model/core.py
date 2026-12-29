@@ -984,6 +984,24 @@ class PdfSeite:
         o.append("Q")
         self._op(" ".join(o))
 
+    def fuellung(self, polys, farbe, deckkraft):
+        """Transparent fill of several polygons in one go (no seams between them)."""
+        o = []
+        for pts in polys:
+            if len(pts) >= 3:
+                # all in the same direction: neighbouring / overlapping pieces add up to one area
+                if sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts))) < 0:
+                    pts = pts[::-1]
+                o.append("%.4f %.4f m" % tuple(pts[0]))
+                o += ["%.4f %.4f l" % tuple(p) for p in pts[1:]]
+                o.append("h")
+        if o:
+            self.deckkraft = getattr(self, "deckkraft", [])        # -> /ExtGState of the page
+            if deckkraft not in self.deckkraft:
+                self.deckkraft.append(deckkraft)
+            self._op("q /GS%d gs %.4f %.4f %.4f rg %s f Q"
+                     % ((self.deckkraft.index(deckkraft) + 1,) + _pdf_rgb(farbe) + (" ".join(o),)))
+
     def flaeche(self, pts, farbe="#000000"):
         if len(pts) < 3:
             return
@@ -1125,6 +1143,9 @@ def pdf_mehrseitig(seiten):
             zusatz_nr[key][2].update(sp.zusatz[key])
             fx += "/FX%d %d 0 R " % (k, zusatz_nr[key][0])
         res = "/Font << /F1 3 0 R /F2 %d 0 R %s>>" % (fett_nr, fx) + (" /XObject << %s>>" % xobj if xobj else "")
+        if getattr(sp, "deckkraft", None):
+            res += " /ExtGState << %s>>" % "".join(
+                "/GS%d << /ca %.3f >> " % (k + 1, a) for k, a in enumerate(sp.deckkraft))
         if sp.ebenen:
             res += " /Properties << %s>>" % "".join(
                 "/OC%d %d 0 R " % (k + 1, ocg[nm]) for k, nm in enumerate(sp.ebenen))
@@ -2211,6 +2232,8 @@ class Oeffnung(Element):
 # Cable ducts (2D drawing and 3D bodies share the same geometry)
 # ============================================================
 KANAL_ARTEN = ("gerade", "verbinder", "winkel", "t")
+KANAL_DECKKRAFT = 0.15               # light fill of the ducts: opacity of the duct colour
+KANAL_STIPPLE = "gray12"             # the same on the canvas
 
 
 def _kn_einheit(dx, dy):
@@ -2473,12 +2496,13 @@ class Kabelkanal(Polylinie):
     """Cable duct piece in the plan: art "gerade" = straight piece with the centre line
     `punkte` (2 points) and `breite`; the fittings "verbinder", "winkel", "t" are closed
     polygons (`punkte` = outline) created by kanal_formstueck(). `hoehe` is the duct height used
-    when the piece is shown in 3D."""
+    when the piece is shown in 3D. `fuellung`: very light solid fill in the duct colour."""
 
     def __init__(self, punkte, geschlossen=False, breite=60.0, hoehe=40.0, art="gerade",
-                 schraffur="", schraffur_abstand=20.0, **kw):
+                 schraffur="", schraffur_abstand=20.0, fuellung=True, **kw):
         super().__init__(punkte, False, **kw)
         self.typ = "kabelkanal"
+        self.fuellung = bool(fuellung)
         self.schraffur = schraffur if schraffur in WAND_SCHRAFFUREN else ""
         self.schraffur_abstand = max(1.0, float(schraffur_abstand))
         self.art = art if art in KANAL_ARTEN else "gerade"
@@ -2506,6 +2530,17 @@ class Kabelkanal(Polylinie):
         """Solid fill ("voll") or []."""
         k = self.kontur()
         return [k] if (self.schraffur == "voll" and len(k) >= 3) else []
+
+    def fuellflaechen(self):
+        """Light fill (KANAL_DECKKRAFT); not together with the solid fill."""
+        k = self.kontur()
+        return [k] if (self.fuellung and self.schraffur != "voll" and len(k) >= 3) else []
+
+    def to_dict(self):
+        d = super().to_dict()
+        if self.fuellung:
+            d.pop("fuellung", None)              # default: files stay readable for older versions
+        return d
 
     def laenge(self):
         if self.art != "gerade" or len(self.punkte) < 2:
@@ -5930,6 +5965,7 @@ class Koerper3D(Element):
                  kanal=None, **kw):
         super().__init__("koerper3d", **kw)
         # cable duct piece: {"art": "gerade" | "verbinder" | "winkel" | "t", "breite": mm}
+        # ("fuellung": False = without the light fill)
         self.kanal = dict(kanal) if isinstance(kanal, dict) else None
         # art "netz": merged body (union of several bodies) = free mesh
         # {"p": [[x, y, z]...], "k": [[i, j]...] edges, "f": [[i, j, k...]...] faces}
@@ -6005,6 +6041,8 @@ class Koerper3D(Element):
 
     def netze(self):
         host = self.netz()
+        if self.kanal and self.art == "prisma" and self.kanal.get("fuellung", True):
+            host.kanal_fuellung = True                     # light fill, see kanalfuellung.py
         out = [host]
         if self.art == "prisma":
             if not self.ebene:

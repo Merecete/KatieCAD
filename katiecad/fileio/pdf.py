@@ -15,7 +15,7 @@ from katiecad.model.core import (
     ZEICHNUNGSFORMATE, MASSSTAEBE, LINIENTYPEN, PdfSeite,
     Text, Bemassung, Viewport, etage_ausgeblendet, schrift_fett, schrift_name,
     Linie, Rechteck, Polylinie, Kreis, Bogen, Wand, Oeffnung, Kabelkanal, Raum, wand_verknuepfen,
-    BlockReferenz, Schraffur, Bild, Querverweis, Verbindungspunkt,
+    BlockReferenz, Schraffur, Bild, Querverweis, Verbindungspunkt, KANAL_DECKKRAFT,
     Verbindung, ElektroMaske, Klemme, Koordinatenfeld, LogoFeld, Kabel,
     pdf_mehrseitig,
     bogen_sweep, bogen_punkte,
@@ -61,6 +61,8 @@ def _prims(el, skala, einh_faktor, dezimalkomma):
         return el.prims(dezimalkomma)
     if isinstance(el, (Wand, Oeffnung, Kabelkanal)):
         fl = [("f", q) for q in el.flaechen()] if isinstance(el, (Wand, Kabelkanal)) else []
+        if isinstance(el, Kabelkanal):
+            fl += [("z", q) for q in el.fuellflaechen()]
         return fl + [("l", pl, c) for pl, c in el.prims()]
     if isinstance(el, Polylinie):
         return [("l", list(el.punkte), el.geschlossen)] if len(el.punkte) >= 2 else []
@@ -166,6 +168,8 @@ def _pdf_element_roh(seite, el, tf, zs, farbig, layers, einh_faktor, dezimalkomm
             seite.linie([tf(x, y) for (x, y) in p[1]], w, farbe, dash, p[2])
         elif k == "f":
             seite.flaeche([tf(x, y) for (x, y) in p[1]], farbe)
+        elif k == "z":                              # light fill of a cable duct
+            seite.fuellung([[tf(x, y) for (x, y) in p[1]]], farbe, KANAL_DECKKRAFT)
         elif k == "p":
             _, x, y, ang, L = p
             ux, uy = math.cos(ang), math.sin(ang)
@@ -212,6 +216,10 @@ def _pdf_viewport_3d(seite, vp, elemente, layers, farbig, cxp, cyp):
     linien, texte = S.szene_segmente(elemente, kam, 0.0, 0.0, sichtbar,
                                    verdeckt=bool((vp.ansicht3d or {}).get("verdeckt")),
                                    aufloesung=4.0)
+    for el, polys in S.kanal_fuellung(elemente, kam, 0.0, 0.0, sichtbar,
+                                      verdeckt=bool((vp.ansicht3d or {}).get("verdeckt")), aufloesung=4.0):
+        seite.fuellung([[(cxp + x, cyp - y) for x, y in pl] for pl in polys],
+                       _pdf_farbe(el, layers, farbig), KANAL_DECKKRAFT)
     for el, ((x1, y1), (x2, y2)) in linien:
         farbe = _pdf_farbe(el, layers, farbig)
         w = _effektive_staerke_mm(el, layers)

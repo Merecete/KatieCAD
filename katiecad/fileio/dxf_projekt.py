@@ -107,6 +107,10 @@ class DxfSeite:
         for teil in clip_polyline(pts, c):
             self.ops.append(("l", teil, breite, farbe, dash, False))
 
+    def fuellung(self, polys, farbe, deckkraft):
+        """The light fill of cable ducts is not written (many programs would show it opaque)."""
+        return None
+
     def flaeche(self, pts, farbe="#000000"):
         if len(pts) < 3:
             return

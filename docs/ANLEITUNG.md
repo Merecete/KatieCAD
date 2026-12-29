@@ -587,6 +587,7 @@ Ein Doppelklick auf Boden, Decke, Dach oder Treppe ändert alle Werte.
 ### Kabelkanäle
 
 - **Kabelkanal** (**Einfügen › Kabelkanal…**): Gib Breite (in 3D auch Höhe) und die Lage der gezeichneten Linie an und klicke die Punkte nacheinander an. Kabelkanäle liegen auf dem Layer „CD“. In 2D entsteht ein flacher Kanal, in der 3D-Ansicht ein Körper.
+- **Zarte Füllung:** Kabelkanäle sind sehr hell in ihrer eigenen Farbe gefüllt, in 2D, in der 3D-Ansicht, im Layout und im PDF. Änderst du die Farbe des Layers „CD“ oder des Kanals, ändert sich die Füllung mit. Im Dialog des Kanals schaltest du sie mit *Sehr zarte Füllung in der Kanalfarbe* aus. In DXF und DWG wird sie nicht geschrieben.
 - **Kabelkanäle verbinden:** Klicke zwei Kanäle nacheinander an. KatieCAD erzeugt das passende Verbindungsstück: Verbinder, Winkel oder T-Stück.
 - **Kabelkanal Schaltschrank:** Dasselbe Werkzeug in der Leiste *Schaltschrank* zeichnet die Ecken und Abzweige ohne Überlappung.
 

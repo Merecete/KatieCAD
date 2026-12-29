@@ -82,7 +82,7 @@ from katiecad.model.core import (
     BEFEHLE, PdfSeite, ist_dunkel,
     E_DEVICES, E_LINES, E_CABLE, E_CLAMPS, E_PIN, ELEKTRO_LAYER, FTEXT_LAYER,
     Layer, Layout, Element, Linie, Kreis, Bogen, Rechteck, Polylinie, Text,
-    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
+    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, KANAL_STIPPLE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
     wand_verknuepfen, wand_in_linien, wand_verbinden, wand_schliessen,
     Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, LogoFeld, konturen_aus_elementen, bereich_an_punkt,
     AttributDefinition, Leitung, Verbindungspunkt, Querverweis,
@@ -100,6 +100,8 @@ from katiecad.model.core import (
     brechen_polylinie, brechen_bogen,
     teile_bogen_durch_winkel,
 )
+from katiecad.model.kanalfuellung import plan_flaechen
+from katiecad.fileio.dxf_projekt import _clip_flaeche
 from katiecad.ui.dialogs import (
     farbe_waehlen, VON_LAYER,
     LICENSE_TEXT, zeige_lizenz_fenster,
@@ -5934,6 +5936,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     _kanal_ausrichtung = "mitte"
     _kanal_schraffur = ""
     _kanal_schraffur_abstand = 20.0
+    _kanal_fuellung = True                 # light fill in the duct colour
     _kanal_verb_erste = None
 
     def _kanal_layer_sicherstellen(self):
@@ -5962,7 +5965,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         mit_hoehe = self.ansicht3d_aktiv() and not self._ist_layout()
         dlg = KanalDialog(self.root, self._kanal_breite, self._kanal_hoehe, mit_hoehe=mit_hoehe,
                           ausrichtung=self._kanal_ausrichtung, schraffur=self._kanal_schraffur,
-                          schraffur_abstand=self._kanal_schraffur_abstand)
+                          schraffur_abstand=self._kanal_schraffur_abstand,
+                          fuellung=self._kanal_fuellung)
         if dlg.result is None:
             self.aktives_werkzeug.set("auswahl")
             self._werkzeug_toolbar()
@@ -5971,6 +5975,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._kanal_ausrichtung = dlg.result["ausrichtung"]
         self._kanal_schraffur = dlg.result["schraffur"]
         self._kanal_schraffur_abstand = dlg.result["schraffur_abstand"]
+        self._kanal_fuellung = dlg.result["fuellung"]
         if mit_hoehe:
             self._kanal_hoehe = dlg.result["hoehe"]
         w = self._ansicht3d
@@ -5992,6 +5997,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return [Kabelkanal([a, b], breite=self._kanal_breite, hoehe=self._kanal_hoehe,
                            schraffur=self._kanal_schraffur,
                            schraffur_abstand=self._kanal_schraffur_abstand,
+                           fuellung=self._kanal_fuellung,
                            **self._kanal_layer_daten())
                 for a, b in kette]
 
@@ -6032,7 +6038,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._snapshot()
         neu = Kabelkanal(r["punkte"], art=r["art"], breite=r["breite"],
                          hoehe=max(erste.hoehe, k.hoehe), schraffur=erste.schraffur,
-                         schraffur_abstand=erste.schraffur_abstand, **self._kanal_layer_daten())
+                         schraffur_abstand=erste.schraffur_abstand,
+                         fuellung=erste.fuellung, **self._kanal_layer_daten())
         self._ziel_liste().append(neu)
         self.auswahl = [neu]
         self.redraw()
@@ -6043,7 +6050,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         dlg = KanalDialog(self.root, el.breite, el.hoehe, mit_hoehe=True,
                           laenge=el.laenge() if gerade else None, titel=tr("dlg.kanal.titel"),
                           schraffur=el.schraffur, schraffur_abstand=el.schraffur_abstand,
-                          nur_schraffur=not gerade)
+                          nur_schraffur=not gerade, fuellung=el.fuellung)
         if dlg.result is None:
             return
         self._snapshot()
@@ -6051,6 +6058,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             el.breite, el.hoehe = dlg.result["breite"], dlg.result["hoehe"]
         el.schraffur = dlg.result["schraffur"]
         el.schraffur_abstand = dlg.result["schraffur_abstand"]
+        el.fuellung = dlg.result["fuellung"]
         self.redraw()
 
     # ---- building walls -------------------------------------------------
@@ -6947,6 +6955,11 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                                and not self._ist_layout()))
             else:
                 kinder = el.aufgeloest()
+            if stil is None and isinstance(el, (Koerper3D, Gruppe3D)):       # ducts seen from above
+                fl = [("z", q) for q in plan_flaechen(el)]
+                if fl:
+                    self._zeichne_prims(fl, self._effektive_zeichenfarbe(el), 1, None, tf or self.mm_to_px,
+                                        skala, tags, clip or self._sicht_rect())
             for kind in kinder:
                 self._zeichne_element(kind, tags=tags, tf=tf,
                                       skala=skala, clip=clip, stil=stil)
@@ -7210,6 +7223,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         elemente = S3.ohne_tueren(self._elemente_mit_xref3d(), bool((vp.ansicht3d or {}).get("tueren_aus")))
         linien, texte = S3.szene_segmente(elemente, kam, vcx, vcy, sichtbar,
                                           verdeckt=verdeckt, cache=cache)
+        cache_f = self.__dict__.setdefault("_vp_fuellung_cache", {}).setdefault(id(vp), [])
+        for el, polys in S3.kanal_fuellung(elemente, kam, vcx, vcy, sichtbar, verdeckt, cache_f):
+            self._zeichne_prims([("z", q) for q in polys], self._effektive_zeichenfarbe(el), 1, None,
+                                lambda x, y: (x, y), skala, ("layout",), clip)
         for el, seg in linien:
             seg = S3.clip_segment(seg, clip)
             if seg is None:
@@ -9374,6 +9391,8 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return [("l", pl, c) for pl, c in el.prims_unten()]
         if isinstance(el, (Wand, Oeffnung, Kabelkanal, Treppe, Dach)):
             fl = [("f", q) for q in el.flaechen()] if isinstance(el, (Wand, Kabelkanal)) else []
+            if isinstance(el, Kabelkanal):
+                fl += [("z", q) for q in el.fuellflaechen()]
             return fl + [("l", pl, c) for pl, c in el.prims()]
         if isinstance(el, Dach):
             return [("l", pl, c) for pl, c in el.prims()]
@@ -9453,13 +9472,15 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                     if dash:
                         kw["dash"] = dash
                     c.create_line(*flat, **kw)
-            elif k == "f":
-                pts = [tf(x, y) for (x, y) in p[1]]
-                if (max(q[0] for q in pts) < xmin or min(q[0] for q in pts) > xmax
-                        or max(q[1] for q in pts) < ymin or min(q[1] for q in pts) > ymax):
+            elif k in ("f", "z"):                       # solid / light fill (cable duct)
+                pts = _clip_flaeche([tf(x, y) for (x, y) in p[1]], clip)
+                if len(pts) < 3:
                     continue
                 flat = [v for q in pts for v in q]
-                c.create_polygon(*flat, fill=farbe, outline=farbe, width=1, tags=tags)
+                if k == "z":
+                    c.create_polygon(*flat, fill=farbe, outline="", stipple=KANAL_STIPPLE, tags=tags)
+                else:
+                    c.create_polygon(*flat, fill=farbe, outline=farbe, width=1, tags=tags)
             elif k == "p":
                 _, x, y, ang, L = p
                 ux, uy = math.cos(ang), math.sin(ang)
