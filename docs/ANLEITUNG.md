@@ -587,7 +587,7 @@ Ein Doppelklick auf Boden, Decke, Dach oder Treppe ändert alle Werte.
 ### Kabelkanäle
 
 - **Kabelkanal** (**Einfügen › Kabelkanal…**): Gib Breite (in 3D auch Höhe) und die Lage der gezeichneten Linie an und klicke die Punkte nacheinander an. Kabelkanäle liegen auf dem Layer „CD“. In 2D entsteht ein flacher Kanal, in der 3D-Ansicht ein Körper.
-- **Schraffur des Kanals:** Im Dialog des Kanals wählst du *Keine*, *Schräg*, *Kreuzschraffur*, *Vollfläche* oder *Halbdurchsichtig (Kanalfarbe)*. Die halbdurchsichtige Schraffur füllt den Kanal sehr hell in seiner eigenen Farbe, in 2D, in der 3D-Ansicht, im Layout und im PDF. In 3D wirkt nur diese Schraffur. Bei vorhandenen 3D-Kanälen schaltest du sie mit Rechtsklick › *Kabelkanal: halbdurchsichtige Schraffur* ein und aus. In DXF und DWG wird sie nicht geschrieben.
+- **Schraffur des Kanals:** Im Dialog des Kanals wählst du *Keine*, *Schräg*, *Kreuzschraffur*, *Vollfläche* oder *Halbdurchsichtig*. Die halbdurchsichtige Schraffur füllt den Kanal sehr hell in der Farbe seines Layers, in 2D, in der 3D-Ansicht, im Layout und im PDF. In 3D wirkt nur diese Schraffur. Bei vorhandenen 3D-Kanälen schaltest du sie mit Rechtsklick › *Kabelkanal: halbdurchsichtige Schraffur* ein und aus. In DXF und DWG wird sie nicht geschrieben.
 - **Kabelkanäle verbinden:** Klicke zwei Kanäle nacheinander an. KatieCAD erzeugt das passende Verbindungsstück: Verbinder, Winkel oder T-Stück.
 - **Kabelkanal Schaltschrank:** Dasselbe Werkzeug in der Leiste *Schaltschrank* zeichnet die Ecken und Abzweige ohne Überlappung.
 

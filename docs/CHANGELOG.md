@@ -1,7 +1,7 @@
 # Änderungen
 
 ## 1.2.7
-- Neu: **Halbdurchsichtige Schraffur für Kabelkanäle:** zusätzlich zu Keine, Schräg, Kreuzschraffur und Vollfläche gibt es im Kanaldialog *Halbdurchsichtig (Kanalfarbe)*. Sie füllt den Kanal sehr hell (15 % Deckkraft) in der Layer- bzw. Kanalfarbe, in 2D, in der 3D-Ansicht, in Layout-Ansichtsfenstern und im PDF; bei ausgeblendeten verdeckten Kanten verdecken davorliegende Körper sie richtig. Vorhandene 3D-Kanäle: Rechtsklick › *Kabelkanal: halbdurchsichtige Schraffur*. In DXF/DWG wird sie nicht geschrieben.
+- Neu: **Halbdurchsichtige Schraffur für Kabelkanäle:** zusätzlich zu Keine, Schräg, Kreuzschraffur und Vollfläche gibt es im Kanaldialog *Halbdurchsichtig*. Sie füllt den Kanal sehr hell (15 % Deckkraft) in der Farbe des Layers, in 2D, in der 3D-Ansicht, in Layout-Ansichtsfenstern und im PDF; bei ausgeblendeten verdeckten Kanten verdecken davorliegende Körper sie richtig. Vorhandene 3D-Kanäle: Rechtsklick › *Kabelkanal: halbdurchsichtige Schraffur*. In DXF/DWG wird sie nicht geschrieben.
 - Korrektur: Vollflächen von Wänden und Kanälen ragen im Layout am Bildschirm nicht mehr über den Rand des Ansichtsfensters hinaus.
 - Korrektur: Im Kanaldialog heißt das Feld jetzt „Schraffur des Kanals“ statt „Schraffur der Wand“.
 

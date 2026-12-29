@@ -1,7 +1,7 @@
 # Changes
 
 ## 1.2.7
-- New: **Translucent hatch for cable ducts:** in addition to none, diagonal, cross hatch and solid fill the duct dialog offers *Translucent (duct colour)*. It fills the duct very lightly (15 % opacity) in the layer or duct colour, in 2D, in the 3D view, in layout viewports and in the PDF; with hidden edges removed, bodies in front cover it correctly. Existing 3D ducts: right click › *Cable duct: translucent hatch*. It is not written to DXF/DWG.
+- New: **Translucent hatch for cable ducts:** in addition to none, diagonal, cross hatch and solid fill the duct dialog offers *Translucent*. It fills the duct very lightly (15 % opacity) in the colour of the layer, in 2D, in the 3D view, in layout viewports and in the PDF; with hidden edges removed, bodies in front cover it correctly. Existing 3D ducts: right click › *Cable duct: translucent hatch*. It is not written to DXF/DWG.
 - Fix: solid fills of walls and ducts no longer reach beyond the edge of the viewport on the screen in the layout.
 - Fix: the field in the duct dialog is now called “Duct hatch” instead of “Wall hatch”.
 
