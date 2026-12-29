@@ -386,6 +386,8 @@ Un **bloque** es un grupo de objetos que insertas varias veces como una unidad. 
 
 Con **Ver › Barra del explorador de bloques** (o el botón *Acoplar como barra*) acoplas el explorador de bloques a la izquierda o a la derecha del área de dibujo. El explorador muestra también la biblioteca de símbolos suministrada con los símbolos básicos para esquemas (contactos, pulsadores, fusibles, interruptores automáticos, bobinas, motores, instrumentos de medida …) y la carpeta `Bloecke` de tu proyecto.
 
+Con *Añadir carpeta…* añades más carpetas al explorador de bloques. Con *Quitar carpeta* (botón de la ventana o clic derecho en la carpeta, también en la barra) las quitas de la lista. Los archivos del disco se conservan. Esto vale para carpetas enteras que hayas añadido tú; la biblioteca de símbolos, tus bloques y los bloques del proyecto permanecen siempre en la lista. Si más tarde guardas un bloque en una carpeta quitada, esta vuelve a aparecer.
+
 También puedes abrir un bloque como dibujo y editarlo (Archivo › Abrir). El punto cero del dibujo es entonces el punto de inserción del bloque. Guardar vuelve a escribir el archivo de bloque.
 
 Los textos de los bloques nunca quedan boca abajo. Si un bloque se gira de modo que un texto quedaría invertido, KatieCAD vuelve a girar el texto y lo mantiene legible.

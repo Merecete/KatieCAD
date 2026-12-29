@@ -386,6 +386,8 @@ Ein **Block** ist eine Gruppe von Objekten, die du als Einheit mehrfach einfügs
 
 Über **Ansicht › Block-Browser-Leiste** (oder den Knopf *Als Leiste andocken*) dockst du den Block-Browser links oder rechts an die Zeichenfläche an. Der Browser zeigt auch die mitgelieferte Symbolbibliothek mit den Grundsymbolen für Schaltpläne (Kontakte, Taster, Sicherungen, Schutzschalter, Spulen, Motoren, Messgeräte …) und den Ordner `Bloecke` deines Projekts.
 
+Mit *Ordner hinzufügen…* nimmst du weitere Ordner in den Block-Browser auf. Mit *Ordner entfernen* (Knopf im Fenster oder Rechtsklick auf den Ordner, auch in der Leiste) nimmst du sie wieder aus der Liste. Die Dateien auf der Festplatte bleiben dabei erhalten. Das geht mit ganzen, selbst hinzugefügten Ordnern; Symbolbibliothek, eigene Blöcke und Projekt-Blöcke bleiben immer in der Liste. Speicherst du später einen Block in einem entfernten Ordner, erscheint dieser wieder.
+
 Einen Block kannst du auch als Zeichnung öffnen und bearbeiten (Datei › Öffnen). Der Nullpunkt der Zeichnung ist dann der Einfügepunkt des Blocks. Speichern schreibt wieder die Blockdatei.
 
 Texte in Blöcken stehen nie auf dem Kopf. Dreht sich ein Block so, dass ein Text umgekehrt stünde, dreht KatieCAD den Text zurück und lässt ihn lesbar.

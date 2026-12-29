@@ -386,6 +386,8 @@ Un **bloc** est un groupe d'objets que vous insérez plusieurs fois comme une un
 
 Avec **Affichage › Barre du navigateur de blocs** (ou le bouton *Ancrer comme barre*), vous ancrez le navigateur de blocs à gauche ou à droite de la zone de dessin. Le navigateur montre aussi la bibliothèque de symboles fournie avec les symboles de base pour schémas (contacts, boutons-poussoirs, fusibles, disjoncteurs, bobines, moteurs, appareils de mesure …) et le dossier `Bloecke` de votre projet.
 
+Avec *Ajouter un dossier…*, vous ajoutez d'autres dossiers au navigateur de blocs. Avec *Retirer le dossier* (bouton de la fenêtre ou clic droit sur le dossier, aussi dans la barre), vous les retirez de la liste. Les fichiers sur le disque sont conservés. Cela vaut pour les dossiers entiers que vous avez ajoutés ; la bibliothèque de symboles, vos blocs et les blocs du projet restent toujours dans la liste. Si vous enregistrez plus tard un bloc dans un dossier retiré, celui-ci réapparaît.
+
 Vous pouvez aussi ouvrir un bloc comme dessin et le modifier (Fichier › Ouvrir). Le point zéro du dessin est alors le point d'insertion du bloc. Enregistrer réécrit le fichier de bloc.
 
 Les textes dans les blocs ne sont jamais à l'envers. Si un bloc est pivoté de telle sorte qu'un texte serait retourné, KatieCAD le retourne de nouveau et le garde lisible.

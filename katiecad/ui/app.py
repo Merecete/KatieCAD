@@ -7311,7 +7311,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         a3 = vp.ansicht3d or {}
         return Kamera(yaw=a3.get("yaw", -45.0), pitch=a3.get("pitch", 35.264))
 
-    def _vpw_zeichnen(self, vp):
+    def _vpw_zeichnen(self, vp):
         c = self.canvas
         mx, my, gr, knopf = self._vpw_geometrie(vp)
         kam = self._vpw_kamera(vp)
@@ -13933,7 +13933,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             try:
                 block_speichern(pfad, definition)
                 gespeichert = pfad
-                self._config_setzen("block_ordner", ergebnis["ordner"])
+                self._block_ordner_merken(ergebnis["ordner"])
             except BlockDateiFehler as ex:
                 messagebox.showerror(
                     tr("msg.blockdatei.titel"),
@@ -14006,7 +14006,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             self._update_eingabe_hinweis()
             return
         self.block_bibliothek.setze(d)
-        self._config_setzen("block_ordner", os.path.dirname(pfad))
+        self._block_ordner_merken(os.path.dirname(pfad))
         self.status.set(tr("msg.variante.fertig", name=d.name, variante=vname,
                            n=len(d.variante_liste())))
         self._update_eingabe_hinweis()
@@ -14025,6 +14025,12 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             speichere_konfiguration(cfg)
         except Exception as ex:
             print(f"[KatieCAD] Konfiguration: {ex}")
+
+    def _block_ordner_merken(self, ordner):
+        """Folder a block was saved in: suggested next time and listed in the block browser
+        (again, if it had been taken off the list)."""
+        self._config_setzen("block_ordner", ordner)
+        self._config_setzen("block_ordner_ausgeblendet", None)
 
     def _block_speicherordner(self):
         """Suggestion for the save folder of new blocks."""
@@ -14054,7 +14060,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         if os.path.isdir(symbol_ordner()):
             wurzeln.append((tr("dlg.bb.wurzel_symbole"), symbol_ordner()))
         wurzeln.append((tr("dlg.bb.wurzel_eigene"), standard_ordner()))
-        if os.path.normpath(eigene) != os.path.normpath(standard_ordner()):
+        weg = cfg.get("block_ordner_ausgeblendet")      # taken off the list by the user
+        if (os.path.normpath(eigene) != os.path.normpath(standard_ordner())
+                and not (weg and os.path.normpath(weg) == os.path.normpath(eigene))):
             wurzeln.append((os.path.basename(eigene) or eigene, eigene))
         for pf in cfg.get("block_wurzeln", []) or []:
             if self._ist_symbolordner(pf):      # the library is listed only once
@@ -14116,7 +14124,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return
         self._block_bibliothek_migrieren()
         dlg = BlockBrowserDialog(self.root, self._block_wurzeln(), self._block_datei_laden,
-                                 andockbar=not self._blockleiste_offen())
+                                 andockbar=not self._blockleiste_offen(),
+                                 fest=self._block_wurzel_fest)
+        for pf in dlg.entfernt:
+            self._block_wurzel_vergessen(pf)
         self._block_wurzeln_merken(dlg.wurzeln)
         if dlg.angedockt:                  # "Dock as bar": the same browser as docked bar
             cfg = self._blockleiste_konfig()
@@ -14129,6 +14140,30 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         """Block file -> BlockDefinition (raises on errors) - for the browser preview."""
         return block_laden(pf, self._dict_zu_element)
 
+    def _block_wurzel_fest(self, pfad):
+        """Folders that are always listed in the block browser: own blocks, symbol library
+        and the blocks folder of the open project."""
+        n = os.path.normpath(pfad)
+        return (n == os.path.normpath(standard_ordner()) or self._ist_symbolordner(pfad)
+                or (self.projekt is not None
+                    and n == os.path.normpath(self.projekt.bloecke_ordner)))
+
+    def _block_wurzel_vergessen(self, pfad):
+        """Takes a folder off the list of the block browser (dialog and docked bar). Nothing is
+        deleted on the disk; the suggested folder for saving blocks stays the same."""
+        n = os.path.normpath(pfad)
+        try:
+            cfg = lade_konfiguration()
+            cfg["block_wurzeln"] = [p for p in cfg.get("block_wurzeln", []) or []
+                                    if os.path.normpath(p) != n]
+            if cfg.get("block_ordner") and os.path.normpath(cfg["block_ordner"]) == n:
+                cfg["block_ordner_ausgeblendet"] = cfg["block_ordner"]
+            speichere_konfiguration(cfg)
+        except Exception as ex:
+            print(f"[KatieCAD] Konfiguration: {ex}")
+        if self._blockleiste is not None:
+            self._blockleiste.wurzel_weg(pfad)
+
     def _block_wurzeln_merken(self, wurzeln):
         """Keeps the folders added in the block browser (not the standard ones, the symbol
         library or the project blocks folder - those are always shown)."""
@@ -14140,6 +14175,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                                     and not self._ist_symbolordner(pf)
                                     and (self.projekt is None or os.path.normpath(pf)
                                          != os.path.normpath(self.projekt.bloecke_ordner))]
+            weg = cfg.get("block_ordner_ausgeblendet")
+            if weg and any(os.path.normpath(weg) == os.path.normpath(p) for p in neu):
+                cfg["block_ordner_ausgeblendet"] = None       # added again by the user
             speichere_konfiguration(cfg)
         except Exception as ex:
             print(f"[KatieCAD] Konfiguration: {ex}")

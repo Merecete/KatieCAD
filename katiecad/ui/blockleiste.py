@@ -42,6 +42,7 @@ class Blockleiste(BlockBrowserBasis, ttk.Frame):
         self.hoehe_vorschau = max(HOEHE_VORSCHAU_MIN, int(hoehe_vorschau or HOEHE_VORSCHAU_STANDARD))
         self.wurzeln = list(app._block_wurzeln())
         self._lader = app._block_datei_laden
+        self._fest = app._block_wurzel_fest
         self._dateien = {}
         self.seite = "rechts"
         self.breite = max(BREITE_MIN, min(BREITE_MAX, int(breite or BREITE_STANDARD)))
@@ -80,6 +81,7 @@ class Blockleiste(BlockBrowserBasis, ttk.Frame):
         self.baum.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         sb.pack(side=tk.RIGHT, fill=tk.Y)
         self.baum.bind("<<TreeviewSelect>>", lambda e: self._ordner_gewaehlt())
+        self._baum_rechtsklick_binden()          # "Remove folder" (no room for a third button)
         self._trenner_a = self._trenner_bauen(self, self._baum_hoehe_ziehen)
         self._trenner_a.pack(fill=tk.X, pady=(2, 0))
 
@@ -221,6 +223,19 @@ class Blockleiste(BlockBrowserBasis, ttk.Frame):
     def _ordner_hinzu(self):
         BlockBrowserBasis._ordner_hinzu(self)
         self.app._block_wurzeln_merken(self.wurzeln)
+
+    def _wurzel_entfernt(self, pfad):
+        self.app._block_wurzel_vergessen(pfad)
+
+    def wurzel_weg(self, pfad):
+        """The folder was taken off the list in the dialog: it disappears here, too."""
+        n = os.path.normpath(pfad)
+        neu = [w for w in self.wurzeln if os.path.normpath(w[1]) != n]
+        if len(neu) != len(self.wurzeln):
+            alt = self._ordner()
+            self.wurzeln = neu
+            self._baum_aufbauen(alt)
+            self._ordner_gewaehlt()
 
     def _einfuegen(self):
         pf = self._datei()

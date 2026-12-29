@@ -3451,6 +3451,9 @@ class BlockBrowserBasis:
         for b in (self.btn_ein, getattr(self, "btn_del", None)):
             if b is not None:
                 b.state(st)
+        b = getattr(self, "btn_weg", None)
+        if b is not None:
+            b.state(["!disabled"] if self._ordner_entfernbar() else ["disabled"])
 
     def _neuer_ordner(self):
         o = self._ordner()
@@ -3478,6 +3481,50 @@ class BlockBrowserBasis:
         if all(os.path.normpath(p) != pf for _n, p in self.wurzeln):
             self.wurzeln.append((os.path.basename(pf) or pf, pf))
         self._baum_aufbauen(pf)
+
+    def _wurzel_fest(self, pfad):
+        """True for folders that are always listed (symbol library, own blocks, project)."""
+        fn = getattr(self, "_fest", None)
+        return bool(fn and fn(pfad))
+
+    def _ordner_entfernbar(self):
+        """Only the folders added by the user can be taken off the list, as a whole."""
+        o = self._ordner()
+        return bool(o) and not self.baum.parent(o) and not self._wurzel_fest(o)
+
+    def _ordner_entfernen(self):
+        """Takes the selected folder off the list; the files on the disk stay untouched."""
+        if not self._ordner_entfernbar():
+            return
+        o = self._ordner()
+        n = os.path.normpath(o)
+        self.wurzeln = [w for w in self.wurzeln if os.path.normpath(w[1]) != n]
+        self._wurzel_entfernt(o)
+        self._baum_aufbauen()
+        self._ordner_gewaehlt()
+
+    def _wurzel_entfernt(self, pfad):
+        """Hook: `pfad` was taken off the list."""
+
+    def _baum_rechtsklick(self, ev):
+        iid = self.baum.identify_row(ev.y)
+        if not iid:
+            return
+        self.baum.selection_set(iid)
+        m = tk.Menu(self, tearoff=0, bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
+                    activebackground=FARBEN["cyan"], activeforeground=FARBEN["bg_dunkel"])
+        m.add_command(label=tr("dlg.bb.ordner_entfernen"), command=self._ordner_entfernen,
+                      state="normal" if self._ordner_entfernbar() else "disabled")
+        m.add_command(label=tr("dlg.bb.dateimanager"), command=self._dateimanager)
+        try:
+            m.tk_popup(ev.x_root, ev.y_root)
+        finally:
+            m.grab_release()
+
+    def _baum_rechtsklick_binden(self):
+        self.baum.bind("<Button-3>", self._baum_rechtsklick)
+        if sys.platform == "darwin":             # Mac: right click = Button-2 / Ctrl+click
+            self.baum.bind("<Button-2>", self._baum_rechtsklick)
 
     def _dateimanager(self):
         o = self._ordner()
@@ -3508,18 +3555,22 @@ class BlockBrowserDialog(BlockBrowserBasis, tk.Toplevel):
     lader:   function path -> BlockDefinition (raises on errors)
     result:  path of the chosen file or None
     wurzeln: after closing also contains the added folders
+    fest:    function path -> True for folders that cannot be taken off the list
+    entfernt: after closing the folders taken off the list
     andockbar: shows the button "Dock as bar"; it closes the dialog with self.angedockt
                True (the caller then shows the docked bar, ui/blockleiste.py)"""
 
-    def __init__(self, parent, wurzeln, lader, start=None, andockbar=False):
+    def __init__(self, parent, wurzeln, lader, start=None, andockbar=False, fest=None):
         super().__init__(parent)
         self.result = None
         self.angedockt = False
         self.wurzeln = list(wurzeln)
+        self.entfernt = []
+        self._fest = fest
         self._lader = lader
         self._dateien = {}
         self.title(tr("dlg.bb.titel"))
-        self.geometry("980x560")
+        self.geometry("1180x560")
         self.transient(parent)
         _modal(self)
         self.configure(bg=FARBEN["bg_mittel"])
@@ -3537,6 +3588,7 @@ class BlockBrowserDialog(BlockBrowserBasis, tk.Toplevel):
         self.baum.grid(row=1, column=0, sticky="ns")
         self.baum.column("#0", width=230)
         self.baum.bind("<<TreeviewSelect>>", lambda e: self._ordner_gewaehlt())
+        self._baum_rechtsklick_binden()
 
         self.liste = ttk.Treeview(f, columns=("name", "datum"), show="headings",
                                   selectmode="browse", height=18)
@@ -3566,6 +3618,8 @@ class BlockBrowserDialog(BlockBrowserBasis, tk.Toplevel):
         self.btn_ein.pack(side=tk.LEFT, padx=3)
         ttk.Button(bf, text=tr("dlg.bb.neuer_ordner"), command=self._neuer_ordner).pack(side=tk.LEFT, padx=3)
         ttk.Button(bf, text=tr("dlg.bb.ordner_hinzu"), command=self._ordner_hinzu).pack(side=tk.LEFT, padx=3)
+        self.btn_weg = ttk.Button(bf, text=tr("dlg.bb.ordner_entfernen"), command=self._ordner_entfernen)
+        self.btn_weg.pack(side=tk.LEFT, padx=3)
         ttk.Button(bf, text=tr("dlg.bb.dateimanager"), command=self._dateimanager).pack(side=tk.LEFT, padx=3)
         self.btn_del = ttk.Button(bf, text=tr("dlg.bb.loeschen"), command=self._loeschen)
         self.btn_del.pack(side=tk.LEFT, padx=3)
@@ -3577,12 +3631,21 @@ class BlockBrowserDialog(BlockBrowserBasis, tk.Toplevel):
             ttk.Button(bf, text=tr("dlg.bb.andocken"), command=andocken_jetzt).pack(
                 side=tk.RIGHT, padx=3)
 
+        # buttons that do nothing for the current selection are shown greyed out
+        ttk.Style().map("BlockBrowser.TButton", foreground=[("disabled", FARBEN["text_dim"]),
+                                                            ("active", FARBEN["text_hell"])])
+        for b in (self.btn_ein, self.btn_weg, self.btn_del):
+            b.configure(style="BlockBrowser.TButton")
+
         self._baum_aufbauen(start)
         self.bind("<Escape>", lambda e: self.destroy())
         self.bind("<Return>", lambda e: self._einfuegen())
         self._knoepfe()
         _zentrieren(self, parent)
         self.wait_window(self)
+
+    def _wurzel_entfernt(self, pfad):
+        self.entfernt.append(pfad)
 
     # Actions
     def _einfuegen(self):

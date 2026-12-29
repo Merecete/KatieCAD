@@ -386,6 +386,8 @@ A **block** is a group of objects that you insert several times as one unit. Eve
 
 With **View › Block browser bar** (or the button *Dock as bar*) you dock the block browser on the left or right of the drawing area. The browser also shows the supplied symbol library with the basic symbols for circuit diagrams (contacts, pushbuttons, fuses, circuit breakers, coils, motors, measuring instruments …) and the folder `Bloecke` of your project.
 
+With *Add folder…* you add more folders to the block browser. With *Remove folder* (button in the dialog or right click on the folder, also in the bar) you take them off the list again. The files on the disk are kept. This works for whole folders you added yourself; the symbol library, your own blocks and the project blocks always stay in the list. If you later save a block in a removed folder, the folder appears again.
+
 You can also open a block as a drawing and edit it (File › Open). The zero point of the drawing is then the insertion point of the block. Save writes the block file again.
 
 Texts in blocks are never upside down. If a block is rotated so that a text would be upside down, KatieCAD turns the text back and keeps it readable.
