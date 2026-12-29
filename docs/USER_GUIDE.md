@@ -587,7 +587,7 @@ A double click on floor, ceiling, roof or stairs changes all values.
 ### Cable ducts
 
 - **Cable duct** (**Insert › Cable duct…**): Enter width (in 3D also height) and the position of the drawn line and click the points one after the other. Cable ducts lie on the layer "CD". In 2D a flat duct is created, in the 3D view a body.
-- **Light fill:** Cable ducts are filled very lightly in their own colour, in 2D, in the 3D view, in the layout and in the PDF. If you change the colour of the layer "CD" or of the duct, the fill follows. Switch it off in the duct dialog with *Very light fill in the duct colour*. It is not written to DXF and DWG.
+- **Duct hatch:** In the duct dialog you choose *None*, *Diagonal*, *Cross hatch*, *Solid fill* or *Translucent (duct colour)*. The translucent hatch fills the duct very lightly in its own colour, in 2D, in the 3D view, in the layout and in the PDF. In 3D only this hatch has an effect. For existing 3D ducts, switch it on and off with a right click › *Cable duct: translucent hatch*. It is not written to DXF and DWG.
 - **Join cable ducts:** Click two ducts one after the other. KatieCAD creates the matching connecting piece: connector, elbow or T-piece.
 - **Cable duct, cabinet:** The same tool in the *Control cabinet* bar draws the corners and branches without overlap.
 

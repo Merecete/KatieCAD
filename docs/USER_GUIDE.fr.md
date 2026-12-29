@@ -587,7 +587,7 @@ Un double-clic sur sol, plafond, toit ou escalier modifie toutes les valeurs.
 ### Chemins de câbles
 
 - **Chemin de câbles** (**Insertion › Chemin de câbles…**) : Indiquez largeur (en 3D aussi hauteur) et position de la ligne dessinée et cliquez successivement sur les points. Les chemins de câbles se trouvent sur le calque « CD ». En 2D, un chemin plat est créé, dans la vue 3D un corps.
-- **Remplissage léger :** Les chemins de câbles ont un remplissage très clair dans leur propre couleur, en 2D, dans la vue 3D, dans la mise en page et dans le PDF. Si vous changez la couleur du calque « CD » ou du chemin, le remplissage suit. Il se désactive dans le dialogue du chemin avec *Remplissage très léger dans la couleur du chemin de câbles*. Il n'est pas écrit en DXF ni en DWG.
+- **Hachures du chemin de câbles :** Dans le dialogue du chemin, vous choisissez *Aucune*, *Oblique*, *Hachures croisées*, *Remplissage plein* ou *Semi-transparent (couleur du chemin)*. Les hachures semi-transparentes remplissent le chemin très légèrement dans sa propre couleur, en 2D, dans la vue 3D, dans la mise en page et dans le PDF. En 3D, seules ces hachures ont un effet. Pour les chemins 3D existants, activez-les ou désactivez-les par clic droit › *Chemin de câbles : hachures semi-transparentes*. Elles ne sont pas écrites en DXF ni en DWG.
 - **Joindre les chemins de câbles :** Cliquez successivement sur deux chemins. KatieCAD crée la pièce de liaison adaptée : raccord, coude ou pièce en T.
 - **Chemin de câbles d'armoire :** Le même outil dans la barre *Armoire* dessine les angles et dérivations sans chevauchement.
 

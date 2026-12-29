@@ -2232,7 +2232,8 @@ class Oeffnung(Element):
 # Cable ducts (2D drawing and 3D bodies share the same geometry)
 # ============================================================
 KANAL_ARTEN = ("gerade", "verbinder", "winkel", "t")
-KANAL_DECKKRAFT = 0.15               # light fill of the ducts: opacity of the duct colour
+KANAL_SCHRAFFUREN = WAND_SCHRAFFUREN + ("zart",)       # "zart" = translucent fill
+KANAL_DECKKRAFT = 0.15               # translucent fill of the ducts: opacity of the duct colour
 KANAL_STIPPLE = "gray12"             # the same on the canvas
 
 
@@ -2496,14 +2497,14 @@ class Kabelkanal(Polylinie):
     """Cable duct piece in the plan: art "gerade" = straight piece with the centre line
     `punkte` (2 points) and `breite`; the fittings "verbinder", "winkel", "t" are closed
     polygons (`punkte` = outline) created by kanal_formstueck(). `hoehe` is the duct height used
-    when the piece is shown in 3D. `fuellung`: very light solid fill in the duct colour."""
+    when the piece is shown in 3D. `schraffur` "zart": translucent fill in the duct colour."""
 
     def __init__(self, punkte, geschlossen=False, breite=60.0, hoehe=40.0, art="gerade",
-                 schraffur="", schraffur_abstand=20.0, fuellung=True, **kw):
+                 schraffur="", schraffur_abstand=20.0, **kw):
+        kw.pop("fuellung", None)                 # files of the first 1.2.7 build
         super().__init__(punkte, False, **kw)
         self.typ = "kabelkanal"
-        self.fuellung = bool(fuellung)
-        self.schraffur = schraffur if schraffur in WAND_SCHRAFFUREN else ""
+        self.schraffur = schraffur if schraffur in KANAL_SCHRAFFUREN else ""
         self.schraffur_abstand = max(1.0, float(schraffur_abstand))
         self.art = art if art in KANAL_ARTEN else "gerade"
         self.geschlossen = self.art != "gerade"
@@ -2532,15 +2533,9 @@ class Kabelkanal(Polylinie):
         return [k] if (self.schraffur == "voll" and len(k) >= 3) else []
 
     def fuellflaechen(self):
-        """Light fill (KANAL_DECKKRAFT); not together with the solid fill."""
+        """Translucent fill ("zart", opacity KANAL_DECKKRAFT) or []."""
         k = self.kontur()
-        return [k] if (self.fuellung and self.schraffur != "voll" and len(k) >= 3) else []
-
-    def to_dict(self):
-        d = super().to_dict()
-        if self.fuellung:
-            d.pop("fuellung", None)              # default: files stay readable for older versions
-        return d
+        return [k] if (self.schraffur == "zart" and len(k) >= 3) else []
 
     def laenge(self):
         if self.art != "gerade" or len(self.punkte) < 2:
@@ -5965,7 +5960,7 @@ class Koerper3D(Element):
                  kanal=None, **kw):
         super().__init__("koerper3d", **kw)
         # cable duct piece: {"art": "gerade" | "verbinder" | "winkel" | "t", "breite": mm}
-        # ("fuellung": False = without the light fill)
+        # ("schraffur": "zart" = translucent fill)
         self.kanal = dict(kanal) if isinstance(kanal, dict) else None
         # art "netz": merged body (union of several bodies) = free mesh
         # {"p": [[x, y, z]...], "k": [[i, j]...] edges, "f": [[i, j, k...]...] faces}
@@ -6041,7 +6036,7 @@ class Koerper3D(Element):
 
     def netze(self):
         host = self.netz()
-        if self.kanal and self.art == "prisma" and self.kanal.get("fuellung", True):
+        if self.kanal and self.art == "prisma" and self.kanal.get("schraffur") == "zart":
             host.kanal_fuellung = True                     # light fill, see kanalfuellung.py
         out = [host]
         if self.art == "prisma":

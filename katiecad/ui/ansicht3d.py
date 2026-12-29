@@ -2278,11 +2278,11 @@ class Ansicht3D(tk.Frame):
         b, h = self.zustand.get("kanal") or (self.app._kanal_breite, self.app._kanal_hoehe)
         return b, h
 
-    def _kanal_koerper(self, ebene, punkte, art, breite, hoehe, fuellung=None):
+    def _kanal_koerper(self, ebene, punkte, art, breite, hoehe, schraffur=None):
         daten = self.app._kanal_layer_daten()
         kanal = {"art": art, "breite": breite}
-        if not (self.app._kanal_fuellung if fuellung is None else fuellung):
-            kanal["fuellung"] = False
+        if (self.app._kanal_schraffur if schraffur is None else schraffur) == "zart":
+            kanal["schraffur"] = "zart"              # the only hatch of 3D ducts
         return Koerper3D("prisma", profil=punkte, z0=0.0, hoehe=hoehe, ebene=ebene,
                          bez=tr("kanal.bez." + art), kanal=kanal, **daten)
 
@@ -2355,7 +2355,7 @@ class Ansicht3D(tk.Frame):
             self.zeichne()
             return
         neu = self._kanal_koerper(a.ebene, r["punkte"], r["art"], r["breite"], max(a.hoehe, k.hoehe),
-                                  a.kanal.get("fuellung", True))
+                                  a.kanal.get("schraffur", ""))
         self.app._snapshot()
         self.app.elemente.append(neu)
         self.app.auswahl = [neu]
@@ -3580,6 +3580,11 @@ class Ansicht3D(tk.Frame):
             m.add_command(label=tr("d3.ctx.drehen3d"), command=self.drehen_dialog)
             if len([x for x in self.app.auswahl if S.ist_3d(x)]) >= 2:
                 m.add_command(label=tr("d3.ctx.verschmelzen"), command=self.verschmelzen)
+            kanaele = self._ctx_kanaele()
+            if kanaele:
+                var = tk.BooleanVar(value=all(k.kanal.get("schraffur") == "zart" for k in kanaele))
+                m.add_checkbutton(label=tr("d3.ctx.kanal_zart"), variable=var,
+                                  command=lambda: self._ctx_kanal_zart(var.get()))
             if any(isinstance(x, Oeffnung) for x in self.app.auswahl):
                 m.add_command(label=tr("menu.wand.spiegeln"),
                               command=lambda: self._ctx_oeffnung("spiegeln"))
@@ -3592,6 +3597,22 @@ class Ansicht3D(tk.Frame):
         m.add_command(label=tr("d3.ctx.layer_ein"), command=self._ctx_layer_ein)
         m.add_command(label=tr("d3.ctx.layer_dialog"), command=self.app.layer_verwalten)
         self.app._menue_zeigen(m, e.x_root, e.y_root)    # Linux/X11: own handling (menu stays open)
+
+    def _ctx_kanaele(self):
+        """Cable duct bodies of the selection (also inside 3D blocks)."""
+        return [k for x in self.app.auswahl if S.ist_3d(x) for k in x.koerper()
+                if k.kanal and k.art == "prisma"]
+
+    def _ctx_kanal_zart(self, an):
+        """Translucent hatch of the selected ducts on / off."""
+        self.app._snapshot()
+        for k in self._ctx_kanaele():
+            if an:
+                k.kanal["schraffur"] = "zart"
+            else:
+                k.kanal.pop("schraffur", None)
+        self.app.redraw()
+        self.zeichne()
 
     def schrank_bearbeiten(self, g):
         """Change an existing cabinet (size, plate, rear wall, door, handle side, side panels, plinth,

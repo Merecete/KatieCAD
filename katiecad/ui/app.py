@@ -5936,7 +5936,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
     _kanal_ausrichtung = "mitte"
     _kanal_schraffur = ""
     _kanal_schraffur_abstand = 20.0
-    _kanal_fuellung = True                 # light fill in the duct colour
     _kanal_verb_erste = None
 
     def _kanal_layer_sicherstellen(self):
@@ -5965,8 +5964,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         mit_hoehe = self.ansicht3d_aktiv() and not self._ist_layout()
         dlg = KanalDialog(self.root, self._kanal_breite, self._kanal_hoehe, mit_hoehe=mit_hoehe,
                           ausrichtung=self._kanal_ausrichtung, schraffur=self._kanal_schraffur,
-                          schraffur_abstand=self._kanal_schraffur_abstand,
-                          fuellung=self._kanal_fuellung)
+                          schraffur_abstand=self._kanal_schraffur_abstand)
         if dlg.result is None:
             self.aktives_werkzeug.set("auswahl")
             self._werkzeug_toolbar()
@@ -5975,7 +5973,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._kanal_ausrichtung = dlg.result["ausrichtung"]
         self._kanal_schraffur = dlg.result["schraffur"]
         self._kanal_schraffur_abstand = dlg.result["schraffur_abstand"]
-        self._kanal_fuellung = dlg.result["fuellung"]
         if mit_hoehe:
             self._kanal_hoehe = dlg.result["hoehe"]
         w = self._ansicht3d
@@ -5997,7 +5994,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         return [Kabelkanal([a, b], breite=self._kanal_breite, hoehe=self._kanal_hoehe,
                            schraffur=self._kanal_schraffur,
                            schraffur_abstand=self._kanal_schraffur_abstand,
-                           fuellung=self._kanal_fuellung,
                            **self._kanal_layer_daten())
                 for a, b in kette]
 
@@ -6038,8 +6034,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         self._snapshot()
         neu = Kabelkanal(r["punkte"], art=r["art"], breite=r["breite"],
                          hoehe=max(erste.hoehe, k.hoehe), schraffur=erste.schraffur,
-                         schraffur_abstand=erste.schraffur_abstand,
-                         fuellung=erste.fuellung, **self._kanal_layer_daten())
+                         schraffur_abstand=erste.schraffur_abstand, **self._kanal_layer_daten())
         self._ziel_liste().append(neu)
         self.auswahl = [neu]
         self.redraw()
@@ -6050,7 +6045,7 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         dlg = KanalDialog(self.root, el.breite, el.hoehe, mit_hoehe=True,
                           laenge=el.laenge() if gerade else None, titel=tr("dlg.kanal.titel"),
                           schraffur=el.schraffur, schraffur_abstand=el.schraffur_abstand,
-                          nur_schraffur=not gerade, fuellung=el.fuellung)
+                          nur_schraffur=not gerade)
         if dlg.result is None:
             return
         self._snapshot()
@@ -6058,7 +6053,6 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             el.breite, el.hoehe = dlg.result["breite"], dlg.result["hoehe"]
         el.schraffur = dlg.result["schraffur"]
         el.schraffur_abstand = dlg.result["schraffur_abstand"]
-        el.fuellung = dlg.result["fuellung"]
         self.redraw()
 
     # ---- building walls -------------------------------------------------

@@ -2,7 +2,7 @@
 """
 katiecad/model/kanalfuellung.py - Light fill of cable ducts (NO Tkinter).
 
-Ducts carry a very light solid fill in their own colour (see KANAL_DECKKRAFT). In the plan this is
+Ducts with the hatch "zart" get a translucent fill in their own colour (KANAL_DECKKRAFT). In the plan this is
 simply the outline; for 3D ducts this module finds the faces that point to the viewer and - with
 hidden lines - the parts of them that are not covered by other bodies.
 """

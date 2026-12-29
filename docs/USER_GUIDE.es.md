@@ -587,7 +587,7 @@ Un doble clic en suelo, techo, tejado o escalera cambia todos los valores.
 ### Canaletas
 
 - **Canaleta** (**Insertar › Canaleta…**): Indica anchura (en 3D también altura) y la posición de la línea dibujada y haz clic en los puntos uno tras otro. Las canaletas están en la capa «CD». En 2D se crea una canaleta plana, en la vista 3D un cuerpo.
-- **Relleno tenue:** Las canaletas llevan un relleno muy claro en su propio color, en 2D, en la vista 3D, en el layout y en el PDF. Si cambias el color de la capa «CD» o de la canaleta, el relleno cambia también. Se desactiva en el diálogo de la canaleta con *Relleno muy tenue en el color de la canaleta*. No se escribe en DXF ni DWG.
+- **Sombreado de la canaleta:** En el diálogo de la canaleta eliges *Ninguno*, *Diagonal*, *Sombreado cruzado*, *Relleno sólido* o *Semitransparente (color de la canaleta)*. El sombreado semitransparente rellena la canaleta muy claramente en su propio color, en 2D, en la vista 3D, en el layout y en el PDF. En 3D solo tiene efecto este sombreado. En canaletas 3D existentes se activa y desactiva con clic derecho › *Canaleta: sombreado semitransparente*. No se escribe en DXF ni DWG.
 - **Unir canaletas:** Haz clic en dos canaletas una tras otra. KatieCAD crea la pieza de unión adecuada: conector, codo o pieza en T.
 - **Canaleta de armario:** La misma herramienta de la barra *Armario* dibuja las esquinas y derivaciones sin solapamiento.
 

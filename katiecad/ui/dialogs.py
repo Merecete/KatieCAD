@@ -557,15 +557,14 @@ class WandDialog(tk.Toplevel):
 
 class KanalDialog(tk.Toplevel):
     """Cable duct: width (and height in 3D), position of the drawn line and hatch.
-    result = {"breite", "hoehe", "ausrichtung", "schraffur", "schraffur_abstand", "fuellung"} or None.
+    result = {"breite", "hoehe", "ausrichtung", "schraffur", "schraffur_abstand"} or None.
     nur_schraffur: fittings - size fields locked, only the hatch can be changed."""
 
     AUSR = ("mitte", "links", "rechts")
-    SCHR = ("", "schraeg", "kreuz", "voll")
+    SCHR = ("", "schraeg", "kreuz", "voll", "zart")
 
     def __init__(self, parent, breite=60.0, hoehe=40.0, mit_hoehe=False, laenge=None, titel=None,
-                 ausrichtung=None, schraffur="", schraffur_abstand=20.0, nur_schraffur=False,
-                 fuellung=True):
+                 ausrichtung=None, schraffur="", schraffur_abstand=20.0, nur_schraffur=False):
         super().__init__(parent)
         self.result = None
         self._hoehe0 = hoehe
@@ -604,9 +603,6 @@ class KanalDialog(tk.Toplevel):
         ttk.Label(f, text=tr("dlg.wand.schr_abstand")).grid(row=4, column=0, sticky=tk.W, pady=4)
         self.abst_var = tk.StringVar(value=f"{schraffur_abstand:g}")
         ttk.Entry(f, textvariable=self.abst_var, width=10).grid(row=4, column=1, sticky=tk.W, padx=8)
-        self.fuellung_var = tk.BooleanVar(value=bool(fuellung))
-        ttk.Checkbutton(f, text=tr("dlg.kanal.fuellung"), variable=self.fuellung_var
-                        ).grid(row=5, column=0, columnspan=2, sticky=tk.W, pady=4)
         if laenge is not None:
             ttk.Label(f, text=tr("dlg.kanal.laenge", wert=f"{laenge:.0f}"),
                       style="Hint.TLabel").grid(row=6, column=0, columnspan=2, sticky=tk.W, pady=2)
@@ -632,7 +628,7 @@ class KanalDialog(tk.Toplevel):
         sw = self.schr_var.get()
         schr = next((a for a in self.SCHR if tr("dlg.wand.schr." + (a or "keine")) == sw), "")
         self.result = {"breite": b, "hoehe": h, "ausrichtung": ausr, "schraffur": schr,
-                       "schraffur_abstand": abst, "fuellung": bool(self.fuellung_var.get())}
+                       "schraffur_abstand": abst}
         self.destroy()
 
 
