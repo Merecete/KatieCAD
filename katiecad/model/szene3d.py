@@ -1353,12 +1353,13 @@ def gruppen_achsen(g, definition):
 
 
 def schienen_satz(elemente, definition):
-    """Blocks that are moved together onto a rail (one block or a row of blocks turned alike) ->
-    {"anker", "achsen", "breite", "hoehe"} of the row measured from its first block, or None.
+    """Blocks that are moved together onto a rail or beside a tall device (one block or a row of blocks
+    turned alike) -> {"anker", "achsen", "breite", "hoehe", "reihe"} of the row measured from its first
+    block, or None. reihe: tall devices (reihen_geraet) instead of rail-mounted ones.
     definition(name) -> block definition or None."""
     if not elemente or not all(isinstance(x, Gruppe3D) and x.anker for x in elemente):
         return None
-    achsen, defs, kaesten = None, {}, []
+    achsen, defs, kaesten, arten = None, {}, [], set()
     for x in elemente:
         if x.name not in defs:
             defs[x.name] = d = definition(x.name)
@@ -1373,12 +1374,14 @@ def schienen_satz(elemente, definition):
         if max(map(abs, quer)) > 0.5:                         # not in one row
             return None
         vor = block_gruppe(defs[x.name])
-        if schienen_hoehe(vor) is None:
+        arten.add(reihen_geraet(vor))
+        if len(arten) > 1 or (schienen_hoehe(vor) is None and True not in arten):
             return None
         kaesten.append((G.v_dot(d, achsen[0]), vor.bbox3()))
     return {"anker": tuple(elemente[0].anker), "achsen": achsen,
             "breite": (min(t + b[0] for t, b in kaesten), max(t + b[3] for t, b in kaesten)),
-            "hoehe": (min(b[1] for _t, b in kaesten), max(b[4] for _t, b in kaesten))}
+            "hoehe": (min(b[1] for _t, b in kaesten), max(b[4] for _t, b in kaesten)),
+            "reihe": True in arten}
 
 
 def lage_setzen(el, von, achsen, p):
@@ -1390,6 +1393,76 @@ def lage_setzen(el, von, achsen, p):
             if w:
                 el.drehen3(von["anker"], achse, -w if zurueck else w)
     el.verschieben(*G.v_sub(p, von["anker"]))
+
+
+def reihen_geraet(g):
+    """True for a tall device that is mounted side by side on busbars or a plate instead of a DIN rail
+    (e.g. NH fuse switch strips); g in its own axes. Not: door devices, ducts, plates, cabinets."""
+    b = g.bbox3()
+    return bool(b and b[2] >= -1.0 and b[1] < -10.0 and b[4] > 10.0 and b[4] - b[1] > 300.0
+                and 20.0 <= b[5] - b[2] <= 300.0
+                and not any(ist_hutschiene(k) or getattr(k, "kanal", None) for k in g.koerper()))
+
+
+def _reihen_nachbarn(elemente, definition, merker):
+    """Tall devices in the drawing -> [(insertion point, u, v, box in its own axes)].
+    merker: dict that keeps the result while the mouse moves."""
+    out = []
+    for el in elemente:
+        if not isinstance(el, Gruppe3D) or not el.anker:
+            continue
+        key = (id(el), tuple(el.anker))
+        if key not in merker:
+            d = definition(el.name)
+            lage = vor = None
+            if d is not None and ist_3d_block(d):
+                vor = block_gruppe(d)
+                lage = gruppen_achsen(el, d) if reihen_geraet(vor) else None
+            merker[key] = (tuple(el.anker), lage[0], lage[1], vor.bbox3()) if lage else None
+        if merker[key]:
+            out.append(merker[key])
+    return out
+
+
+def nachbar_ablage(elemente, kamera, cx, cy, sx, sy, breite, hoehe, definition, merker):
+    """A tall device (reihen_geraet) next to one that is already there: flush beside it, insertion
+    points at the same height and depth. Attracts when it would cover the neighbour or stand less
+    than SCHIENE_PX beside it. (sx, sy) = insertion point on the screen, breite / hoehe = extent along
+    its x / y axis. -> (point, u, v, True, touching point) like block_ablage, or None."""
+    nachbarn = _reihen_nachbarn(elemente, definition, merker)
+    if not nachbarn:
+        return None
+    o, d = kamera.strahl(sx, sy, cx, cy)
+    best = None
+    for a, u, v, b in nachbarn:
+        n = G.v_cross(u, v)
+        nd = G.v_dot(n, d)
+        if nd > -0.05:                                        # seen from behind / edge-on
+            continue
+        q = G.v_sub(G.v_add(o, G.v_mul(d, G.v_dot(G.v_sub(a, o), n) / nd)), a)
+        t, quer = G.v_dot(q, u), G.v_dot(q, v)
+        if quer + hoehe[0] >= b[4] or quer + hoehe[1] <= b[1]:
+            continue                                          # completely above or below
+        belegt = []                                           # what stands in the same plane
+        for a2, u2, v2, b2 in nachbarn:
+            w = G.v_sub(a2, a)
+            if G.v_dot(u, u2) > 0.9999 and G.v_dot(v, v2) > 0.9999 and abs(G.v_dot(w, n)) < 0.5:
+                y = G.v_dot(w, v)
+                if y + b2[1] < hoehe[1] - 0.01 and y + b2[4] > hoehe[0] + 0.01:
+                    belegt.append((G.v_dot(w, u) + b2[0], G.v_dot(w, u) + b2[3]))
+        deckt = t + breite[0] < b[3] and t + breite[1] > b[0]
+        m = kamera.proj(G.v_add(a, G.v_mul(u, t)), cx, cy)
+        for t_k, t_m in [(x1 - breite[0], x1) for _x0, x1 in belegt] + [(x0 - breite[1], x0) for x0, _x1 in belegt]:
+            if any(t_k + breite[0] < x1 - 0.01 and t_k + breite[1] > x0 + 0.01 for x0, x1 in belegt):
+                continue
+            p = G.v_add(a, G.v_mul(u, t_k))
+            s = kamera.proj(p, cx, cy)
+            if m is None or s is None:
+                continue
+            ab = math.hypot(s[0] - m[0], s[1] - m[1])
+            if (deckt or ab <= SCHIENE_PX) and (best is None or ab < best[0] - 1e-6):
+                best = (ab, p, u, v, G.v_add(a, G.v_mul(u, t_m)))
+    return (best[1], best[2], best[3], True, best[4]) if best else None
 
 
 def _auf_achse(p, schiene):
