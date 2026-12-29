@@ -83,7 +83,7 @@ from katiecad.model.core import (
     BEFEHLE, PdfSeite, ist_dunkel,
     E_DEVICES, E_LINES, E_CABLE, E_CLAMPS, E_PIN, ELEKTRO_LAYER, FTEXT_LAYER,
     Layer, Layout, Element, Linie, Kreis, Bogen, Rechteck, Polylinie, Text,
-    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, KANAL_STIPPLE, kanal_formstueck, kanal_aus_koerper, kanal_fang, kanal_schluss, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
+    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, KANAL_STIPPLE, kanal_formstueck, kanal_aus_koerper, kanal_fang, kanal_fang_anfang, kanal_schluss, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
     wand_verknuepfen, wand_in_linien, wand_verbinden, wand_schliessen,
     Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, LogoFeld, konturen_aus_elementen, bereich_an_punkt,
     AttributDefinition, Leitung, Verbindungspunkt, Querverweis,
@@ -4119,15 +4119,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
         von = zug[-1] if zug else None
         kand = []
         if len(zug) >= 3:                                # close the chain
-            st = self._kanal_stuecke(zug)[0].punkte
-            r = kanal_fang(st[0], st[1], self._kanal_breite, (x, y), von, tol)
-            if r is not None and math.hypot(r[0] - st[0][0], r[1] - st[0][1]) < self._kanal_breite / 2.0:
-                a, b = zug[0], zug[1]                    # on the clicked line (it may be an edge)
-                ux, uy = b[0] - a[0], b[1] - a[1]
-                l2 = ux * ux + uy * uy or 1.0
-                t = ((von[0] - a[0]) * ux + (von[1] - a[1]) * uy) / l2
-                pt = (a[0] + ux * t, a[1] + uy * t)
-                kand.append((pt if kanal_schluss(zug, self._kanal_breite, pt) else a) + ("mittelpunkt",))
+            r = kanal_fang_anfang(zug, self._kanal_stuecke(zug)[0].punkte, self._kanal_breite, (x, y), tol)
+            if r is not None:
+                kand.append(r)
         if self._kanal_ausrichtung == "mitte":
             for el in liste:
                 if not (isinstance(el, Kabelkanal) and el.art == "gerade" and len(el.punkte) >= 2):

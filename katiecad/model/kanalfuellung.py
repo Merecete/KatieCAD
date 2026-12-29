@@ -43,6 +43,17 @@ def _aussen(nz):
     return out
 
 
+def dreiecke_mitte(nz):
+    """[(a, b, c, centre of the face)] of all faces of a duct mesh for the GPU view: with the common
+    centre the triangles of a face stay together (no gap along the diagonal)."""
+    out = []
+    for f in nz.flaechen:
+        pts = [nz.punkte[i] for i in f]
+        m = tuple(sum(p[k] for p in pts) / len(pts) for k in range(3))
+        out += [(pts[i], pts[j], pts[k], m) for i, j, k in G.triangulieren(pts)]
+    return out
+
+
 def plan_flaechen(el):
     """Plan view (from above): polygons [(x, y)...] of the filled ducts in a body / 3D block."""
     out = []

@@ -2426,6 +2426,22 @@ def kanal_fang(p1, p2, breite, maus, von=None, rand=0.0):
     return None
 
 
+def kanal_fang_anfang(punkte, erstes, breite, maus, rand=0.0):
+    """Mouse at the start of the chain `punkte` being drawn (`erstes` = its first piece (a, b)):
+    the point that closes the chain -> (x, y, "mittelpunkt") or None. It lies on the clicked line of
+    the first piece, straight ahead of the last point if possible."""
+    if len(punkte) < 3:
+        return None
+    a, b, von = punkte[0], punkte[1], punkte[-1]
+    r = kanal_fang(erstes[0], erstes[1], breite, maus, von, rand)
+    if r is None or math.hypot(r[0] - erstes[0][0], r[1] - erstes[0][1]) >= breite / 2.0:
+        return None
+    ux, uy = _kn_einheit(b[0] - a[0], b[1] - a[1])
+    t = (von[0] - a[0]) * ux + (von[1] - a[1]) * uy
+    pt = (a[0] + ux * t, a[1] + uy * t)
+    return (pt if kanal_schluss(punkte, breite, pt) else (a[0], a[1])) + ("mittelpunkt",)
+
+
 def kanal_schluss(punkte, breite, pt):
     """Does the point `pt` close the duct chain `punkte`? It lies on the line of the first piece,
     less than half a duct width away from its start -> True (the start moves to `pt`)."""

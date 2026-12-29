@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.7
+- Fix: **“Cable duct, cabinet” in the 3D view:** corners and branches no longer overlap in 3D either, like in 2D (the tool used to draw overlapping corners there). Object snap to the duct centre and closing the frame with flush corners work in 3D, too.
 - Fix: **Ortho (F8) now also applies to cable ducts in the 3D view:** every piece runs horizontally or vertically on the face. With Ortho the *Grid* snap marker is shown where the point will be placed.
 - New: **Edit mounting plate:** a double click on a single mounting plate in the 3D view opens its dialog with the current values; size (list or free), thickness and position can be changed. The left edge, the lower edge and the rear stay in place, the fixing holes move to the new corners, own bores are kept.
 - New: **3D blocks in the block browser:** blocks made of 3D bodies only (e.g. terminal blocks) are inserted as a real 3D block and keep the colours of their parts. In the 3D view the block hangs on the mouse and aligns itself with the face under the pointer; on a DIN rail it sits centred and snaps to neighbouring blocks and the end of the rail. Test: `tests/test_block3d.py`.

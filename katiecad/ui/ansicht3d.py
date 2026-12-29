@@ -21,7 +21,7 @@ from tkinter import ttk
 from katiecad.ui import meldung as messagebox
 
 from katiecad.common.i18n import tr
-from katiecad.model.core import (KANAL_STIPPLE, BlockReferenz, XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
+from katiecad.model.core import (KANAL_STIPPLE, BlockReferenz, XrefElement, FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_kette_schrank, kanal_fang, kanal_fang_anfang, kanal_schluss, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
                                  quader, zylinder, kegel, pyramide, kugel)
 VERDECKT_SCHNELL_S = 0.25      # hidden-line run faster than this (seconds): full quality while navigating
 VERDECKT_GROB_S = 1.5          # coarse run slower than this: wireframe while navigating (very big models)
@@ -1121,7 +1121,7 @@ class Ansicht3D(tk.Frame):
                 k = np.asarray(nz.kanten, dtype=np.intp)
                 kanten.append((pts[k[:, 0]], pts[k[:, 1]], f, br))
             if KF.ist_fuellung(nz):                       # cable duct: light fill in its colour
-                fuell.setdefault(self._farbe(el), []).extend(nz.dreiecke())
+                fuell.setdefault(self._farbe(el), []).extend(KF.dreiecke_mitte(nz))
             elif verd:
                 d = nz.dreiecke(offen.get(id(nz)))
                 if d:
@@ -1132,7 +1132,8 @@ class Ansicht3D(tk.Frame):
         else:
             kugel = None
         g.koerper_setzen(schl, kanten, tris, bg, kugel,
-                         [(np.asarray(d, dtype=np.float64), GPU.hex_rgba(f)) for f, d in fuell.items()])
+                         [(np.asarray([t[:3] for t in d], dtype=np.float64),
+                           np.asarray([t[3] for t in d], dtype=np.float64), GPU.hex_rgba(f)) for f, d in fuell.items()])
 
     def _gpu_boden(self, g):
         """Floor (grid or dots) and axes - rebuilt only when its grid or the axis length changed."""
@@ -1681,8 +1682,12 @@ class Ansicht3D(tk.Frame):
         """Local point on the work plane under the mouse (object snap, then grid).
         With ORTHO (F8) lines, polylines and cable ducts are restricted to the local X or Y
         direction."""
-        r = self._fang_ebene(e, ebene or self._ebene())
+        r = self._fang_skizze(e, ebene or self._ebene())
         return self._ortho_punkt(r[0]) if r else None
+
+    def _fang_skizze(self, e, ebene):
+        """_fang_ebene for the drawing tools; cable ducts snap to the centre line of other ducts."""
+        return (self._kanal_fang(e, ebene) if self._modus == "kanal" else None) or self._fang_ebene(e, ebene)
 
     def _ortho_punkt(self, p):
         """Local point `p`, with ORTHO moved onto the local X or Y direction from the last point."""
@@ -1918,7 +1923,7 @@ class Ansicht3D(tk.Frame):
                 if fl:
                     ebene = fl[0]
                     h["flaeche"] = fl[1]
-            r = self._fang_ebene(e, ebene)
+            r = self._fang_skizze(e, ebene)
             if r:
                 h["fang"] = (r[2], r[1])
         self._hover = h
@@ -2309,6 +2314,67 @@ class Ansicht3D(tk.Frame):
         return Koerper3D("prisma", profil=punkte, z0=0.0, hoehe=hoehe, ebene=ebene,
                          bez=tr("kanal.bez." + art), kanal=kanal, **daten)
 
+    def _kanal_gerade(self, ebene, ausser=()):
+        """Straight ducts lying in the work plane, in its coordinates: [(p1, p2, width)]."""
+        out = []
+        for el in self._sichtbare():
+            if not S.ist_3d(el) or any(el is x for x in ausser):
+                continue
+            for k in el.koerper():
+                r = kanal_aus_koerper(k)
+                if r is None:
+                    continue
+                e = k.ebene or (0.0, 0.0, k.z0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+                a, b = (G.ebene_lokal(ebene, G.ebene_punkt(e, *p)) for p in r[:2])
+                if abs(a[2]) < 1e-3 and abs(b[2]) < 1e-3:
+                    out.append(((a[0], a[1]), (b[0], b[1]), r[2]))
+        return out
+
+    def _kanal_kette(self, punkte, geschlossen=False):
+        """Pieces [(a, b)] of the chain, like in 2D: tool "Cable duct (cabinet)" without overlap (also
+        with the ducts already there), tool "Cable duct" with overlapping corners."""
+        b = self._kanal_masse()[0]
+        mitte = kanal_versatz(punkte, self.zustand.get("kanal_ausr", "mitte"), b, geschlossen)
+        if self.app.aktives_werkzeug.get() == "kanal_sk":
+            eigene = (self._skiz or {}).get("koerper", [])
+            return kanal_kette_schrank(mitte, b, geschlossen, self._kanal_gerade(self._ebene(), eigene))
+        return kanal_kette(mitte, b, geschlossen)
+
+    def _kanal_fang(self, e, ebene):
+        """Object snap (mode "Midpoint") on the centre line of other ducts in the plane and on the
+        start of the chain being drawn, same rules as in 2D -> like _fang_ebene, or None."""
+        modi = self.app.osnap_modi
+        if not (self.app.osnap.get() and modi["mittelpunkt"].get()):
+            return None
+        maus = S.punkt_auf_ebene(self.kamera, *self._mitte(), e.x, e.y, ebene)
+        if maus is None:
+            return None
+        sk = self._skiz or {}
+        zug, eigene = sk.get("pts", []), sk.get("koerper", [])
+        b, rand = self._kanal_masse()[0], 12.0 / self.kamera.skala
+        kand = []
+        if len(zug) >= 3:
+            kand.append(kanal_fang_anfang(zug, self._kanal_kette(zug)[0], b, maus, rand))
+        if self.zustand.get("kanal_ausr", "mitte") == "mitte":
+            for p1, p2, w in self._kanal_gerade(ebene, eigene):
+                r = kanal_fang(p1, p2, w, maus, zug[-1] if zug else None, rand)
+                if r is not None and (r[2] != "lot" or modi["lot"].get()):
+                    kand.append(r)
+        kand = [k for k in kand if k is not None]
+        if not kand:
+            return None
+        kanaele = [x for x in self._sichtbare() if getattr(x, "kanal", None)]
+        andere = self._fang_ebene(e, ebene, kanaele)           # points of other objects win
+        if andere is not None and andere[1] != "raster":
+            return andere
+        x, y, art = min(kand, key=lambda k: math.hypot(k[0] - maus[0], k[1] - maus[1]))
+        return (x, y), {"mittelpunkt": "mitte"}.get(art, art), G.ebene_punkt(ebene, x, y)
+
+    def _kanal_schliesst(self, p):
+        """The point closes the duct chain being drawn."""
+        return bool(self.app.osnap.get() and self.app.osnap_modi["mittelpunkt"].get()
+                    and kanal_schluss(self._skiz["pts"], self._kanal_masse()[0], p))
+
     def _kanal_klick(self, e):
         """Each click after the first creates one straight duct piece (chain)."""
         sk = self._skiz
@@ -2334,16 +2400,22 @@ class Ansicht3D(tk.Frame):
             if math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6:
                 b, h = self._kanal_masse()
                 self.app._snapshot()
-                sk["pts"].append(p)
+                zu = self._kanal_schliesst(p)
+                if zu:
+                    sk["pts"][0] = p                       # start moves along its own line: flush corner
+                else:
+                    sk["pts"].append(p)
+                kette = self._kanal_kette(sk["pts"], zu)
                 for alt in sk.get("koerper", []):          # chain is rebuilt: corners butt-joined
                     if alt in self.app.elemente:
                         self.app.elemente.remove(alt)
                 neu = [self._kanal_koerper(self._ebene(), kanal_rechteck(a, c, b), "gerade", b, h)
-                       for a, c in kanal_kette(
-                           kanal_versatz(sk["pts"], self.zustand.get("kanal_ausr", "mitte"), b), b)]
+                       for a, c in kette]
                 self.app.elemente.extend(neu)
                 sk["koerper"] = neu
                 self.app.auswahl = [neu[-1]]
+                if zu:
+                    self._skiz = None                      # frame closed: next click starts a new chain
                 self.app.redraw()
         self.zeichne()
 
@@ -2667,8 +2739,9 @@ class Ansicht3D(tk.Frame):
             q = sk["pts"][-1]
             if math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6:
                 b, h = self._kanal_masse()
-                vp = kanal_versatz(sk["pts"] + [p], self.zustand.get("kanal_ausr", "mitte"), b)
-                prof = kanal_rechteck(vp[-2], vp[-1], b)
+                zu = self._kanal_schliesst(p)
+                kette = self._kanal_kette([p] + sk["pts"][1:] if zu else sk["pts"] + [p], zu)
+                prof = kanal_rechteck(kette[-1][0], kette[-1][1], b)
                 self._polylinie([G.ebene_punkt(e, x, y) for x, y in prof], gelb, 1, (4, 3), "vorschau", True)
                 self._polylinie([G.ebene_punkt(e, x, y, h) for x, y in prof], gelb, 1, (4, 3), "vorschau", True)
             return

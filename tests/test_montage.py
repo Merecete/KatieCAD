@@ -547,4 +547,23 @@ def _ortho(form, p, an=True):
     return Ansicht3D._ortho_punkt(s, p)
 check(_ortho("kanal", (110.0, 45.0)) == (110.0, 20.0) and _ortho("kanal", (15.0, 90.0)) == (10.0, 90.0), "Kanal: Ortho in 3D")
 check(_ortho("kanal", (110.0, 45.0), False) == (110.0, 45.0) and _ortho("kreis", (110.0, 45.0)) == (110.0, 45.0), "Ortho aus / andere Formen")
+# --- cable duct (cabinet) in the 3D view: no overlap, like in 2D --------------------------------
+def _k3(wz, pts, zu=False, da=()):
+    s = _NS(_skiz=None, zustand={}, app=_NS(aktives_werkzeug=_NS(get=lambda: wz)), _kanal_masse=lambda: (60.0, 40.0),
+            _sichtbare=lambda: list(da), _ebene=lambda: _ek)
+    s._kanal_gerade = lambda e, a=(): Ansicht3D._kanal_gerade(s, e, a)
+    return Ansicht3D._kanal_kette(s, pts, zu)
+def _flaeche_summe(kette):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) * 60 for a, b in kette)
+import math
+_ek = (0.0, -3.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)              # front face of a plate
+_eck = [(0, 0), (400, 0), (400, 1000), (0, 1000)]
+_rahmen_fl = 460 * 1060 - 340 * 940
+check(abs(_flaeche_summe(_k3("kanal_sk", _eck, True)) - _rahmen_fl) < 1e-6, "Schaltschrank-Kanal in 3D: Rahmen ohne Überlappung")
+check(abs(_flaeche_summe(_k3("kanal", _eck, True)) - _rahmen_fl - 4 * 3600) < 1e-6, "Kabelkanal (Bau) in 3D: Ecken wie bisher")
+_da = core.Koerper3D("prisma", profil=core.kanal_rechteck((0, 0), (0, 1000), 60), hoehe=40, ebene=_ek, kanal={"art": "gerade", "breite": 60})
+check(_k3("kanal_sk", [(0, 500), (300, 500)], da=[_da]) == [((30.0, 500.0), (300.0, 500.0))], "3D: Abzweig endet an der Kante des vorhandenen Kanals")
+_ed = (0.0, -50.0, 0.0) + _ek[3:]
+_da2 = core.Koerper3D("prisma", profil=_da.profil, hoehe=40, ebene=_ed, kanal=dict(_da.kanal))
+check(_k3("kanal_sk", [(0, 500), (300, 500)], da=[_da2]) == [((0.0, 500.0), (300.0, 500.0))], "3D: Kanal in anderer Ebene zählt nicht")
 print(f"test_montage: {ok} Pruefungen OK")
