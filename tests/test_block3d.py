@@ -187,6 +187,43 @@ check(S.schienen_satz([a], {}.get) is None and S.schienen_satz([h], {}.get) is N
 reihe = S.schienen_satz([a, b], {"Klemme": d}.get)
 check(nah(reihe["breite"], (0, 10)) and nah(reihe["anker"], (0, 0, 0)), f"Reihe aus zwei Klemmen {reihe}")
 
+# ---- tall devices (NH fuse strips) stand flush side by side ----------------------------
+def leiste(name, b_, t_):
+    return BlockDefinition(name, (0.0, 0.0), [quader(0, -450, 0, b_, 738, 60), quader(0, -280, 60, b_, 568, t_ - 60)])
+nd = {x.name: x for x in (leiste("NH00", 49, 127), leiste("NH1", 99, 189), d)}
+check(S.reihen_geraet(S.block_gruppe(nd["NH1"])) and not S.reihen_geraet(S.block_gruppe(d)), "NH-Leiste ja, Klemme nein")
+check(not S.reihen_geraet(Gruppe3D([quader(0, 0, 0, 600, 800, 200)], anker=(0, 0, 0))), "Schrank nicht")
+check(not S.reihen_geraet(Gruppe3D([quader(-300, -400, 0, 600, 800, 3)], anker=(0, 0, 0))), "Platte nicht")
+def stelle(name, x, y=0.0, z=0.0, uv=((1.0, 0.0, 0.0), (0.0, 0.0, 1.0))):
+    g_ = S.block_gruppe(nd[name]); g_.drehen3((0, 0, 0), *G.drehung_aus_basis(*uv)); g_.verschieben(x, y, z); return g_
+def neben(x, z, elemente, name="NH1", kam=None):
+    kam = kam or vorn
+    sx, sy = kam.proj((x, 0, z), 0, 0)[:2]
+    bb = S.block_gruppe(nd[name]).bbox3()
+    return S.nachbar_ablage(elemente, kam, 0, 0, sx, sy, (bb[0], bb[3]), (bb[1], bb[4]), nd.get, {})
+n1 = stelle("NH00", 0)
+schraeg = kamera(-35, 20)
+for kam in (vorn, schraeg):
+    r = neben(55, 7, [platte, n1], kam=kam)
+    check(r and nah(r[0], (49, 0, 0)) and nah(r[1] + r[2], (1, 0, 0, 0, 0, 1)) and nah(r[4], (49, 0, 0)), f"rechts bündig, gleiche Höhe und Tiefe {r}")
+    r = neben(-90, -9, [platte, n1], kam=kam)
+    check(r and nah(r[0], (-99, 0, 0)), f"links bündig {r}")
+r = neben(20, 50, [platte, n1, stelle("NH1", 49)])
+check(r and nah(r[0], (-99, 0, 0)), f"rechts besetzt: links {r}")
+r = neben(100, 50, [platte, n1, stelle("NH1", 49)])
+check(r and nah(r[0], (148, 0, 0)), f"über der letzten: dahinter {r}")
+check(neben(300, 0, [platte, n1]) is None, "weit weg: frei")
+check(neben(55, -900, [platte, n1]) is None, "darunter: frei")
+check(neben(55, 0, [platte, a, h]) is None, "Klemmen ziehen keine NH-Leiste an")
+check(neben(55, 0, [n1], kam=hinten) is None, "von hinten nicht")
+liegt = stelle("NH00", 0, uv=((1.0, 0.0, 0.0), (0.0, 1.0, 0.0)))
+satz = S.schienen_satz([liegt], nd.get)
+check(satz["reihe"] and not S.schienen_satz([a], nd.get)["reihe"], "Satz erkennt NH-Leisten")
+r = neben(55, 7, [platte, n1], "NH00")
+S.lage_setzen(liegt, satz, (r[1], r[2]), r[0])
+check(nah(liegt.anker, (49, 0, 0)) and nah(liegt.bbox3(), (49, -127, -450, 98, 0, 288)), f"liegende Leiste richtet sich auf {liegt.bbox3()}")
+check(S.schienen_satz([a, n1], nd.get) is None, "Klemme und NH-Leiste zusammen: keine Automatik")
+
 # undo step = to_dict() before the change: moving a merged body must not change it
 kn = Koerper3D("netz", netzdaten={"p": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], "k": [[0, 1]], "f": [[0, 1, 2]]})
 stand = Gruppe3D([kn], anker=(0, 0, 0)).to_dict()
