@@ -14,7 +14,7 @@ from katiecad.model.core import (Wand, Oeffnung, Decke, Treppe, Dach, Koerper3D,
                                  bogen_sweep, profil_aus_element, extrusion)
 from katiecad.model import geom3d as G
 from katiecad.model import dachkappen as DK
-from katiecad.model.hutschiene import hutschiene_fangpunkte, ist_hutschiene
+from katiecad.model.hutschiene import HOEHE as HUT_HOEHE, hutschiene_fangpunkte, ist_hutschiene
 from katiecad.model.core import G_dot_tiefe as core_dot_tiefe
 
 KOERPER_TYPEN = (Koerper3D, Gruppe3D)
@@ -1197,37 +1197,87 @@ def _spanne(el, u):
     return (min(w), max(w)) if w else None
 
 
-def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=None, fang_px=0.0):
+SCHIENE_TIEFE = 100.0    # mm: a rail this far behind the point hit still attracts blocks (ducts; not a cabinet door)
+SCHIENE_PX = 25.0        # pixels: smallest catching distance of a rail
+
+
+def schienen_hoehe(g):
+    """Block in its own axes (block_gruppe: insertion point = origin, z = off the plate) -> (y0, y1),
+    its extent across a horizontal rail, or None if it cannot stand on a rail (it reaches through
+    the plate like a push button, lies beside the origin, is too large or is itself a rail / duct)."""
+    b = g.bbox3()
+    if not b or b[2] < -1.0 or b[1] > 0.0 or b[4] < 0.0 or b[4] - b[1] > 300.0:
+        return None
+    if any(ist_hutschiene(k) or getattr(k, "kanal", None) for k in g.koerper()):
+        return None
+    return b[1], b[4]
+
+
+def _schiene_nahe(elemente, schienen, kamera, cx, cy, sx, sy, breite, hoehe, treffer, h):
+    """Rail that attracts the block at the screen point -> (axis of the rail, position on it) or None:
+    the block would cover the centre line, or it is closer than SCHIENE_PX. `treffer` = point hit
+    by the mouse (None: nothing), h = height above the plate in which the mouse is measured."""
+    o, d = kamera.strahl(sx, sy, cx, cy)
+    best = None
+    for achse in filter(None, map(_schiene_achse, schienen)):
+        a, u, n, lg = achse
+        nd = G.v_dot(n, d)
+        if nd > -0.05 or lg < breite[1] - breite[0]:              # seen from behind / too short
+            continue
+        if treffer is not None and G.v_dot(G.v_sub(treffer, a), n) > SCHIENE_TIEFE:
+            continue
+        q = G.v_sub(G.v_add(o, G.v_mul(d, (G.v_dot(G.v_sub(a, o), n) + h) / nd)), a)
+        t, quer = G.v_dot(q, u), G.v_dot(q, G.v_cross(n, u))
+        t_n = max(0.0, min(lg, t))
+        auf = G.v_add(a, G.v_mul(n, h))
+        m = kamera.proj(G.v_add(auf, G.v_mul(u, t_n)), cx, cy)
+        nah = m is not None and math.hypot(m[0] - sx, m[1] - sy) <= SCHIENE_PX
+        deckt = -hoehe[1] <= quer <= -hoehe[0] and -breite[1] <= t <= lg - breite[0]
+        if (nah or deckt) and (best is None or abs(quer) < best[0]):
+            best = (abs(quer), achse, t_n)
+    return best[1:] if best else None
+
+
+def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=None, fang_px=0.0,
+                 hoehe=None, h=HUT_HOEHE):
     """Where a 3D block is put down under the screen point (sx, sy).
     -> (point, u, v, on_rail, snap point or None) or None (nothing there: floor).
     On a body: on the face hit, upright. On a top-hat rail (or on a block that stands on one): on the
     centre line of the rail; with fang_px it snaps to the neighbouring blocks and the rail ends.
-    breite = (x0, x1): extent of the block along its x axis."""
+    breite = (x0, x1): extent of the block along its x axis. hoehe = schienen_hoehe(): with fang_px
+    a rail nearby attracts the block, too (h: height above the plate the mouse is measured in)."""
+    k = ebene = p = None
+    rand = []
     r = flaeche_pick(elemente, kamera, cx, cy, sx, sy)
-    if r is None:
-        return None
-    k, ebene, rand = r
-    q = G.strahl_auf_ebene(ebene, *kamera.strahl(sx, sy, cx, cy))
-    if q is None:
-        return None
-    p = G.ebene_punkt(ebene, q[0], q[1])                      # point under the mouse on the face
+    if r is not None:
+        q = G.strahl_auf_ebene(r[1], *kamera.strahl(sx, sy, cx, cy))
+        if q is not None:
+            k, ebene, rand = r
+            p = G.ebene_punkt(ebene, q[0], q[1])              # point under the mouse on the face
 
     schienen = [t for el in elemente if ist_3d(el) for t in el.koerper() if ist_hutschiene(t)]
     steht = []                                                # blocks that can stand on a rail
     if schienen:
         steht = [el for el in elemente if isinstance(el, Gruppe3D) and el.anker]
-    ziel = None
-    if any(t is k for t in schienen):
+    ziel = t = None
+    if k is None:
+        pass
+    elif any(t_ is k for t_ in schienen):
         ziel = _schiene_achse(k)
     elif steht:
-        g = next((el for el in steht if any(t is k for t in el.koerper())), None)
+        g = next((el for el in steht if any(t_ is k for t_ in el.koerper())), None)
         ziel = next((s for s in map(_schiene_achse, schienen)
                      if g is not None and s and _auf_achse(g.anker, s)), None)
+    if hoehe and fang_px and schienen and (ziel is None or h != HUT_HOEHE):
+        nahe = _schiene_nahe(elemente, schienen, kamera, cx, cy, sx, sy, breite, hoehe, p, h)
+        if nahe:
+            ziel, t = nahe
     if ziel:
         a, u, n, lg = ziel
         v = G.v_cross(n, u)
-        ts = [G.v_dot(G.v_sub(q, a), u) for q in rand]
-        t = max(min(ts), min(max(ts), G.v_dot(G.v_sub(p, a), u)))
+        if t is None:
+            ts = [G.v_dot(G.v_sub(q, a), u) for q in rand]
+            t = max(min(ts), min(max(ts), G.v_dot(G.v_sub(p, a), u)))
         t_r = round(t / raster) * raster if raster else t
         marke = None
         if fang_px:
@@ -1242,7 +1292,11 @@ def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=Non
                 kand += [(x1 - breite[0], x1), (x0 - breite[1], x0)]
             kand = [c for c in kand if not any(c[0] + breite[0] < x1 - 0.01 and c[0] + breite[1] > x0 + 0.01
                                                for x0, x1 in belegt)]
-            if any(x0 < t < x1 for x0, x1 in belegt):         # mouse over a block: next free place
+            if hoehe and lg >= breite[1] - breite[0]:         # never beyond the ends of the rail
+                kand = [c for c in kand if -0.01 <= c[0] + breite[0] and c[0] + breite[1] <= lg + 0.01] or kand
+                t_r = max(-breite[0], min(lg - breite[1], t_r))
+            if any(x0 < t < x1 or (hoehe and t_r + breite[0] < x1 - 0.01 and t_r + breite[1] > x0 + 0.01)
+                   for x0, x1 in belegt):                     # over a block / no room: next free place
                 fang_px = math.inf
             m = kamera.proj(G.v_add(a, G.v_mul(u, t)), cx, cy)
             best = None
@@ -1256,6 +1310,8 @@ def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=Non
             if best:
                 t_r, marke = best[1], G.v_add(a, G.v_mul(u, best[2]))
         return G.v_add(a, G.v_mul(u, t_r)), u, v, True, marke
+    if p is None:
+        return None
     n = G.ebene_basis(ebene)[2]
     u, v = _achsen_auf(n)
     if raster:
@@ -1263,6 +1319,77 @@ def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=Non
             w = G.v_dot(p, achse)
             p = G.v_add(p, G.v_mul(achse, round(w / raster) * raster - w))
     return p, u, v, False, None
+
+
+def gruppen_achsen(g, definition):
+    """Axes (u, v) of a 3D block in space = where the x and y axis of its definition point to,
+    found by comparing the points of both; None if it is not (or no longer) this block."""
+    if definition is None or not isinstance(g, Gruppe3D) or not g.anker or not ist_3d_block(definition):
+        return None
+    vor = block_gruppe(definition)
+    a = [G.v_sub(p, vor.anker) for nz in vor.netze() for p in nz.punkte]
+    b = [G.v_sub(p, g.anker) for nz in g.netze() for p in nz.punkte]
+    if len(a) != len(b) or len(a) < 3:
+        return None
+    i = max(range(len(a)), key=lambda j: G.v_len(a[j]))
+    j = max(range(len(a)), key=lambda m: G.v_len(G.v_cross(a[i], a[m])))
+
+    def basis(p, q):
+        w = G.v_cross(p, q)
+        if G.v_len(w) < 1e-6:
+            return None
+        x, z = G.v_norm(p), G.v_norm(w)
+        return x, G.v_cross(z, x), z
+    ba, bb = basis(a[i], a[j]), basis(b[i], b[j])
+    if ba is None or bb is None:
+        return None
+
+    def drehen(p):
+        c = [G.v_dot(p, x) for x in ba]
+        return tuple(sum(c[m] * bb[m][n] for m in range(3)) for n in range(3))
+    if any(abs(x - y) > 0.05 for p, q in zip(a, b) for x, y in zip(drehen(p), q)):
+        return None                                           # changed, scaled or mirrored
+    return tuple(tuple(round(c, 9) + 0.0 for c in drehen(x)) for x in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0)))
+
+
+def schienen_satz(elemente, definition):
+    """Blocks that are moved together onto a rail (one block or a row of blocks turned alike) ->
+    {"anker", "achsen", "breite", "hoehe"} of the row measured from its first block, or None.
+    definition(name) -> block definition or None."""
+    if not elemente or not all(isinstance(x, Gruppe3D) and x.anker for x in elemente):
+        return None
+    achsen, defs, kaesten = None, {}, []
+    for x in elemente:
+        if x.name not in defs:
+            defs[x.name] = d = definition(x.name)
+            if d is None or not ist_3d_block(d):
+                return None
+        lage = gruppen_achsen(x, defs[x.name])
+        if lage is None or (achsen and max(abs(c - e) for q, r in zip(lage, achsen) for c, e in zip(q, r)) > 1e-4):
+            return None
+        achsen = achsen or lage
+        d = G.v_sub(x.anker, elemente[0].anker)
+        quer = [G.v_dot(d, achsen[1]), G.v_dot(d, G.v_cross(*achsen))]
+        if max(map(abs, quer)) > 0.5:                         # not in one row
+            return None
+        vor = block_gruppe(defs[x.name])
+        if schienen_hoehe(vor) is None:
+            return None
+        kaesten.append((G.v_dot(d, achsen[0]), vor.bbox3()))
+    return {"anker": tuple(elemente[0].anker), "achsen": achsen,
+            "breite": (min(t + b[0] for t, b in kaesten), max(t + b[3] for t, b in kaesten)),
+            "hoehe": (min(b[1] for _t, b in kaesten), max(b[4] for _t, b in kaesten))}
+
+
+def lage_setzen(el, von, achsen, p):
+    """Moves a block of a schienen_satz `von` to the axes (u, v) with the first block at p."""
+    alt, neu = von["achsen"], achsen
+    if max(abs(c - e) for q, r in zip(alt, neu) for c, e in zip(q, r)) > 1e-9:
+        for basis, zurueck in ((alt, True), (neu, False)):    # back to the axes of the block, then on
+            achse, w = G.drehung_aus_basis(*basis)
+            if w:
+                el.drehen3(von["anker"], achse, -w if zurueck else w)
+    el.verschieben(*G.v_sub(p, von["anker"]))
 
 
 def _auf_achse(p, schiene):
