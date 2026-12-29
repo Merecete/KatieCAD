@@ -590,7 +590,7 @@ Un double-clic sur sol, plafond, toit ou escalier modifie toutes les valeurs.
 - **Hachures du chemin de câbles :** Dans le dialogue du chemin, vous choisissez *Aucune*, *Oblique*, *Hachures croisées*, *Remplissage plein* ou *Semi-transparent*. Les hachures semi-transparentes remplissent le chemin très légèrement dans la couleur de son calque, en 2D, dans la vue 3D, dans la mise en page et dans le PDF. En 3D, seules ces hachures ont un effet. Pour les chemins 3D existants, activez-les ou désactivez-les par clic droit › *Chemin de câbles : hachures semi-transparentes*. Elles ne sont pas écrites en DXF ni en DWG.
 - **Relier des chemins avec l'accrochage aux objets (2D et 3D) :** Si l'accrochage aux objets (F3) et le mode *Milieu* sont activés, le point s'accroche au milieu de l'extrémité d'un autre chemin dès que la souris est sur cette extrémité. Si le nouveau tronçon manque le milieu de peu, il reste droit et s'accroche à l'axe. Avec le mode *Perpendiculaire*, vous placez des dérivations droites sur l'axe. Si vous accrochez le début du tracé en cours, le cadre se ferme avec des angles alignés. Les autres objets proches de la souris sont prioritaires.
 - **Joindre les chemins de câbles :** Cliquez successivement sur deux chemins. KatieCAD crée la pièce de liaison adaptée : raccord, coude ou pièce en T.
-- **Chemin de câbles d'armoire :** Le même outil dans la barre *Armoire* dessine les angles et dérivations sans chevauchement, en 2D et dans la vue 3D.
+- **Chemin de câbles d'armoire :** Le même outil dans la barre *Armoire* dessine les angles et dérivations sans chevauchement, en 2D et dans la vue 3D. Aux angles, le chemin horizontal est continu et le vertical s'arrête à son bord.
 
 ## 15. Vue 3D et armoire électrique
 

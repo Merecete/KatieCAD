@@ -552,7 +552,7 @@ def _k3(wz, pts, zu=False, da=()):
     s = _NS(_skiz=None, zustand={}, app=_NS(aktives_werkzeug=_NS(get=lambda: wz)), _kanal_masse=lambda: (60.0, 40.0),
             _sichtbare=lambda: list(da), _ebene=lambda: _ek)
     s._kanal_gerade = lambda e, a=(): Ansicht3D._kanal_gerade(s, e, a)
-    return Ansicht3D._kanal_kette(s, pts, zu)
+    return [tuple(tuple(round(c, 6) + 0.0 for c in p) for p in st) for st in Ansicht3D._kanal_kette(s, pts, zu)]
 def _flaeche_summe(kette):
     return sum(math.hypot(b[0] - a[0], b[1] - a[1]) * 60 for a, b in kette)
 import math
@@ -561,6 +561,12 @@ _eck = [(0, 0), (400, 0), (400, 1000), (0, 1000)]
 _rahmen_fl = 460 * 1060 - 340 * 940
 check(abs(_flaeche_summe(_k3("kanal_sk", _eck, True)) - _rahmen_fl) < 1e-6, "Schaltschrank-Kanal in 3D: Rahmen ohne Überlappung")
 check(abs(_flaeche_summe(_k3("kanal", _eck, True)) - _rahmen_fl - 4 * 3600) < 1e-6, "Kabelkanal (Bau) in 3D: Ecken wie bisher")
+_kr = _k3("kanal_sk", _eck, True)
+check(_kr[0] == ((-30.0, 0.0), (430.0, 0.0)) and _kr[1] == ((400.0, 30.0), (400.0, 970.0)), "3D: waagerechte Kanäle laufen durch")
+_ek = (0.0, -3.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0)             # same face, local x axis upright
+_kr = _k3("kanal_sk", [(0, 0), (1000, 0), (1000, 400), (0, 400)], True)
+check(_kr[0] == ((30.0, 0.0), (970.0, 0.0)) and _kr[1] == ((1000.0, -30.0), (1000.0, 430.0)), "3D: waagerecht zählt im Raum, nicht in der Fläche")
+_ek = (0.0, -3.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
 _da = core.Koerper3D("prisma", profil=core.kanal_rechteck((0, 0), (0, 1000), 60), hoehe=40, ebene=_ek, kanal={"art": "gerade", "breite": 60})
 check(_k3("kanal_sk", [(0, 500), (300, 500)], da=[_da]) == [((30.0, 500.0), (300.0, 500.0))], "3D: Abzweig endet an der Kante des vorhandenen Kanals")
 _ed = (0.0, -50.0, 0.0) + _ek[3:]

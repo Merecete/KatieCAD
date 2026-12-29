@@ -590,7 +590,7 @@ A double click on floor, ceiling, roof or stairs changes all values.
 - **Duct hatch:** In the duct dialog you choose *None*, *Diagonal*, *Cross hatch*, *Solid fill* or *Translucent*. The translucent hatch fills the duct very lightly in the colour of its layer, in 2D, in the 3D view, in the layout and in the PDF. In 3D only this hatch has an effect. For existing 3D ducts, switch it on and off with a right click › *Cable duct: translucent hatch*. It is not written to DXF and DWG.
 - **Connecting ducts with the object snap (2D and 3D):** If object snap (F3) and the mode *Midpoint* are on, the point snaps to the middle of the end of another duct as soon as the mouse is on that end. If the new piece would only just miss the middle, it stays straight and snaps to the centre line. With the mode *Perpendicular* you place branches straight on the centre line. If you snap to the start of the run you are drawing, the frame closes with flush corners. Other objects close to the mouse take precedence.
 - **Join cable ducts:** Click two ducts one after the other. KatieCAD creates the matching connecting piece: connector, elbow or T-piece.
-- **Cable duct, cabinet:** The same tool in the *Control cabinet* bar draws the corners and branches without overlap, in 2D and in the 3D view.
+- **Cable duct, cabinet:** The same tool in the *Control cabinet* bar draws the corners and branches without overlap, in 2D and in the 3D view. At corners the horizontal duct runs through, the vertical one ends at its edge.
 
 ## 15. 3D view and control cabinet
 

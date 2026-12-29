@@ -590,7 +590,7 @@ Un doble clic en suelo, techo, tejado o escalera cambia todos los valores.
 - **Sombreado de la canaleta:** En el diálogo de la canaleta eliges *Ninguno*, *Diagonal*, *Sombreado cruzado*, *Relleno sólido* o *Semitransparente*. El sombreado semitransparente rellena la canaleta muy claramente en el color de su capa, en 2D, en la vista 3D, en el layout y en el PDF. En 3D solo tiene efecto este sombreado. En canaletas 3D existentes se activa y desactiva con clic derecho › *Canaleta: sombreado semitransparente*. No se escribe en DXF ni DWG.
 - **Conectar canaletas con la referencia a objetos (2D y 3D):** Si están activados la referencia a objetos (F3) y el modo *Punto medio*, el punto se ajusta al centro del extremo de otra canaleta en cuanto el ratón está sobre ese extremo. Si el nuevo tramo se desvía muy poco del centro, queda recto y se ajusta al eje. Con el modo *Perpendicular* colocas derivaciones rectas sobre el eje. Si te ajustas al inicio del trazado que estás dibujando, el marco se cierra con esquinas enrasadas. Los demás objetos cercanos al ratón tienen prioridad.
 - **Unir canaletas:** Haz clic en dos canaletas una tras otra. KatieCAD crea la pieza de unión adecuada: conector, codo o pieza en T.
-- **Canaleta de armario:** La misma herramienta de la barra *Armario* dibuja las esquinas y derivaciones sin solapamiento, en 2D y en la vista 3D.
+- **Canaleta de armario:** La misma herramienta de la barra *Armario* dibuja las esquinas y derivaciones sin solapamiento, en 2D y en la vista 3D. En las esquinas la canaleta horizontal pasa de largo y la vertical termina en su borde.
 
 ## 15. Vista 3D y armario eléctrico
 

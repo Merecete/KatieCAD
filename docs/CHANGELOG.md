@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.7
+- Änderung: **„Kabelkanal Schaltschrank“:** an Ecken läuft jetzt immer der waagerechte Kanal durch, der senkrechte endet an dessen Kante (2D und 3D; bisher lief der längere durch).
 - Korrektur: **„Kabelkanal Schaltschrank“ in der 3D-Ansicht:** Ecken und Abzweige überlappen sich jetzt auch in 3D nicht mehr, wie in 2D (bisher zeichnete das Werkzeug dort überlappende Ecken). Auch der Objektfang auf die Kanalmitte und das bündige Schließen des Rahmens funktionieren in 3D.
 - Korrektur: **Ortho (F8) gilt jetzt auch für Kabelkanäle in der 3D-Ansicht:** jedes Stück verläuft waagerecht oder senkrecht auf der Fläche. Die Fangmarke *Raster* steht bei Ortho dort, wo der Punkt gesetzt wird.
 - Neu: **Montageplatte bearbeiten:** ein Doppelklick auf eine einzelne Montageplatte in der 3D-Ansicht öffnet ihr Fenster mit den aktuellen Werten; Größe (Liste oder frei), Dicke und Position lassen sich ändern. Linke Kante, Unterkante und Rückseite bleiben stehen, die Befestigungslöcher wandern in die neuen Ecken, eigene Bohrungen bleiben erhalten.

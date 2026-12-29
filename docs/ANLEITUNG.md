@@ -590,7 +590,7 @@ Ein Doppelklick auf Boden, Decke, Dach oder Treppe ändert alle Werte.
 - **Schraffur des Kanals:** Im Dialog des Kanals wählst du *Keine*, *Schräg*, *Kreuzschraffur*, *Vollfläche* oder *Halbdurchsichtig*. Die halbdurchsichtige Schraffur füllt den Kanal sehr hell in der Farbe seines Layers, in 2D, in der 3D-Ansicht, im Layout und im PDF. In 3D wirkt nur diese Schraffur. Bei vorhandenen 3D-Kanälen schaltest du sie mit Rechtsklick › *Kabelkanal: halbdurchsichtige Schraffur* ein und aus. In DXF und DWG wird sie nicht geschrieben.
 - **Kanäle mit dem Objektfang verbinden (2D und 3D):** Sind Objektfang (F3) und der Modus *Mittelpunkt* an, rastet der Punkt am Ende eines anderen Kanals auf dessen Mitte ein, sobald die Maus auf dem Kanalende ist. Verfehlt das neue Stück die Mitte nur knapp, bleibt es gerade und rastet auf der Mittellinie ein. Mit dem Modus *Lot* setzt du Abzweige gerade auf die Mittellinie. Fängst du den Anfang des gerade gezeichneten Zugs, schließt sich der Rahmen mit bündigen Ecken. Andere Objekte nah an der Maus haben Vorrang.
 - **Kabelkanäle verbinden:** Klicke zwei Kanäle nacheinander an. KatieCAD erzeugt das passende Verbindungsstück: Verbinder, Winkel oder T-Stück.
-- **Kabelkanal Schaltschrank:** Dasselbe Werkzeug in der Leiste *Schaltschrank* zeichnet die Ecken und Abzweige ohne Überlappung, in 2D und in der 3D-Ansicht.
+- **Kabelkanal Schaltschrank:** Dasselbe Werkzeug in der Leiste *Schaltschrank* zeichnet die Ecken und Abzweige ohne Überlappung, in 2D und in der 3D-Ansicht. An Ecken läuft der waagerechte Kanal durch, der senkrechte endet an dessen Kante.
 
 ## 15. 3D-Ansicht und Schaltschrank
 

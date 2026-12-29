@@ -2335,10 +2335,10 @@ def kanal_kette(punkte, breite, geschlossen=False):
     return [(tuple(a), tuple(b)) for a, b in seg]
 
 
-def kanal_kette_schrank(punkte, breite, geschlossen=False, vorhandene=()):
+def kanal_kette_schrank(punkte, breite, geschlossen=False, vorhandene=(), waagerecht=(1.0, 0.0)):
     """Like kanal_kette(), but for the control cabinet: the pieces do NOT overlap. At every corner
-    the longer piece (the earlier one if equal) runs through to the outer corner; the other one
-    stops at its edge. `vorhandene` = [(p1, p2, width), ...] of existing straight ducts: a chain
+    the horizontal piece (direction `waagerecht`; the longer one if both are equally inclined) runs
+    through to the outer corner; the vertical one stops at its edge. `vorhandene` = [(p1, p2, width), ...] of existing straight ducts: a chain
     end lying inside one of them is shortened to the edge of that duct (T junction; the existing
     duct runs through). -> [(a, b), ...] like kanal_kette()."""
     pts = [(float(x), float(y)) for x, y in punkte]
@@ -2361,7 +2361,8 @@ def kanal_kette_schrank(punkte, breite, geschlossen=False, vorhandene=()):
         e = min(abs(math.tan(phi / 2.0)) * breite / 2.0, breite)         # through piece: to the outer corner
         s = min((breite / 2.0) / max(abs(math.sin(phi)), 1e-3), breite)   # other piece: to the edge of the through piece
         c = a[1]
-        if lang[i] >= lang[j]:                                            # a runs through
+        wa, wb = (abs(d[0] * waagerecht[0] + d[1] * waagerecht[1]) for d in (d1, d2))
+        if wa > wb + 1e-6 or (abs(wa - wb) <= 1e-6 and lang[i] >= lang[j]):    # a runs through
             a[1] = (c[0] + d1[0] * e, c[1] + d1[1] * e)
             b[0] = (c[0] + d2[0] * min(s, 0.45 * lang[j]), c[1] + d2[1] * min(s, 0.45 * lang[j]))
         else:                                                              # b runs through

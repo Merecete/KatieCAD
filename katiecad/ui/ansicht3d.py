@@ -2337,7 +2337,12 @@ class Ansicht3D(tk.Frame):
         mitte = kanal_versatz(punkte, self.zustand.get("kanal_ausr", "mitte"), b, geschlossen)
         if self.app.aktives_werkzeug.get() == "kanal_sk":
             eigene = (self._skiz or {}).get("koerper", [])
-            return kanal_kette_schrank(mitte, b, geschlossen, self._kanal_gerade(self._ebene(), eigene))
+            ebene = self._ebene()
+            # horizontal direction in the coordinates of the plane (floor / roof: world X)
+            u, v, n = G.ebene_basis(ebene)
+            wr = (1.0, 0.0, 0.0) if abs(n[2]) > 0.999 else G.v_norm(G.v_cross((0.0, 0.0, 1.0), n))
+            return kanal_kette_schrank(mitte, b, geschlossen, self._kanal_gerade(ebene, eigene),
+                                       (G.v_dot(wr, u), G.v_dot(wr, v)))
         return kanal_kette(mitte, b, geschlossen)
 
     def _kanal_fang(self, e, ebene):
