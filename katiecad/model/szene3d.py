@@ -14,7 +14,7 @@ from katiecad.model.core import (Wand, Oeffnung, Decke, Treppe, Dach, Koerper3D,
                                  bogen_sweep, profil_aus_element, extrusion)
 from katiecad.model import geom3d as G
 from katiecad.model import dachkappen as DK
-from katiecad.model.hutschiene import hutschiene_fangpunkte
+from katiecad.model.hutschiene import hutschiene_fangpunkte, ist_hutschiene
 from katiecad.model.core import G_dot_tiefe as core_dot_tiefe
 
 KOERPER_TYPEN = (Koerper3D, Gruppe3D)
@@ -734,6 +734,45 @@ def ohne_tueren(elemente, aus=True):
     return [reduziert(el) for el in elemente]
 
 
+def _teil_traeger(traeger, gruppe, teil):
+    """Element whose colour a part of a group is drawn in: the part itself if the group keeps the
+    colours of its parts, else that of the group."""
+    return teil if getattr(gruppe, "teilfarben", False) and not traeger.eig_farbe else traeger
+
+
+def farb_netze(el):
+    """Meshes of a solid with the element that gives the colour: [(element, mesh)]."""
+    if not isinstance(el, Gruppe3D):
+        return [(el, nz) for nz in netze_von(el)]
+    aus = []
+
+    def sammeln(traeger, g):
+        for t in g.teile:
+            tt = _teil_traeger(traeger, g, t)
+            if isinstance(t, Gruppe3D):
+                sammeln(tt, t)
+            else:
+                aus.extend((tt, nz) for nz in t.netze())
+    sammeln(el, el)
+    return aus
+
+
+def farb_traeger(el):
+    """The element and the parts of it that are drawn in their own colour."""
+    aus = [el]
+
+    def sammeln(traeger, g):
+        for t in g.teile:
+            tt = _teil_traeger(traeger, g, t)
+            if tt is t:
+                aus.append(t)
+            if isinstance(t, Gruppe3D):
+                sammeln(tt, t)
+    if isinstance(el, Gruppe3D):
+        sammeln(el, el)
+    return aus
+
+
 def koerper_netze_offen(elemente):
     """Like koerper_netze, plus {id(mesh): (directions...)} of the open sides of cabinets: the front
     without door, a side without side panel."""
@@ -744,11 +783,12 @@ def koerper_netze_offen(elemente):
             r = _offen_richtung(el.teile)
             offene = ([r] if r is not None else []) + _offen_seiten(el.teile)
             for t in el.teile:
+                traeger = _teil_traeger(top, el, t)
                 if isinstance(t, Gruppe3D):
-                    sammeln(top, t)
+                    sammeln(traeger, t)
                     continue
                 netze = t.netze()
-                paare.extend((top, nz) for nz in netze)
+                paare.extend((traeger, nz) for nz in netze)
                 if offene and getattr(t, "bez", None) == "Schaltschrank" and netze:
                     offen[id(netze[0])] = tuple(offene)
         else:
@@ -843,6 +883,8 @@ def flache_zuege(el):
         rahmen = rahmen[1] if rahmen else None       # views only - in 3D the bodies are drawn
         for k in el.aufgeloest():
             if rahmen is not None and k is rahmen:
+                continue
+            if ist_raum(k):                          # 3D content of a block: see BlockReferenz.welt3d
                 continue
             out.extend(flache_zuege(k))
         return out
@@ -1060,6 +1102,142 @@ def gruppe_bilden(elemente, auswahl, name="3D-Block"):
     rest.insert(min(pos, len(rest)), g)
     elemente[:] = rest
     return g
+
+
+def ist_3d_block(definition):
+    """Block definition made of 3D bodies only: it is inserted as a 3D block (Gruppe3D)."""
+    return (bool(definition.elemente) and all(ist_3d(e) for e in definition.elemente)
+            and len(getattr(definition, "varianten", None) or []) < 2)
+
+
+def block_gruppe(definition, layer="0"):
+    """3D block (Gruppe3D) of a block definition with its insertion point at the origin; bodies of
+    different colours keep their colours."""
+    teile = [copy.deepcopy(e) for e in definition.elemente]
+    if len(teile) == 1 and isinstance(teile[0], Gruppe3D):    # e.g. a cabinet: stays what it is
+        g = teile[0]
+        g.name = definition.name
+        if g.eig_farbe:
+            g.layer = layer
+    else:
+        g = Gruppe3D(teile, definition.name, layer=layer, teilfarben=True)
+    if g.anker is None:
+        g.anker = (0.0, 0.0, 0.0)
+    return g
+
+
+def _achsen_auf(n):
+    """Axes (u, v) of a block standing on a face with the normal n: upright, i.e. v points up as far
+    as possible; horizontal faces: world X / Y."""
+    if abs(n[2]) > 0.999:
+        return (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+    v = G.v_norm(G.v_sub((0.0, 0.0, 1.0), G.v_mul(n, n[2])))
+    return G.v_cross(v, n), v
+
+
+def _schiene_achse(k):
+    """Top-hat rail -> (start of the centre line on the plate, x axis, normal, length) with the x
+    axis chosen so that blocks on the rail stand upright (vertical rail: from top to bottom)."""
+    pkt = hutschiene_fangpunkte(k)
+    if len(pkt) < 3:
+        return None
+    a, b = pkt[1], pkt[2]
+    lg = G.v_len(G.v_sub(b, a))
+    if lg < 1e-6:
+        return None
+    n = G.v_norm(tuple(k.ebene[6:9]))
+    u = G.v_mul(G.v_sub(b, a), 1.0 / lg)
+    oben = (0.0, 1.0, 0.0) if abs(n[2]) > 0.999 else (0.0, 0.0, 1.0)
+    h = G.v_dot(G.v_cross(n, u), oben)
+    if h < -1e-6 or (abs(h) <= 1e-6 and G.v_dot(u, oben) > 0):
+        a, u = b, G.v_mul(u, -1.0)
+    return a, u, n, lg
+
+
+def _spanne(el, u):
+    """Extent of a body along the direction u."""
+    if max(abs(c) for c in u) > 1.0 - 1e-9:                   # along an axis: the box is exact
+        b = el.bbox3()
+        w = (G.v_dot(b[:3], u), G.v_dot(b[3:], u)) if b else ()
+    else:
+        w = [G.v_dot(p, u) for nz in el.netze() for p in nz.punkte]
+    return (min(w), max(w)) if w else None
+
+
+def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=None, fang_px=0.0):
+    """Where a 3D block is put down under the screen point (sx, sy).
+    -> (point, u, v, on_rail, snap point or None) or None (nothing there: floor).
+    On a body: on the face hit, upright. On a top-hat rail (or on a block that stands on one): on the
+    centre line of the rail; with fang_px it snaps to the neighbouring blocks and the rail ends.
+    breite = (x0, x1): extent of the block along its x axis."""
+    r = flaeche_pick(elemente, kamera, cx, cy, sx, sy)
+    if r is None:
+        return None
+    k, ebene, rand = r
+    q = G.strahl_auf_ebene(ebene, *kamera.strahl(sx, sy, cx, cy))
+    if q is None:
+        return None
+    p = G.ebene_punkt(ebene, q[0], q[1])                      # point under the mouse on the face
+
+    schienen = [t for el in elemente if ist_3d(el) for t in el.koerper() if ist_hutschiene(t)]
+    steht = []                                                # blocks that can stand on a rail
+    if schienen:
+        steht = [el for el in elemente if isinstance(el, Gruppe3D) and el.anker]
+    ziel = None
+    if any(t is k for t in schienen):
+        ziel = _schiene_achse(k)
+    elif steht:
+        g = next((el for el in steht if any(t is k for t in el.koerper())), None)
+        ziel = next((s for s in map(_schiene_achse, schienen)
+                     if g is not None and s and _auf_achse(g.anker, s)), None)
+    if ziel:
+        a, u, n, lg = ziel
+        v = G.v_cross(n, u)
+        ts = [G.v_dot(G.v_sub(q, a), u) for q in rand]
+        t = max(min(ts), min(max(ts), G.v_dot(G.v_sub(p, a), u)))
+        t_r = round(t / raster) * raster if raster else t
+        marke = None
+        if fang_px:
+            basis = G.v_dot(a, u)
+            kand = [(-breite[0], 0.0), (lg - breite[1], lg)]  # (position, touching point)
+            belegt = []
+            for el in steht:
+                sp = _spanne(el, u) if _auf_achse(el.anker, ziel) else None
+                if sp:
+                    belegt.append((sp[0] - basis, sp[1] - basis))
+            for x0, x1 in belegt:
+                kand += [(x1 - breite[0], x1), (x0 - breite[1], x0)]
+            kand = [c for c in kand if not any(c[0] + breite[0] < x1 - 0.01 and c[0] + breite[1] > x0 + 0.01
+                                               for x0, x1 in belegt)]
+            if any(x0 < t < x1 for x0, x1 in belegt):         # mouse over a block: next free place
+                fang_px = math.inf
+            m = kamera.proj(G.v_add(a, G.v_mul(u, t)), cx, cy)
+            best = None
+            for t_k, t_m in kand:
+                s = kamera.proj(G.v_add(a, G.v_mul(u, t_k)), cx, cy)
+                if s is None or m is None:
+                    continue
+                ab = math.hypot(s[0] - m[0], s[1] - m[1])
+                if ab <= fang_px and (best is None or ab < best[0]):
+                    best = (ab, t_k, t_m)
+            if best:
+                t_r, marke = best[1], G.v_add(a, G.v_mul(u, best[2]))
+        return G.v_add(a, G.v_mul(u, t_r)), u, v, True, marke
+    n = G.ebene_basis(ebene)[2]
+    u, v = _achsen_auf(n)
+    if raster:
+        for achse in (u, v):
+            w = G.v_dot(p, achse)
+            p = G.v_add(p, G.v_mul(achse, round(w / raster) * raster - w))
+    return p, u, v, False, None
+
+
+def _auf_achse(p, schiene):
+    """True if the point lies on the centre line of the rail (0.5 mm)."""
+    a, u, _n, lg = schiene
+    d = G.v_sub(p, a)
+    t = G.v_dot(d, u)
+    return -0.5 <= t <= lg + 0.5 and G.v_len(G.v_sub(d, G.v_mul(u, t))) < 0.5
 
 
 def _schnittkoerper(k):
@@ -1726,11 +1904,11 @@ def szene_segmente(elemente, kamera, cx, cy, sichtbar=None, verdeckt=False, cach
         if hat_netze(el):
             if verdeckt:
                 continue
-            for nz in netze_von(el):
+            for traeger, nz in farb_netze(el):
                 for (i, j) in nz.kanten:
                     seg = kamera.proj_segment(nz.punkte[i], nz.punkte[j], cx, cy)
                     if seg:
-                        linien.append((el, seg))
+                        linien.append((traeger, seg))
             continue
         for zug, geschlossen in zuege3(el):
             pts = list(zug) + ([zug[0]] if geschlossen and len(zug) > 2 else [])

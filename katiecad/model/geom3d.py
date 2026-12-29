@@ -1074,6 +1074,20 @@ def ebene_basis(e):
     return u, v, v_cross(u, v)
 
 
+def drehung_aus_basis(u, v):
+    """(axis, angle in degrees) of the rotation that turns world X into `u` and world Y into `v`
+    (perpendicular unit vectors) - for drehen3() of the bodies."""
+    w = v_cross(u, v)
+    c = max(-1.0, min(1.0, (u[0] + v[1] + w[2] - 1.0) / 2.0))
+    if c > 1.0 - 1e-12:
+        return (0.0, 0.0, 1.0), 0.0
+    if c < -1.0 + 1e-9:                                # half turn: axis = X + u (or Y + v, Z + w)
+        achse = max(((u[0] + 1.0, u[1], u[2]), (v[0], v[1] + 1.0, v[2]), (w[0], w[1], w[2] + 1.0)),
+                    key=v_len)
+        return v_norm(achse), 180.0
+    return v_norm((v[2] - w[1], w[0] - u[2], u[1] - v[0])), math.degrees(math.acos(c))
+
+
 def ebene_punkt(e, x, y, z=0.0):
     u, v, w = ebene_basis(e)
     return (e[0] + x * u[0] + y * v[0] + z * w[0],

@@ -14,7 +14,7 @@ NEW (electrical base): AttributDefinition + BlockReferenz.attribute
 """
 
 import math, os, sys, time, zlib
-from copy import deepcopy
+from copy import copy, deepcopy
 
 from katiecad.common.i18n import tr, SPRACHE
 from katiecad.model.geom2d import ellipse_punkte, spline_punkte
@@ -3793,6 +3793,7 @@ class BlockReferenz(Element):
         # Tags whose text is not displayed in THIS instance
         self.ausgeblendet = set(ausgeblendet or [])
         self._cache = None          # (signature, resolved children)
+        self._c3 = None             # (resolved children, their 3D copies), see welt3d()
         self.refs = []              # Device references (sheet numbers), computed
         self.kontakte = []          # Contact mirror entries (art, pins, ort), computed
 
@@ -3979,6 +3980,30 @@ class BlockReferenz(Element):
             if self.winkel % 360.0 not in (0.0, 180.0):
                 if el.richtung in ("horizontal", "vertikal"):
                     el.richtung = "ausgerichtet"
+        elif isinstance(el, RAUM_ELEMENTE):
+            # 3D content: scaled and turned about Z like the 2D content, Z stays on the floor
+            if abs(self.skalierung - 1.0) > 1e-12:
+                el.skalieren(0.0, 0.0, self.skalierung)
+            if self.winkel % 360.0:
+                el.drehen(0.0, 0.0, -self.winkel)         # drehen(): positive = clockwise
+            el.verschieben(self.x, self.y, 0.0)
+
+    def welt3d(self):
+        """The 3D content of the block at its place - read-only copies for the 3D view and the 3D
+        viewports (`xref_von` = this reference). [] for the usual 2D blocks. The same objects are
+        returned until something changes."""
+        if not any(isinstance(e, RAUM_ELEMENTE) for e in self.elemente):
+            return []
+        kinder = self.aufgeloest()
+        if self._c3 is None or self._c3[0] is not kinder:
+            aus = []
+            for k in kinder:
+                if isinstance(k, RAUM_ELEMENTE):
+                    k = copy(k)                           # flat copy: the geometry is shared
+                    k.xref_von = self
+                    aus.append(k)
+            self._c3 = (kinder, aus)
+        return self._c3[1]
 
     def aufgeloest(self):
         """Returns the transformed child elements as a flat list."""
@@ -4149,6 +4174,7 @@ class BlockReferenz(Element):
     def to_dict(self):
         d = super().to_dict()
         d.pop("_cache", None)
+        d.pop("_c3", None)
         d.pop("refs", None)
         d.pop("kontakte", None)
         d.pop("_anker", None)
@@ -4334,7 +4360,7 @@ class XrefElement(BlockReferenz):
             if abs(self.skalierung - 1.0) > 1e-12:
                 c.skalieren(0.0, 0.0, self.skalierung)
             if abs(self.winkel) > 1e-12:
-                c.drehen(0.0, 0.0, self.winkel)
+                c.drehen(0.0, 0.0, -self.winkel)          # drehen(): positive = clockwise
             c.verschieben(self.x, self.y, 0.0)
             c.layer = self.layer
             c.xref_von = self                       # marks it as a read-only copy
@@ -6339,9 +6365,12 @@ class Gruppe3D(Element):
     """'3D block': several 3D bodies handled as one object (overview only,
     NOT a device with an electrical function)."""
 
-    def __init__(self, teile=None, name="3D-Block", anker=None, **kw):
+    def __init__(self, teile=None, name="3D-Block", anker=None, teilfarben=False, **kw):
         super().__init__("gruppe3d", **kw)
         self.name = name
+        # True: the parts keep their own colours (inserted block with several colours) - as long as
+        # the block has no colour of its own (eig_farbe)
+        self.teilfarben = bool(teilfarben)
         # insertion point of the block (e.g. busbar: start of the bars); None = bounding box centre.
         # It is the origin of the 3D manipulator and a snap point of the block.
         self.anker = None if not anker else tuple(float(c) for c in anker[:3])
@@ -6424,6 +6453,8 @@ class Gruppe3D(Element):
     def to_dict(self):
         d = {k: v for k, v in self.__dict__.items() if k not in ("id", "teile", "_ohne_tuer")}
         d["teile"] = [t.to_dict() for t in self.teile]
+        if not self.teilfarben:
+            d.pop("teilfarben", None)
         return d
 
 
@@ -6851,6 +6882,7 @@ def ist_einpolig(el):
 
 ZUSAMMENGESETZT = (BlockReferenz, Querverweis, Verbindung, ElektroMaske, Klemme,
                    Kabel, Koordinatenfeld, LogoFeld, Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D)
+RAUM_ELEMENTE = (Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D)      # real 3D coordinates
 
 
 # ============================================================
