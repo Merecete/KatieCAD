@@ -2504,7 +2504,8 @@ class Ansicht3D(tk.Frame):
         bs = [b for b in (x.bbox3() for x in teile if S.ist_3d(x)) if b]
         self._platz = {"art": "block", "par": None, "z": 0.0, "maus": self._maus, "rein": rein,
                        "kopie": teile, "ref": (0.0, 0.0, 0.0), "lage": None, "gedreht": teile,
-                       "breite": (min(b[0] for b in bs), max(b[3] for b in bs)) if bs else (0.0, 0.0)}
+                       "breite": (min(b[0] for b in bs), max(b[3] for b in bs)) if bs else (0.0, 0.0),
+                       "hoehe": S.schienen_hoehe(teile[0]) if rein else None}
         self.info_var.set(tr("d3.modus.block"))
         self.zeichne()
 
@@ -2514,7 +2515,7 @@ class Ansicht3D(tk.Frame):
         r = None
         if pl["rein"] and self.zustand.get("auto", True):
             r = S.block_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, pl["breite"],
-                               self._raster_fang(), 12.0 if self.app.osnap.get() else 0.0)
+                               self._raster_fang(), 12.0 if self.app.osnap.get() else 0.0, pl["hoehe"])
         if r is None:
             p, u, v, schiene, marke = self._bodenpunkt(e), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), False, None
         else:
@@ -2933,6 +2934,8 @@ class Ansicht3D(tk.Frame):
             if abs(e.x - d["x"]) + abs(e.y - d["y"]) < 4 and not d["bewegt"]:
                 return
             r = self._fang_ebene(e, d["ebene"], self.app.auswahl)
+            if self._schiene_ziehen(d, e):                        # blocks lock onto a rail nearby
+                return
             if r is None:
                 return
             delta = G.v_sub(r[2], d["start"])
@@ -2962,6 +2965,51 @@ class Ansicht3D(tk.Frame):
             self._manip_setzen(d, mm)
             self.zeichne()
             self._fang_marke(self._achsfang)
+
+    def _schiene_ziehen(self, d, e):
+        """Dragging blocks (terminals, PLC modules ...): a DIN rail nearby attracts them; they turn
+        upright and stand next to the blocks already there. Without object snap (F3) they are moved
+        freely. -> True if they are on a rail now."""
+        sel = self.app.auswahl
+        if "satz" not in d:
+            d["satz"] = (S.schienen_satz(sel, self.app.block_bibliothek.get)
+                         if any(S.ist_3d(x) for x in self.app.elemente) else None)
+            if d["satz"]:
+                d["quelle"] = [deepcopy(x) for x in sel]
+        satz = d["satz"]
+        if not satz:
+            return False
+
+        def zurueck():                                        # as they were before the drag
+            for x, q in zip(sel, d["quelle"]):
+                k = deepcopy(q)
+                x.teile, x.anker = k.teile, k.anker
+        mx, my = self._mitte()
+        r = None
+        m = self.kamera.proj(satz["anker"], mx, my)
+        if m is not None and self.app.osnap.get():
+            r = S.block_ablage([x for x in self._sichtbare() if x not in sel], self.kamera, mx, my,
+                               m[0] + e.x - d["x"], m[1] + e.y - d["y"], satz["breite"], self._raster_fang(),
+                               12.0, satz["hoehe"], 0.0)
+        if r is None or not r[3]:
+            if d.get("rastet"):                               # pulled off the rail again
+                d["rastet"] = False
+                zurueck()
+                d["angewandt"], d["ziel"] = (0.0, 0.0, 0.0), None
+            return False
+        if d.get("ziel") == r[:3]:                            # still the same place
+            return True
+        if not d["bewegt"]:
+            d["bewegt"] = True
+            self.app._snapshot()
+        zurueck()
+        for x in sel:
+            S.lage_setzen(x, satz, (r[1], r[2]), r[0])
+        d["ziel"], d["rastet"], d["angewandt"] = r[:3], True, G.v_sub(r[0], satz["anker"])
+        self.zeichne()
+        if r[4]:
+            self._fang_marke([(r[4], "end")])
+        return True
 
     def _rahmen_zeichnen(self, d, e):
         """Selection window: cyan (left to right) = fully inside, green = touching."""
@@ -3440,6 +3488,8 @@ class Ansicht3D(tk.Frame):
             p, schiene, marken = self._block_pos(e, pl)
             if schiene:
                 return p, marken
+        elif pl.get("satz") and self._kopie_auf_schiene(e, pl):
+            return pl["ref"], pl["marken"]               # pasted blocks: already turned and moved
         else:
             p = self._neu_basis(e) if pl.get("neu") else self._bodenpunkt(e, pl["z"])
         if p is None:
@@ -3922,9 +3972,25 @@ class Ansicht3D(tk.Frame):
         else:
             ref = (0.0, 0.0, 0.0)
         self._platz = {"art": None, "par": None, "z": ref[2], "maus": None,
-                       "kopie": vorlagen, "ref": ref}
+                       "kopie": vorlagen, "ref": ref,
+                       "satz": S.schienen_satz(vorlagen, self.app.block_bibliothek.get)}
         self.info_var.set(tr("d3.msg.kopie_platzieren"))
         self.zeichne()
+
+    def _kopie_auf_schiene(self, e, pl):
+        """Pasted blocks near a DIN rail: puts their copies on it (pl["gedreht"]). -> True if so."""
+        satz, r = pl["satz"], None
+        pl["gedreht"] = None
+        if self.app.osnap.get():
+            r = S.block_ablage(self._sichtbare(), self.kamera, *self._mitte(), e.x, e.y, satz["breite"],
+                               self._raster_fang(), 12.0, satz["hoehe"])
+        if r is None or not r[3]:
+            return False
+        pl["gedreht"] = [deepcopy(x) for x in pl["kopie"]]
+        for x in pl["gedreht"]:
+            S.lage_setzen(x, satz, (r[1], r[2]), r[0])
+        pl["marken"] = [(r[4], "end")] if r[4] else []
+        return True
 
     def _kopie_bilden(self, pl, pos):
         """Moved copies of the template objects, base corner at `pos`."""
