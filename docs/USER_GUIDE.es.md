@@ -628,7 +628,7 @@ Con las herramientas de dibujo normales dibujas en 3D directamente sobre caras: 
 - **Girar alrededor de un eje…** (comando `3DROTATE`) y **Redondear aristas…** (comando `3DFILLET`) están en el menú **3D**.
 - **Estirar, mover y copiar** funcionan también en 3D. Mover y copiar piden punto base y punto de destino; ambos se enganchan con la referencia a objetos a esquinas, puntos medios de aristas y centros.
 - **Bloque 3D:** Selecciona varios cuerpos y elige **3D › Crear bloque 3D**. El bloque se selecciona y se mueve como una unidad. *Descomponer bloque 3D* lo separa de nuevo.
-- **Bloque 3D desde el explorador de bloques:** Un bloque formado solo por cuerpos 3D se inserta como bloque 3D. En la vista 3D se alinea con la cara bajo el puntero. En un carril DIN queda centrado y se imanta a los bloques vecinos (referencia a objetos `F3`).
+- **Bloque 3D desde el explorador de bloques:** Un bloque formado solo por cuerpos 3D se inserta como bloque 3D. En la vista 3D se alinea con la cara bajo el puntero. Los bornes, módulos de PLC y otros aparatos de carril se acoplan solos a un carril DIN cercano: centrados, en vertical y justo al lado del aparato vecino. También funciona al arrastrar bloques existentes hasta el carril con el ratón o al pegar copias. Desactiva la referencia a objetos (`F3`) para colocarlos libremente.
 - **Fusionar cuerpos 3D:** Une al menos dos cuerpos en uno. Después las partes ya no se pueden editar por separado (Ctrl+Z las restablece).
 - **Acotación 3D:** Haz clic en dos puntos (las esquinas del cuerpo se enganchan) y luego en la posición de la línea de cota.
 - **Ocultar aristas ocultas:** El botón de la barra 3D muestra los cuerpos como un modelo sólido.

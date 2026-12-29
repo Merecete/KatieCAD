@@ -628,7 +628,7 @@ With the normal drawing tools you draw directly on faces in 3D: Move the mouse o
 - **Rotate about axis…** (command `3DROTATE`) and **Round edges…** (command `3DFILLET`) are in the **3D** menu.
 - **Stretch, move and copy** also work in 3D. Move and copy ask for base point and target point; both snap with object snap to corners, edge midpoints and centres.
 - **3D block:** Select several bodies and choose **3D › Make 3D block**. The block is selected and moved as one unit. *Dissolve 3D block* separates it again.
-- **3D block from the block browser:** A block made of 3D bodies only is inserted as a 3D block. In the 3D view it aligns itself with the face under the mouse pointer. On a DIN rail it sits centred and snaps to neighbouring blocks (object snap `F3`).
+- **3D block from the block browser:** A block made of 3D bodies only is inserted as a 3D block. In the 3D view it aligns itself with the face under the mouse pointer. Terminal blocks, PLC modules and other rail-mounted devices snap to a DIN rail nearby by themselves: centred, upright and right next to the neighbouring device. This also works when you drag existing blocks to the rail with the mouse or paste copies. Switch object snap (`F3`) off to place them freely.
 - **Merge 3D bodies:** Joins at least two bodies into one. Afterwards the parts can no longer be edited individually (Ctrl+Z restores them).
 - **3D dimension:** Click two points (body corners snap), then the position of the dimension line.
 - **Hide hidden edges:** The button in the 3D bar shows the bodies like a solid model.
