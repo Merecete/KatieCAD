@@ -121,7 +121,7 @@ Vous activez et désactivez ces aides dans la barre d'état ou avec une touche :
 - **Accrochage aux objets (F3) :** Le pointeur s'accroche aux extrémités, milieux, centres de cercles, intersections, points de quadrant, points perpendiculaires et au point le plus proche d'un objet. En 3D, cela vaut pour les coins des corps, les milieux d'arêtes et les centres.
 - **Afficher la grille (F7) :** Affiche une grille de points ou de lignes.
 - **Accrochage à la grille (F9) :** Le pointeur s'accroche aux points de la grille.
-- **Ortho (F8) :** Limite les lignes à l'horizontale et à la verticale.
+- **Ortho (F8) :** Limite les lignes et les chemins de câbles à l'horizontale et à la verticale, aussi dans la vue 3D.
 
 ### La ligne de saisie
 

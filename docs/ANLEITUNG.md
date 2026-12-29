@@ -121,7 +121,7 @@ Diese Hilfen schaltest du in der Statusleiste oder mit einer Taste ein und aus:
 - **Objektfang (F3):** Der Mauszeiger rastet an Endpunkten, Mittelpunkten, Kreismittelpunkten, Schnittpunkten, Quadrantenpunkten, Lotpunkten und dem nächsten Punkt eines Objekts ein. Im 3D-Bereich gilt er für Körperecken, Kantenmitten und Zentren.
 - **Raster anzeigen (F7):** Zeigt ein Punkt- oder Linienraster.
 - **Rasterfang (F9):** Der Zeiger rastet auf den Rasterpunkten ein.
-- **Ortho (F8):** Beschränkt Linien auf waagerecht und senkrecht.
+- **Ortho (F8):** Beschränkt Linien und Kabelkanäle auf waagerecht und senkrecht, auch in der 3D-Ansicht.
 
 ### Die Eingabezeile
 

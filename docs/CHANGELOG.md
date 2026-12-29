@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.7
+- Korrektur: **Ortho (F8) gilt jetzt auch für Kabelkanäle in der 3D-Ansicht:** jedes Stück verläuft waagerecht oder senkrecht auf der Fläche. Die Fangmarke *Raster* steht bei Ortho dort, wo der Punkt gesetzt wird.
 - Neu: **Montageplatte bearbeiten:** ein Doppelklick auf eine einzelne Montageplatte in der 3D-Ansicht öffnet ihr Fenster mit den aktuellen Werten; Größe (Liste oder frei), Dicke und Position lassen sich ändern. Linke Kante, Unterkante und Rückseite bleiben stehen, die Befestigungslöcher wandern in die neuen Ecken, eigene Bohrungen bleiben erhalten.
 - Neu: **3D-Blöcke im Blockbrowser:** Blöcke, die nur aus 3D-Körpern bestehen (z. B. Klemmen), werden als echter 3D-Block eingefügt und behalten die Farben ihrer Teile. In der 3D-Ansicht hängt der Block an der Maus und richtet sich an der Fläche unter dem Zeiger aus; auf einer Hutschiene sitzt er mittig und rastet an benachbarten Blöcken und am Schienenende ein. Test: `tests/test_block3d.py`.
 - Korrektur: Blöcke mit 2D- und 3D-Inhalt zeigen ihre Körper jetzt auch in der 3D-Ansicht, in 3D-Ansichtsfenstern und im PDF; beim Auflösen bleiben 3D-Körper an ihrem Platz (bisher landeten sie ungedreht am Nullpunkt).

@@ -540,4 +540,11 @@ check(M.platte_params(_aend(g.teile[0], breite=400.0)[0])[0]["breite"] == 400, "
 check(M.platte_params(M.sammelschienen_bauen(30, 10, 600)) is None and M.platte_params(core.quader(0, 0, 9, 9, 0, 9)) is None, "andere Körper: keine Platte")
 for _l in ("de", "en", "es", "fr"):
     check(all(s in I.TEXTE[_l] for s in ("d3.platte.bearbeiten", "d3.msg.platte_geaendert", "d3.msg.platte_bohrungen_weg")), "i18n " + _l)
+# --- ORTHO for cable ducts in the 3D view -------------------------------------------------------
+from types import SimpleNamespace as _NS
+def _ortho(form, p, an=True):
+    s = _NS(_skiz={"form": form, "pts": [(0.0, 0.0), (10.0, 20.0)]}, app=_NS(ortho=_NS(get=lambda: an)))
+    return Ansicht3D._ortho_punkt(s, p)
+check(_ortho("kanal", (110.0, 45.0)) == (110.0, 20.0) and _ortho("kanal", (15.0, 90.0)) == (10.0, 90.0), "Kanal: Ortho in 3D")
+check(_ortho("kanal", (110.0, 45.0), False) == (110.0, 45.0) and _ortho("kreis", (110.0, 45.0)) == (110.0, 45.0), "Ortho aus / andere Formen")
 print(f"test_montage: {ok} Pruefungen OK")

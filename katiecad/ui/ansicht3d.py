@@ -1679,17 +1679,20 @@ class Ansicht3D(tk.Frame):
 
     def _lokal_punkt(self, e, ebene=None):
         """Local point on the work plane under the mouse (object snap, then grid).
-        With ORTHO (F8) lines/polylines are restricted to the local X or Y direction."""
+        With ORTHO (F8) lines, polylines and cable ducts are restricted to the local X or Y
+        direction."""
         r = self._fang_ebene(e, ebene or self._ebene())
-        p = r[0] if r else None
+        return self._ortho_punkt(r[0]) if r else None
+
+    def _ortho_punkt(self, p):
+        """Local point `p`, with ORTHO moved onto the local X or Y direction from the last point."""
         sk = self._skiz
-        if (p is not None and sk and self.app.ortho.get() and sk.get("pts")
-                and sk["form"] in ("linie", "poly", "spline")):
+        if (sk and self.app.ortho.get() and sk.get("pts")
+                and sk["form"] in ("linie", "poly", "spline", "kanal")):
             q = sk["pts"][-1]
             if abs(p[0] - q[0]) >= abs(p[1] - q[1]):
-                p = (p[0], q[1])
-            else:
-                p = (q[0], p[1])
+                return (p[0], q[1])
+            return (q[0], p[1])
         return p
 
     # ---- building tools (wall, room, door, window, opening, join walls) ----
@@ -2009,6 +2012,10 @@ class Ansicht3D(tk.Frame):
             self._polylinie(h["flaeche"], FARBEN["cyan"], 3, None, "hover", True)
         if h["fang"]:
             p, art = h["fang"]
+            if art == "raster" and self._skiz and self.app.ortho.get():     # marker where the click lands
+                eb = self._ebene()
+                l = G.ebene_lokal(eb, p)
+                p = G.ebene_punkt(eb, *self._ortho_punkt((l[0], l[1])), l[2])
             q = self.kamera.proj(p, *self._mitte())
             if q is None:
                 return

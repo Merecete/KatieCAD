@@ -121,7 +121,7 @@ Estas ayudas las activas y desactivas en la barra de estado o con una tecla:
 - **Referencia a objetos (F3):** El puntero se engancha a puntos finales, puntos medios, centros de círculos, intersecciones, puntos de cuadrante, puntos perpendiculares y al punto más cercano de un objeto. En 3D vale para esquinas de cuerpos, puntos medios de aristas y centros.
 - **Mostrar cuadrícula (F7):** Muestra una cuadrícula de puntos o de líneas.
 - **Forzar cuadrícula (F9):** El puntero se engancha a los puntos de la cuadrícula.
-- **Orto (F8):** Limita las líneas a horizontal y vertical.
+- **Orto (F8):** Limita las líneas y las canaletas a horizontal y vertical, también en la vista 3D.
 
 ### La línea de entrada
 

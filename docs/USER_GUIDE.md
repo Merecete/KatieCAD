@@ -121,7 +121,7 @@ You switch these aids on and off in the status bar or with a key:
 - **Object snap (F3):** The pointer snaps to end points, mid points, circle centres, intersections, quadrant points, perpendicular points and the nearest point of an object. In 3D it applies to body corners, edge midpoints and centres.
 - **Show grid (F7):** Shows a dot or line grid.
 - **Grid snap (F9):** The pointer snaps to the grid points.
-- **Ortho (F8):** Restricts lines to horizontal and vertical.
+- **Ortho (F8):** Restricts lines and cable ducts to horizontal and vertical, also in the 3D view.
 
 ### The input line
 
