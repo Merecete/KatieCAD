@@ -224,6 +224,35 @@ S.lage_setzen(liegt, satz, (r[1], r[2]), r[0])
 check(nah(liegt.anker, (49, 0, 0)) and nah(liegt.bbox3(), (49, -127, -450, 98, 0, 288)), f"liegende Leiste richtet sich auf {liegt.bbox3()}")
 check(S.schienen_satz([a, n1], nd.get) is None, "Klemme und NH-Leiste zusammen: keine Automatik")
 
+# ---- NH fuse strips on copper busbars (185 mm) -----------------------------------------
+from katiecad.model import montage as M
+def kupfer(abstand=185.0, **k_):
+    return M.sammelschienen_bauen(30, 10, 1000, 3, abstand, x=0, y=0, z=-200, **k_)      # L2 at z = 0, front y = -tiefe - 10
+def auf(x, z, elemente, name="NH1", kam=None):
+    kam = kam or vorn
+    sx, sy = kam.proj((x, vorn_y, z), 0, 0)[:2]
+    bb = S.block_gruppe(nd[name]).bbox3()
+    return S.reihen_ablage(elemente, kam, 0, 0, sx, sy, (bb[0], bb[3]), (bb[1], bb[4]), 5.0, nd.get, {})
+cu = kupfer()
+vorn_y = -M.TRAEGER_TIEFE - 10
+for kam in (vorn, schraeg):
+    for z in (0, 60, -140):
+        r = auf(101, z, [platte, cu], kam=kam)
+        check(r and r[3] and nah(r[0], (100, vorn_y, 0)) and nah(r[1] + r[2], (1, 0, 0, 0, 0, 1)), f"auf der Mitte von L2, vorn auf dem Kupfer {r}")
+check(nah(auf(480, 0, [cu])[0], (401, vorn_y, 0)), "ragt nicht über das Schienenende")
+k1 = stelle("NH00", 100, vorn_y)
+check(nah(auf(152, 20, [cu, k1])[0], (149, vorn_y, 0)), "neben der vorhandenen Leiste")
+r = auf(110, 20, [cu, k1])[0][0]
+check(r <= 1.01 or r >= 148.99, f"überlappt nicht {r}")
+check(nah(auf(101, 0, [kupfer(anzahl=2)])[0], (100, vorn_y - 10, 0)), "doppelte Schienen: vorn auf der vorderen")
+check(auf(101, 0, [kupfer(60.0)]) is None, "60-mm-System: passt nicht")
+check(auf(101, 0, [kupfer(senkrecht=True)]) is None, "senkrechte Schienen nicht")
+check(auf(101, 0, [cu], kam=hinten) is None, "Kupferschienen von hinten nicht")
+check(auf(101, 0, [cu, quader(-600, -402, -600, 1200, 2, 1200)]) is None, "nicht durch eine geschlossene Tür")
+gedreht = kupfer(); gedreht.drehen3((0, 0, 0), (0, 0, 1), 90)
+ax = S._kupfer_achse(gedreht)
+check(ax and nah(ax[1], (0, 1, 0)) and nah(ax[2], (1, 0, 0)) and nah(ax[0], (-vorn_y, -500, 0)), f"gedrehter Schienensatz {ax}")
+
 # undo step = to_dict() before the change: moving a merged body must not change it
 kn = Koerper3D("netz", netzdaten={"p": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], "k": [[0, 1]], "f": [[0, 1, 2]]})
 stand = Gruppe3D([kn], anker=(0, 0, 0)).to_dict()

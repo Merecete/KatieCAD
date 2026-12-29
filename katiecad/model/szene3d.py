@@ -8,6 +8,7 @@ and does the maths of the 3D manipulator (X/Y/Z arrows).
 
 import copy
 import math
+import re
 
 from katiecad.model.core import (Wand, Oeffnung, Decke, Treppe, Dach, Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D, Linie, Rechteck,
                                  Polylinie, Kreis, Bogen, Ellipse, ZUSAMMENGESETZT, bogen_punkte,
@@ -1198,6 +1199,7 @@ def _spanne(el, u):
 
 
 SCHIENE_TIEFE = 100.0    # mm: a rail this far behind the point hit still attracts blocks (ducts; not a cabinet door)
+KUPFER_ABSTAND = 185.0   # mm: pole distance of the busbars for NH fuse switch strips
 SCHIENE_PX = 25.0        # pixels: smallest catching distance of a rail
 
 
@@ -1213,13 +1215,13 @@ def schienen_hoehe(g):
     return b[1], b[4]
 
 
-def _schiene_nahe(elemente, schienen, kamera, cx, cy, sx, sy, breite, hoehe, treffer, h):
-    """Rail that attracts the block at the screen point -> (axis of the rail, position on it) or None:
+def _achse_nahe(achsen, kamera, cx, cy, sx, sy, breite, hoehe, treffer, h):
+    """Rail (axis as returned by _schiene_achse) that attracts the block at the screen point -> (axis of the rail, position on it) or None:
     the block would cover the centre line, or it is closer than SCHIENE_PX. `treffer` = point hit
     by the mouse (None: nothing), h = height above the plate in which the mouse is measured."""
     o, d = kamera.strahl(sx, sy, cx, cy)
     best = None
-    for achse in filter(None, map(_schiene_achse, schienen)):
+    for achse in achsen:
         a, u, n, lg = achse
         nd = G.v_dot(n, d)
         if nd > -0.05 or lg < breite[1] - breite[0]:              # seen from behind / too short
@@ -1239,16 +1241,17 @@ def _schiene_nahe(elemente, schienen, kamera, cx, cy, sx, sy, breite, hoehe, tre
 
 
 def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=None, fang_px=0.0,
-                 hoehe=None, h=HUT_HOEHE):
+                 hoehe=None, h=HUT_HOEHE, linie=None):
     """Where a 3D block is put down under the screen point (sx, sy).
     -> (point, u, v, on_rail, snap point or None) or None (nothing there: floor).
     On a body: on the face hit, upright. On a top-hat rail (or on a block that stands on one): on the
     centre line of the rail; with fang_px it snaps to the neighbouring blocks and the rail ends.
     breite = (x0, x1): extent of the block along its x axis. hoehe = schienen_hoehe(): with fang_px
-    a rail nearby attracts the block, too (h: height above the plate the mouse is measured in)."""
+    a rail nearby attracts the block, too (h: height above the plate the mouse is measured in).
+    linie = (axis, position on it): already decided (busbars), nothing is searched for."""
     k = ebene = p = None
     rand = []
-    r = flaeche_pick(elemente, kamera, cx, cy, sx, sy)
+    r = None if linie else flaeche_pick(elemente, kamera, cx, cy, sx, sy)
     if r is not None:
         q = G.strahl_auf_ebene(r[1], *kamera.strahl(sx, sy, cx, cy))
         if q is not None:
@@ -1257,9 +1260,9 @@ def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=Non
 
     schienen = [t for el in elemente if ist_3d(el) for t in el.koerper() if ist_hutschiene(t)]
     steht = []                                                # blocks that can stand on a rail
-    if schienen:
+    if schienen or linie:
         steht = [el for el in elemente if isinstance(el, Gruppe3D) and el.anker]
-    ziel = t = None
+    ziel, t = linie or (None, None)
     if k is None:
         pass
     elif any(t_ is k for t_ in schienen):
@@ -1268,8 +1271,8 @@ def block_ablage(elemente, kamera, cx, cy, sx, sy, breite=(0.0, 0.0), raster=Non
         g = next((el for el in steht if any(t_ is k for t_ in el.koerper())), None)
         ziel = next((s for s in map(_schiene_achse, schienen)
                      if g is not None and s and _auf_achse(g.anker, s)), None)
-    if hoehe and fang_px and schienen and (ziel is None or h != HUT_HOEHE):
-        nahe = _schiene_nahe(elemente, schienen, kamera, cx, cy, sx, sy, breite, hoehe, p, h)
+    if hoehe and fang_px and schienen and not linie and (ziel is None or h != HUT_HOEHE):
+        nahe = _achse_nahe(filter(None, map(_schiene_achse, schienen)), kamera, cx, cy, sx, sy, breite, hoehe, p, h)
         if nahe:
             ziel, t = nahe
     if ziel:
@@ -1422,6 +1425,63 @@ def _reihen_nachbarn(elemente, definition, merker):
         if merker[key]:
             out.append(merker[key])
     return out
+
+
+def _kupfer_achse(g):
+    """Busbar set with a pole distance of 185 mm, L1 on top -> axis like _schiene_achse: (start of the
+    centre line of L2 on the front of the copper, x axis, normal, length), else None."""
+    pkt = {}
+    for t in g.teile:
+        m = re.match(r"Sammelschiene (L[123])( \(|$)", getattr(t, "bez", "") or "")
+        if m:
+            pkt.setdefault(m.group(1), []).extend(p for nz in t.netze() for p in nz.punkte)
+    if len(pkt) < 3 or not g.anker:
+        return None
+    c1, c2, c3 = (tuple(sum(p[i] for p in pkt[n]) / len(pkt[n]) for i in range(3)) for n in ("L1", "L2", "L3"))
+    v = G.v_sub(c1, c2)
+    if abs(G.v_len(v) - KUPFER_ABSTAND) > 1.0 or G.v_len(G.v_sub(v, G.v_sub(c2, c3))) > 0.5:
+        return None
+    v = G.v_norm(v)
+    stange = next(t for t in g.teile if t.bez.startswith("Sammelschiene L2"))
+    kanten = [G.v_sub(nz.punkte[j], nz.punkte[i]) for nz in stange.netze() for i, j in nz.kanten]
+    u = G.v_norm(max(kanten, key=G.v_len))                    # run of the bars = longest edge
+    if abs(G.v_dot(u, v)) > 1e-3:
+        return None
+    n = G.v_cross(u, v)
+    if G.v_dot(G.v_sub(c2, g.anker), n) < 0:                  # the insertion point is at the rear
+        u, n = G.v_mul(u, -1.0), G.v_mul(n, -1.0)
+    if G.v_dot(_achsen_auf(n)[1], v) < 0.999:                 # vertical bars / L3 on top
+        return None
+    vorn = max(G.v_dot(p, n) for ps in pkt.values() for p in ps)
+    ts = [G.v_dot(G.v_sub(p, c2), u) for p in pkt["L2"]]
+    a = G.v_add(G.v_add(c2, G.v_mul(n, vorn - G.v_dot(c2, n))), G.v_mul(u, min(ts)))
+    return a, u, n, max(ts) - min(ts)
+
+
+def reihen_ablage(elemente, kamera, cx, cy, sx, sy, breite, hoehe, raster, definition, merker):
+    """Where a tall device (reihen_geraet) locks: on a busbar set under it (insertion point on the
+    centre line of L2, next to the devices already there) or flush beside another one. -> like
+    block_ablage or None. merker: dict kept while the mouse moves."""
+    schienen = []
+    for el in elemente:
+        if isinstance(el, Gruppe3D) and el.anker:
+            key = ("cu", id(el), tuple(el.anker))
+            if key not in merker:
+                merker[key] = _kupfer_achse(el)
+            if merker[key]:
+                schienen.append(merker[key])
+    if schienen:
+        treffer = None
+        _reihen_nachbarn(elemente, definition, merker)        # look through devices already there
+        geraete = {key[0] for key, w in merker.items() if w and key[0] != "cu"}
+        r = flaeche_pick([el for el in elemente if id(el) not in geraete], kamera, cx, cy, sx, sy)
+        if r is not None:
+            q = G.strahl_auf_ebene(r[1], *kamera.strahl(sx, sy, cx, cy))
+            treffer = G.ebene_punkt(r[1], q[0], q[1]) if q is not None else None
+        linie = _achse_nahe(schienen, kamera, cx, cy, sx, sy, breite, hoehe, treffer, 0.0)
+        if linie:
+            return block_ablage(elemente, kamera, cx, cy, sx, sy, breite, raster, 12.0, hoehe, linie=linie)
+    return nachbar_ablage(elemente, kamera, cx, cy, sx, sy, breite, hoehe, definition, merker)
 
 
 def nachbar_ablage(elemente, kamera, cx, cy, sx, sy, breite, hoehe, definition, merker):
