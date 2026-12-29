@@ -137,6 +137,63 @@ check(nah(c.anker, (10, 0, 0)), f"über einer Klemme: nächster freier Platz {c.
 c, _m = setzen(103, [h, a, b])
 check(nah(c.anker, (105, 0, 0)), f"frei auf der Schiene: Raster {c.anker}")
 
+# ---- a rail nearby attracts blocks ------------------------------------------------------
+hoch = S.schienen_hoehe(S.block_gruppe(d))
+check(hoch == (-30, 30), f"Klemme passt auf die Schiene {hoch}")
+def ablegen(x, z, elemente, breite=(0, 5), fang=12.0, hoehe=hoch, kam=None, h_=H.HOEHE):
+    kam = kam or vorn
+    sx, sy = kam.proj((x, 0, z), 0, 0)[:2]
+    return S.block_ablage(elemente, kam, 0, 0, sx, sy, breite, 5.0, fang, hoehe, h_)
+for z in (0, 25, 28, -25):
+    r = ablegen(100, z, [platte, h])
+    check(r[3] and nah(r[0], (100, 0, 0)), f"{z} mm neben der Mitte: rastet ein {r[0]}")
+check(not ablegen(100, 60, [platte, h])[3], "weit weg: steht auf der Platte")
+check(not ablegen(100, 25, [platte, h], fang=0.0)[3], "ohne Objektfang: nur genau auf der Schiene")
+check(ablegen(100, 25, [h])[3], "auch ohne Platte dahinter")
+check(ablegen(100, 25, [platte, h, quader(-300, -60, 20, 600, 60, 40)])[3], "Kabelkanal neben der Schiene stört nicht")
+tuer = quader(-300, -202, -300, 600, 2, 600)
+check(not ablegen(100, 25, [platte, h, tuer])[3], "durch eine geschlossene Tür hindurch nicht")
+r = ablegen(198, 25, [platte, h], fang=1e-6)
+check(nah(r[0], (195, 0, 0)), f"ragt nicht über das Schienenende {r[0]}")
+r = ablegen(3, 25, [platte, h, a, b])
+check(nah(r[0], (10, 0, 0)), f"neben den vorhandenen Klemmen {r[0]}")
+eng = S.block_gruppe(d); eng.drehen3((0, 0, 0), *G.drehung_aus_basis((1, 0, 0), (0, 0, 1))); eng.verschieben(103, 0, 0)
+r = ablegen(100, 25, [platte, h, eng], fang=1e-6)
+check(nah(r[0], (98, 0, 0)), f"kein Platz: schließt an statt zu überlappen {r[0]}")
+h2 = hutschiene((1.0, 0.0, 0.0)); h2.verschieben(0, 0, 50)
+check(nah(ablegen(100, 28, [platte, h, h2])[0], (100, 0, 50)), "die nähere von zwei Schienen")
+hinten = kamera(180, 0) if vorn.yaw == 0 else kamera(0, 0)
+check(not (ablegen(100, 25, [h], kam=hinten) or (0, 0, 0, False))[3], "von hinten nicht")
+taster = Gruppe3D([quader(-15, -15, -45, 30, 30, 55)], anker=(0, 0, 0))
+check(S.schienen_hoehe(taster) is None, "Taster für die Tür gehört nicht auf die Schiene")
+check(S.schienen_hoehe(Gruppe3D([H and hutschiene((1.0, 0.0, 0.0))], anker=(0, 0, 0))) is None, "eine Schiene auch nicht")
+
+# ---- moving blocks that are already in the drawing ------------------------------------
+achsen = (((1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, 1)), ((0, 0, -1), (1, 0, 0)), ((-1, 0, 0), (0, 0, 1)))
+for uv in achsen:
+    x = S.block_gruppe(d)
+    x.drehen3((0, 0, 0), *G.drehung_aus_basis(*uv)); x.verschieben(7, 8, 9)
+    lage = S.gruppen_achsen(x, d)
+    check(lage and nah(lage[0], uv[0]) and nah(lage[1], uv[1]), f"Lage erkannt {uv} {lage}")
+    satz = S.schienen_satz([x], {"Klemme": d}.get)
+    for ziel in achsen:
+        y = copy.deepcopy(x)
+        S.lage_setzen(y, satz, ziel, (50, 0, 0))
+        l2 = S.gruppen_achsen(y, d)
+        check(nah(y.anker, (50, 0, 0)) and nah(l2[0] + l2[1], ziel[0] + ziel[1]), f"umgesetzt {uv} -> {ziel} {l2}")
+x.skalieren(0, 0, 2)
+check(S.gruppen_achsen(x, d) is None and S.schienen_satz([x], {"Klemme": d}.get) is None, "veränderter Block: keine Automatik")
+check(S.schienen_satz([a], {}.get) is None and S.schienen_satz([h], {}.get) is None, "ohne Blockdefinition nicht")
+reihe = S.schienen_satz([a, b], {"Klemme": d}.get)
+check(nah(reihe["breite"], (0, 10)) and nah(reihe["anker"], (0, 0, 0)), f"Reihe aus zwei Klemmen {reihe}")
+
+# undo step = to_dict() before the change: moving a merged body must not change it
+kn = Koerper3D("netz", netzdaten={"p": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], "k": [[0, 1]], "f": [[0, 1, 2]]})
+stand = Gruppe3D([kn], anker=(0, 0, 0)).to_dict()
+vorher = json.dumps(stand)
+kn.verschieben(5, 5, 5); kn.drehen3((0, 0, 0), (1, 0, 0), 90)
+check(json.dumps(stand) == vorher, "Rückgängig-Stand bleibt beim Verschieben unverändert")
+
 iso = kamera(-45, 35.264)
 sx, sy = iso.proj((103, -7.5, 16), 0, 0)[:2]
 p, _u, _v, schiene, _m = S.block_ablage([platte, h], iso, 0, 0, sx, sy, (0, 5))

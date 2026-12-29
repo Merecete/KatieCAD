@@ -248,6 +248,7 @@ fk._fang_ebene = lambda e, eb, ausser=None: ((0, 0), "raster", ziel[0])
 fk._drag = {"art": "objekt", "x": 0, "y": 0, "bewegt": False, "einzeln": None, "ebene": eb, "start": (0.0, 0.0, 0.0),
             "angewandt": (0.0, 0.0, 0.0)}
 za = sc2.zentrum3()
+fk._schiene_ziehen = lambda d, e: False
 A.Ansicht3D.on_zug(fk, types.SimpleNamespace(x=2, y=1, state=0))
 check(fk._drag["bewegt"] is False and sc2.zentrum3() == za, "unter 4 px Bewegung: nichts verschoben")
 A.Ansicht3D.on_zug(fk, types.SimpleNamespace(x=60, y=40, state=0))
