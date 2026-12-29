@@ -3,6 +3,7 @@
 ## 1.2.7
 - Neu: **Zarte Füllung für Kabelkanäle:** Kanäle sind sehr hell (15 % Deckkraft) in ihrer eigenen Farbe gefüllt, in 2D, in der 3D-Ansicht, in Layout-Ansichtsfenstern und im PDF. Die Füllung folgt der Layer- bzw. Kanalfarbe; bei ausgeblendeten verdeckten Kanten verdecken davorliegende Körper sie richtig. Abschaltbar im Kanaldialog, auch vorhandene Kanäle werden gefüllt. In DXF/DWG wird die Füllung nicht geschrieben.
 - Korrektur: Vollflächen von Wänden und Kanälen ragen im Layout am Bildschirm nicht mehr über den Rand des Ansichtsfensters hinaus.
+- Korrektur: Im Kanaldialog heißt das Feld jetzt „Schraffur des Kanals“ statt „Schraffur der Wand“.
 
 ## 1.2.6
 - Änderung: **Ansichtswürfel mit zwei Ringen:** Statt der Drehpfeile umgeben jetzt ein waagerechter und ein senkrechter Ring den Würfel (dünn, gestrichelt, in der Signalfarbe des Farbschemas; auch die Flächenbeschriftung hat eine eigene Farbe). Der Würfel hat abgerundete Ecken, zeigt immer die tatsächliche Lage der Ansicht. Ein Klick auf eine Fläche richtet die Ansicht exakt darauf aus; **Rechtsklick** auf den Würfel öffnet ein Menü mit allen sechs Ansichten und den vier 45°-Ansichten; die **Kugeln** an den Ringen (oben, unten, links, rechts) springen exakt in die jeweilige Ansicht. Die Namen stehen wie aufgedruckt auf den Flächen (Strichschrift, mitgedreht und perspektivisch verkürzt). Durch Ziehen am Ring dreht bzw. kippt man die Ansicht stufenlos (der Ring folgt dem Zeiger), ein Klick dreht in Schritten. Gilt auch für die Würfel in 3D-Ansichtsfenstern im Layout.

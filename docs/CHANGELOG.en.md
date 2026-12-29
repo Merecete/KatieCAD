@@ -3,6 +3,7 @@
 ## 1.2.7
 - New: **Light fill for cable ducts:** ducts are filled very lightly (15 % opacity) in their own colour, in 2D, in the 3D view, in layout viewports and in the PDF. The fill follows the layer or duct colour; with hidden edges removed, bodies in front cover it correctly. It can be switched off in the duct dialog; existing ducts are filled too. The fill is not written to DXF/DWG.
 - Fix: solid fills of walls and ducts no longer reach beyond the edge of the viewport on the screen in the layout.
+- Fix: the field in the duct dialog is now called “Duct hatch” instead of “Wall hatch”.
 
 ## 1.2.6
 - Change: **View cube with two rings:** instead of the rotation arrows a horizontal and a vertical ring now surround the cube (thin, dashed, in the signal colour of the colour scheme; the face labels have a colour of their own too). The cube has rounded corners, always shows the actual orientation of the view. A click on a face aligns the view exactly to it; a **right click** on the cube opens a menu with all six views and the four 45° views; the **balls** on the rings (top, bottom, left, right) jump exactly to that view. The names are printed on the faces (stroke font, turned and foreshortened with the face). Dragging a ring turns or tilts the view smoothly (the ring follows the pointer), a click turns in steps. Also applies to the cubes of 3D viewports in the layout.

@@ -596,7 +596,7 @@ class KanalDialog(tk.Toplevel):
             ttk.Combobox(f, textvariable=self.ausr_var, state="readonly", width=34,
                          values=[tr("dlg.kanal.ausr." + a) for a in self.AUSR]
                          ).grid(row=2, column=1, sticky=tk.W, padx=8)
-        ttk.Label(f, text=tr("dlg.wand.schraffur")).grid(row=3, column=0, sticky=tk.W, pady=4)
+        ttk.Label(f, text=tr("dlg.kanal.schraffur")).grid(row=3, column=0, sticky=tk.W, pady=4)
         self.schr_var = tk.StringVar(value=tr("dlg.wand.schr." + (schraffur or "keine")))
         ttk.Combobox(f, textvariable=self.schr_var, state="readonly", width=34,
                      values=[tr("dlg.wand.schr." + (a or "keine")) for a in self.SCHR]

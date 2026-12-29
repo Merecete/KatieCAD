@@ -75,5 +75,5 @@ x = DxfSeite(100, 100)
 x.fuellung([[(0, 0), (10, 0), (10, 10)]], "#ff0000", 0.15)
 check(x.ops == [], "DXF: keine deckende Flaeche")
 for lang in ("de", "en", "es", "fr"):
-    check("dlg.kanal.fuellung" in i18n.TEXTE[lang], "i18n " + lang)
+    check(all(s in i18n.TEXTE[lang] for s in ("dlg.kanal.fuellung", "dlg.kanal.schraffur")), "i18n " + lang)
 print("test_kanal_fuellung - OK (%d Pruefungen)" % ok)
