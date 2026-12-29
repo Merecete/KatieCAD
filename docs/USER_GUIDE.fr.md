@@ -636,7 +636,7 @@ Avec les outils de dessin normaux, vous dessinez en 3D directement sur des faces
 Dans la barre *Armoire* et dans le menu **3D**, vous trouvez des composants prêts à l'emploi :
 
 - **Armoire électrique** (commande `CABINET`) : Cliquez sur la face sur laquelle elle doit se tenir. Dans la boîte de dialogue, vous choisissez une taille standard ou des dimensions libres et décidez si plaque de montage, paroi arrière, porte (avec poignée à gauche ou à droite), parois latérales et socle en font partie. La face avant est orientée vers l'avant. Avec un double-clic, vous modifiez l'armoire plus tard.
-- **Plaque de montage** (commande `MOUNTINGPLATE`) : Une plaque sans armoire. Taille dans la liste ou libre.
+- **Plaque de montage** (commande `MOUNTINGPLATE`) : Une plaque sans armoire. Taille dans la liste ou libre. Avec un double clic dans la vue 3D, vous la rouvrez plus tard et modifiez taille, épaisseur et position. Le bord gauche, le bord inférieur et la face arrière restent en place, les trous de fixation passent aux nouveaux angles, vos propres perçages sont conservés.
 - **Barre omnibus** (commande `BUSBAR`) : Un jeu de une à cinq barres plates en cuivre (L1, L2, L3, N, PE) avec profil, entraxe des pôles et tracé réglables.
 - **Rail DIN** (commande `DINRAIL`) : Cliquez sur le chemin de câbles supérieur et sur l'inférieur, et KatieCAD place le rail DIN centré entre eux.
 

@@ -636,7 +636,7 @@ Con las herramientas de dibujo normales dibujas en 3D directamente sobre caras: 
 En la barra *Armario* y en el menú **3D** encuentras componentes ya preparados:
 
 - **Armario eléctrico** (comando `CABINET`): Haz clic en la cara sobre la que debe estar. En el cuadro de diálogo eliges un tamaño estándar o medidas libres y decides si le pertenecen placa de montaje, pared trasera, puerta (con tirador a la izquierda o a la derecha), paredes laterales y zócalo. El frente apunta hacia delante. Con un doble clic cambias el armario más tarde.
-- **Placa de montaje** (comando `MOUNTINGPLATE`): Una placa sin armario. Tamaño de la lista o libre.
+- **Placa de montaje** (comando `MOUNTINGPLATE`): Una placa sin armario. Tamaño de la lista o libre. Con un doble clic en la vista 3D la abres de nuevo más tarde y cambias tamaño, grosor y posición. El borde izquierdo, el borde inferior y la cara trasera quedan en su sitio, los agujeros de fijación pasan a las nuevas esquinas y tus propios taladros se conservan.
 - **Barra colectora** (comando `BUSBAR`): Un juego de una a cinco barras planas de cobre (L1, L2, L3, N, PE) con perfil, distancia entre polos y trayecto ajustables.
 - **Carril DIN** (comando `DINRAIL`): Haz clic en la canaleta superior y en la inferior y KatieCAD coloca el carril DIN centrado entre ellas.
 

@@ -636,7 +636,7 @@ Mit den normalen Zeichenwerkzeugen zeichnest du in 3D direkt auf Flächen: Fahre
 In der Leiste *Schaltschrank* und im Menü **3D** findest du fertige Bauteile:
 
 - **Schaltschrank** (Befehl `SCHRANK`): Klicke die Fläche an, auf der er stehen soll. Im Dialog wählst du eine Standardgröße oder freie Maße und legst fest, ob Montageplatte, Rückwand, Tür (mit Griff links oder rechts), Seitenwände und Sockel dazugehören. Die Vorderseite zeigt nach vorn. Mit einem Doppelklick änderst du den Schrank später.
-- **Montageplatte** (Befehl `MONTAGEPLATTE`): Eine Platte ohne Schrank. Größe aus der Liste oder frei.
+- **Montageplatte** (Befehl `MONTAGEPLATTE`): Eine Platte ohne Schrank. Größe aus der Liste oder frei. Mit einem Doppelklick in der 3D-Ansicht öffnest du sie später wieder und änderst Größe, Dicke und Position. Linke Kante, Unterkante und Rückseite bleiben dabei stehen, die Befestigungslöcher wandern in die neuen Ecken, eigene Bohrungen bleiben.
 - **Sammelschiene** (Befehl `SAMMELSCHIENE`): Ein Satz aus ein bis fünf Flachkupfer-Schienen (L1, L2, L3, N, PE) mit einstellbarem Profil, Polabstand und Verlauf.
 - **Hutschiene** (Befehl `HUTSCHIENE`): Klicke den oberen und den unteren Kabelkanal an, und KatieCAD setzt die Hutschiene mittig dazwischen.
 

@@ -190,9 +190,10 @@ class _BlockDialog(tk.Toplevel):
 class MontageplatteDialog(_BlockDialog):
     """Mounting plate without cabinet: standard size or free dimensions."""
     TITEL = "d3.neu.montageplatte"
+    TITEL_BEARBEITEN = "d3.platte.bearbeiten"
 
-    def __init__(self, parent, faktor, einheit, ort):
-        super().__init__(parent, faktor, einheit, ort)
+    def __init__(self, parent, faktor, einheit, ort, werte=None):
+        super().__init__(parent, faktor, einheit, ort, werte)
         frei = tr("d3.schrank.frei")
         self._namen = [frei] + [MON.platte_name(p) for p in MON.PLATTEN]
         self.auswahl = self.liste(tr("d3.schrank.auswahl"), self._namen, self._namen[1],
@@ -204,7 +205,20 @@ class MontageplatteDialog(_BlockDialog):
         self.hinweis(tr("d3.einf.fest"))
         self.ort_felder()
         self.abschluss()
-        self._gewaehlt()
+        if werte:
+            self._vorbelegen(*werte)
+        else:
+            self._gewaehlt()
+
+    def _vorbelegen(self, par, pos):
+        """Edit mode: fill all fields with the values of the existing plate."""
+        i = next((i for i, p in enumerate(MON.PLATTEN)
+                  if abs(p[0] - par["breite"]) < 0.01 and abs(p[1] - par["hoehe"]) < 0.01), -1)
+        self.auswahl.set(self._namen[i + 1])
+        for k in ("breite", "hoehe", "dicke"):
+            self._setze(k, par[k])
+        for k, v in zip(("x", "y", "z"), pos):
+            self._setze(k, v)
 
     def _gewaehlt(self):
         i = self._namen.index(self.auswahl.get())
@@ -2799,6 +2813,8 @@ class Ansicht3D(tk.Frame):
             self.schrank_bearbeiten(el)
         elif MON.sammelschiene_params(el) is not None:
             self.schiene_bearbeiten(el)
+        elif MON.platte_params(el) is not None:
+            self.platte_bearbeiten(el)
         elif S.parameter(el):
             self.massdialog()
         else:
@@ -3745,6 +3761,23 @@ class Ansicht3D(tk.Frame):
         self.app.redraw()
         self.zeichne()
         self.info_var.set(tr("d3.msg.schiene_geaendert"))
+        return True
+
+    def platte_bearbeiten(self, g):
+        """Change an existing stand-alone mounting plate (size, thickness, position): same dialog as
+        when inserting, preset with the current values. -> True if changed."""
+        dlg = MontageplatteDialog(self.app.root, self.app._einh_faktor(), self.app.einheit.get(),
+                                  (0.0, 0.0), werte=MON.platte_params(g))
+        self.app.root.wait_window(dlg)
+        if not dlg.result:
+            return False
+        neu, weg = MON.platte_aendern(g, *dlg.result)
+        self.app._snapshot()
+        self.app.elemente[self.app.elemente.index(g)] = neu
+        self.app.auswahl = [neu]
+        self.app.redraw()
+        self.zeichne()
+        self.info_var.set(tr("d3.msg.platte_geaendert") + (" " + tr("d3.msg.platte_bohrungen_weg", n=weg) if weg else ""))
         return True
 
     def _ctx_eigenschaften(self):

@@ -636,7 +636,7 @@ With the normal drawing tools you draw directly on faces in 3D: Move the mouse o
 In the *Control cabinet* bar and in the **3D** menu you find ready-made components:
 
 - **Control cabinet** (command `CABINET`): Click the face on which it is to stand. In the dialog you choose a standard size or free dimensions and decide whether mounting plate, rear wall, door (with handle left or right), side walls and plinth belong to it. The front points forward. With a double click you change the cabinet later.
-- **Mounting plate** (command `MOUNTINGPLATE`): A plate without a cabinet. Size from the list or free.
+- **Mounting plate** (command `MOUNTINGPLATE`): A plate without a cabinet. Size from the list or free. With a double click in the 3D view you open it again later and change size, thickness and position. The left edge, the lower edge and the rear stay in place, the fixing holes move to the new corners, your own bores stay.
 - **Busbar** (command `BUSBAR`): A set of one to five flat copper bars (L1, L2, L3, N, PE) with adjustable profile, pole spacing and direction.
 - **DIN rail** (command `DINRAIL`): Click the upper and the lower cable duct, and KatieCAD places the DIN rail centred between them.
 

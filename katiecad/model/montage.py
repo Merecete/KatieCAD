@@ -5,11 +5,13 @@ schrank.schrank_bauen. The point (x, y, z) given to the builders is the INSERTIO
 block: BOTTOM, at the very BACK (mounting side), CENTRED across the width of the block.
 No brand names: sizes are the usual flat copper profiles (width x thickness) and the usual
 pole pitches of busbar systems (60, 100 and 185 mm) used for fuse switch disconnectors."""
+import copy
 import math
 import re
 
-from katiecad.model.core import Gruppe3D, quader
-from katiecad.model.schrank import SCHRAENKE, PLATTE_DICKE, platte_bohren
+from katiecad.model import geom3d as G
+from katiecad.model.core import Gruppe3D, Koerper3D, kreis_profil, quader
+from katiecad.model.schrank import SCHRAENKE, PLATTE_DICKE, platte_bohren, platte_loecher
 
 # mounting plate sizes (width, height) = the plates that belong to the standard cabinets
 PLATTEN = tuple(sorted({(s[3], s[4]) for s in SCHRAENKE}))
@@ -45,6 +47,107 @@ def montageplatte_bauen(breite, hoehe, x=0.0, y=0.0, z=0.0, dicke=PLATTE_DICKE):
     k.bez = "Montageplatte"
     platte_bohren(k, x - breite / 2.0, y - dicke, z, breite, hoehe)       # fixing holes in all corners
     return Gruppe3D([k], name=f"Montageplatte {breite:g}x{hoehe:g}", anker=(x, y, z))
+
+
+_PLATTE_NAME = re.compile(r"Montageplatte [\d.]+x[\d.]+$")
+
+
+def _platte_koerper(el):
+    """The plate body of a stand-alone mounting plate (3D block with this one part, or the body
+    itself after dissolving the block) or None."""
+    if isinstance(el, Gruppe3D):
+        el = el.teile[0] if len(el.teile) == 1 else None
+    if (isinstance(el, Koerper3D) and el.bez == "Montageplatte" and el.art == "prisma"
+            and len(el.profil) == 4 and not el.rund and abs(el.hoehe) > 1e-9):
+        return el
+    return None
+
+
+def _platte_rahmen(k):
+    """(rear lower left corner, width axis, height axis, axis towards the front, width, height,
+    thickness) of the plate body in world coordinates - also if the plate was turned."""
+    def welt(p, z):
+        return G.ebene_punkt(k.ebene, p[0], p[1], z) if k.ebene else (p[0], p[1], z)
+    unten, oben = min(k.z0, k.z0 + k.hoehe), max(k.z0, k.z0 + k.hoehe)
+    vorn, rechts, hinten = welt(k.profil[0], unten), welt(k.profil[2], unten), welt(k.profil[3], unten)
+    b, d, h = G.v_sub(rechts, hinten), G.v_sub(vorn, hinten), G.v_sub(welt(k.profil[3], oben), hinten)
+    if min(G.v_len(b), G.v_len(d), G.v_len(h)) < 1e-9 or abs(G.v_dot(b, d)) > 1e-6 * G.v_len(b) * G.v_len(d):
+        return None
+    return (hinten, G.v_norm(b), G.v_norm(h), G.v_norm(d), G.v_len(b), G.v_len(h), G.v_len(d))
+
+
+def platte_params(el):
+    """Size and place of an existing stand-alone mounting plate -> ({"breite", "hoehe", "dicke"},
+    insertion point) as in the dialog, or None if `el` is no such plate."""
+    k = _platte_koerper(el)
+    r = _platte_rahmen(k) if k is not None else None
+    if r is None:
+        return None
+    ecke, u, _v, _n, b, h, d = r
+    return {"breite": b, "hoehe": h, "dicke": d}, G.v_add(ecke, G.v_mul(u, b / 2.0))
+
+
+def platte_aendern(el, par, pos):
+    """Changed copy of a mounting plate -> (new element, number of dropped bores). The rear, the
+    lower edge and the left edge stay where they are; a coordinate of the insertion point that was
+    changed in the dialog applies. The fixing holes move to the new corners, own bores and cut-outs
+    stay (those completely outside the new plate are dropped)."""
+    alt, alt_pos = platte_params(el)
+    b, h, d = (alt[s] if abs(par[s] - alt[s]) < 0.01 else float(par[s]) for s in ("breite", "hoehe", "dicke"))
+    neu = copy.deepcopy(el)
+    k = _platte_koerper(neu)
+    ecke, u, v, n, b0, h0, d0 = _platte_rahmen(k)
+    # the dialog rounds to 3 decimals, hence the tolerance
+    ziel = tuple(pos[i] if abs(pos[i] - alt_pos[i]) >= 0.01 else alt_pos[i] + u[i] * (b - b0) / 2.0 for i in range(3))
+    delta = G.v_sub(G.v_sub(ziel, G.v_mul(u, b / 2.0)), ecke)
+    k.verschieben(*delta)
+    ecke = G.v_add(ecke, delta)
+    vorn = G.v_add(ecke, G.v_mul(n, d0))                       # old front face
+
+    def lokal(p):
+        w = G.v_sub(p, vorn)
+        return G.v_dot(w, u), G.v_dot(w, v), G.v_dot(w, n)
+    alt_loecher = platte_loecher(b0, h0)
+    behalten, weg, gebohrt = [], 0, False
+    for a in k.ausschnitte:
+        e = a["ebene"]
+        pts = [lokal(G.ebene_punkt(e, x, y)) for x, y in a["profil"]]
+        x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+        y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+        flach = max(abs(p[2] - pts[0][2]) for p in pts) < 1e-6         # parallel to the front face
+        if (a["rund"] and a["tiefe"] is None and flach
+                and any(math.hypot((x0 + x1) / 2.0 - lx, (y0 + y1) / 2.0 - ly) < 0.05 and abs((x1 - x0) / 2.0 - r) < 0.05
+                        for lx, ly, r in alt_loecher)):
+            gebohrt = True                                     # fixing hole: drilled again below
+            continue
+        if flach and (x1 <= 0 or x0 >= b or y1 <= 0 or y0 >= h):
+            weg += 1
+            continue
+        if flach and abs(pts[0][2]) < 1e-6:                    # starts at the front face
+            a["ebene"] = tuple(G.v_add(e[:3], G.v_mul(n, d - d0))) + tuple(e[3:])
+        behalten.append(a)
+    k.ausschnitte = behalten
+    # new outline: seen from the rear lower left corner (profile point 3)
+    q = k.profil[3]
+    ub = [(k.profil[2][i] - q[i]) / b0 for i in (0, 1)]
+    ud = [(k.profil[0][i] - q[i]) / d0 for i in (0, 1)]
+    k.profil = [(q[0] + ub[0] * x + ud[0] * y, q[1] + ub[1] * x + ud[1] * y)
+                for x, y in ((0.0, d), (b, d), (b, 0.0), (0.0, 0.0))]
+    if k.hoehe < 0:                                            # keep the lower edge
+        k.z0, k.hoehe = k.z0 + k.hoehe, -k.hoehe
+    k.hoehe = h
+    k.glatt = None
+    if gebohrt:
+        o, x = G.v_add(ecke, G.v_mul(n, d)), u
+        if G.v_dot(G.v_cross(u, v), n) < 0:                    # mirrored plate: count from the right
+            o, x = G.v_add(o, G.v_mul(u, b)), G.v_mul(u, -1.0)
+        for lx, ly, r in platte_loecher(b, h):
+            k.ausschnitt_hinzufuegen(tuple(o) + tuple(x) + tuple(v), kreis_profil(lx, ly, r, 24), None, True)
+    if isinstance(neu, Gruppe3D):
+        neu.anker = tuple(ziel)
+        if _PLATTE_NAME.match(neu.name or ""):
+            neu.name = f"Montageplatte {round(b, 3):g}x{round(h, 3):g}"
+    return neu, weg
 
 
 def traeger_positionen(laenge):

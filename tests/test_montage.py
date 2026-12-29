@@ -485,4 +485,59 @@ _p = dict(_par); _p["tiefe"] = 400
 _g4 = _SC.schrank_aus_params(_p, (_pos[0], _pos[1] - 100, _pos[2]), alt=_sg)
 check(_sp(_g4) == _sp(_sg) and max(x.bbox3()[4] for x in _g4.teile) == max(x.bbox3()[4] for x in _sg.teile),
       "Schrank tiefer (Vorderseite nach vorn): Platte und Rückseite bleiben")
+# --- edit a stand-alone mounting plate ---------------------------------------------------------
+from katiecad.model import geom3d as _G
+from katiecad.model.schrank import platte_loecher as _pl_l
+from katiecad.model.core import kreis_profil as _kp
+def _nah(a, b): return all(abs(x - y) < 1e-6 for x, y in zip(a, b))
+def _aend(g, **kw):
+    par, pos = M.platte_params(g)
+    pos = [kw.pop(s, v) for s, v in zip("xyz", pos)]
+    par.update(kw)
+    return M.platte_aendern(g, par, pos)
+g = M.montageplatte_bauen(500, 800, 1000, 20, 30)
+g.layer = "MP"
+par, pos = M.platte_params(g)
+check(_nah((par["breite"], par["hoehe"], par["dicke"]), (500, 800, 3)) and _nah(pos, (1000, 20, 30)), "Platte: Werte auslesen")
+n, weg = _aend(g, breite=700.0, hoehe=900.0, dicke=5.0)
+check(_nah(n.bbox3(), (750, 15, 30, 1450, 20, 930)) and weg == 0, f"Platte größer: links, unten, hinten fest {n.bbox3()}")
+check(n.name == "Montageplatte 700x900" and n.layer == "MP" and _nah(n.anker, (1100, 20, 30)), "Name, Layer, Einfügepunkt")
+check(_nah(g.bbox3(), (750, 17, 30, 1250, 20, 830)), "Original unverändert (Rückgängig)")
+soll = M.montageplatte_bauen(700, 900, 1100, 20, 30, 5)
+def _mitten(k):
+    return sorted(tuple(round(sum(c) / len(a["profil"]), 4) for c in zip(*[_G.ebene_punkt(a["ebene"], *p) for p in a["profil"]]))
+                  for a in k.ausschnitte)
+check(_mitten(n.teile[0]) == _mitten(soll.teile[0]) and len(n.teile[0].ausschnitte) == len(_pl_l(700, 900)), "Befestigungslöcher in den neuen Ecken")
+n2, _w = _aend(g, breite=700.0, x=1000.0 + 50)
+check(_nah(n2.bbox3(), (700, 17, 30, 1400, 20, 830)), "geänderte X-Position gilt für die Mitte")
+n2, _w = _aend(g, z=130.0)
+check(_nah(n2.bbox3(), (750, 17, 130, 1250, 20, 930)) and _mitten(n2.teile[0])[0][2] - _mitten(g.teile[0])[0][2] == 100, "nur verschieben: Löcher wandern mit")
+# own bores: stay in place, dropped only outside
+k = g.teile[0]
+_e = (750.0, 17.0, 30.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+k.ausschnitt_hinzufuegen(_e, _kp(200, 300, 11, 24), None, True)
+k.ausschnitt_hinzufuegen(_e, _kp(450, 300, 11, 24), None, True)
+n, weg = _aend(g, breite=300.0, dicke=5.0)
+eig = [m for m in _mitten(n.teile[0]) if m[0] == 950.0]
+check(weg == 1 and eig == [(950.0, 15.0, 330.0)], f"eigene Bohrung bleibt, die außerhalb entfällt {weg} {eig}")
+check(M.platte_params(n) is not None and len(n.netze()) == 2 + len(_pl_l(300, 800)), "wieder bearbeitbar")
+# turned, moved, saved, dissolved
+for dreh in (lambda q: q.drehen(0, 0, 90), lambda q: q.drehen3((0, 0, 0), (1, 0, 0), 90), lambda q: q.drehen3((5, 0, 0), (0, 0, 1), 30),
+             lambda q: q.spiegeln(0, 0, 0, 1)):
+    g = M.montageplatte_bauen(500, 800, 1000, 20, 30)
+    dreh(g)
+    d_ = g.to_dict(); d_.pop("typ")
+    g = Gruppe3D(**d_)
+    r0 = M._platte_rahmen(g.teile[0])
+    n, weg = _aend(g, breite=600.0, hoehe=700.0)
+    r1 = M._platte_rahmen(n.teile[0])
+    check(all(_nah(a, b) for a, b in zip(r0[:4], r1[:4])) and _nah(r1[4:], (600, 700, 3)) and weg == 0, "gedrehte Platte: Lage bleibt")
+    check(all(-1e-6 < _G.v_dot(_G.v_sub(m, r1[0]), r1[1]) < 600 and abs(_G.v_dot(_G.v_sub(m, r1[0]), r1[3]) - 3) < 1e-3
+              for m in _mitten(n.teile[0])) and len(n.teile[0].ausschnitte) == len(_pl_l(600, 700)), "gedrehte Platte: Löcher auf der Vorderseite")
+    check(_nah(M.platte_params(n)[1], n.anker), "Einfügepunkt passt")
+g = M.montageplatte_bauen(500, 800)
+check(M.platte_params(_aend(g.teile[0], breite=400.0)[0])[0]["breite"] == 400, "aufgelöster Block: Körper bearbeitbar")
+check(M.platte_params(M.sammelschienen_bauen(30, 10, 600)) is None and M.platte_params(core.quader(0, 0, 9, 9, 0, 9)) is None, "andere Körper: keine Platte")
+for _l in ("de", "en", "es", "fr"):
+    check(all(s in I.TEXTE[_l] for s in ("d3.platte.bearbeiten", "d3.msg.platte_geaendert", "d3.msg.platte_bohrungen_weg")), "i18n " + _l)
 print(f"test_montage: {ok} Pruefungen OK")
