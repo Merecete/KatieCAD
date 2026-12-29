@@ -6088,7 +6088,8 @@ class Koerper3D(Element):
     def _netzdaten_abbilden(self, f):
         """Applies f(x, y, z) -> (x, y, z) to all points of a merged body."""
         if self.netzdaten:
-            self.netzdaten["p"] = [list(f(*p)) for p in self.netzdaten["p"]]
+            # a new dict: undo steps share the old one (to_dict)
+            self.netzdaten = dict(self.netzdaten, p=[list(f(*p)) for p in self.netzdaten["p"]])
         self._netz_cache = None
 
     def netz(self):
