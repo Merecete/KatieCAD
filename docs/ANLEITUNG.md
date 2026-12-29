@@ -626,6 +626,7 @@ Mit den normalen Zeichenwerkzeugen zeichnest du in 3D direkt auf Flächen: Fahre
 - **Drehen um Achse…** (Befehl `3DDREHEN`) und **Kanten abrunden…** (Befehl `3DABRUNDEN`) stehen im Menü **3D**.
 - **Strecken, Verschieben und Kopieren** funktionieren auch in 3D. Verschieben und Kopieren fragen Basispunkt und Zielpunkt ab, beide rasten am Objektfang an Ecken, Kantenmitten und Zentren ein.
 - **3D-Block:** Mehrere Körper markieren und **3D › 3D-Block bilden** wählen. Der Block wird als Einheit gewählt und verschoben. *3D-Block auflösen* trennt ihn wieder.
+- **3D-Block aus dem Blockbrowser:** Ein Block, der nur aus 3D-Körpern besteht, wird als 3D-Block eingefügt. In der 3D-Ansicht richtet er sich an der Fläche unter dem Mauszeiger aus. Auf einer Hutschiene sitzt er mittig und rastet an benachbarten Blöcken ein (Objektfang `F3`).
 - **3D-Körper verschmelzen:** Vereinigt mindestens zwei Körper zu einem. Danach lassen sich die Teile nicht mehr einzeln bearbeiten (Strg+Z stellt sie wieder her).
 - **3D-Bemaßung:** Zwei Punkte anklicken (Körperecken rasten ein), dann die Lage der Maßlinie.
 - **Verdeckte Kanten ausblenden:** Der Knopf in der 3D-Leiste zeigt die Körper wie ein massives Modell.

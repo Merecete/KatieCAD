@@ -1,6 +1,9 @@
 # Changes
 
 ## 1.2.7
+- New: **3D blocks in the block browser:** blocks made of 3D bodies only (e.g. terminal blocks) are inserted as a real 3D block and keep the colours of their parts. In the 3D view the block hangs on the mouse and aligns itself with the face under the pointer; on a DIN rail it sits centred and snaps to neighbouring blocks and the end of the rail. Test: `tests/test_block3d.py`.
+- Fix: blocks with 2D and 3D content now show their bodies in the 3D view, in 3D viewports and in the PDF; when exploded, 3D bodies stay in place (they used to end up unrotated at the origin).
+- Fix: **Rotated XREF with 3D content:** the 3D content now turns in the same direction as the 2D content (it used to turn the opposite way).
 - New: **Translucent hatch for cable ducts:** in addition to none, diagonal, cross hatch and solid fill the duct dialog offers *Translucent*. It fills the duct very lightly (15 % opacity) in the colour of the layer, in 2D, in the 3D view, in layout viewports and in the PDF; with hidden edges removed, bodies in front cover it correctly. Existing 3D ducts: right click › *Cable duct: translucent hatch*. It is not written to DXF/DWG.
 - Fix: solid fills of walls and ducts no longer reach beyond the edge of the viewport on the screen in the layout.
 - Fix: the field in the duct dialog is now called “Duct hatch” instead of “Wall hatch”.

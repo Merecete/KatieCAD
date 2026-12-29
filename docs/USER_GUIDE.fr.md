@@ -626,6 +626,7 @@ Avec les outils de dessin normaux, vous dessinez en 3D directement sur des faces
 - **Pivoter autour d'un axe…** (commande `3DROTATE`) et **Arrondir les arêtes…** (commande `3DFILLET`) se trouvent dans le menu **3D**.
 - **Étirer, déplacer et copier** fonctionnent aussi en 3D. Déplacer et copier demandent point de base et point cible ; les deux s'accrochent avec l'accrochage aux objets aux coins, milieux d'arêtes et centres.
 - **Bloc 3D :** Sélectionnez plusieurs corps et choisissez **3D › Créer un bloc 3D**. Le bloc est sélectionné et déplacé comme une unité. *Décomposer le bloc 3D* le sépare de nouveau.
+- **Bloc 3D depuis le navigateur de blocs :** Un bloc composé uniquement de corps 3D est inséré comme bloc 3D. Dans la vue 3D, il s'aligne sur la face sous le pointeur. Sur un rail DIN, il est centré et s'accroche aux blocs voisins (accrochage aux objets `F3`).
 - **Fusionner les corps 3D :** Réunit au moins deux corps en un seul. Ensuite, les parties ne peuvent plus être modifiées séparément (Ctrl+Z les rétablit).
 - **Cotation 3D :** Cliquez sur deux points (les coins du corps s'accrochent), puis sur la position de la ligne de cote.
 - **Masquer les arêtes cachées :** Le bouton de la barre 3D montre les corps comme un modèle plein.

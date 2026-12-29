@@ -162,6 +162,10 @@ check(not any(sorted((round(q[0], 3), round(q[1], 3)) for q in z[0][:4]) == sort
 x3.winkel = 90; x3._c3 = None
 b2 = x3.welt3d()[0].bbox3()
 check(abs((b2[3] - b2[0]) - (b0[4] - b0[1])) < 1e-3, "3D: Drehung um Z")
+soll = [x3._welt_pts(x, y) for x in (b0[0], b0[3]) for y in (b0[1], b0[4])]
+check(abs(b2[0] - min(p[0] for p in soll)) < 1e-3 and abs(b2[1] - min(p[1] for p in soll)) < 1e-3
+      and abs(b2[3] - max(p[0] for p in soll)) < 1e-3 and abs(b2[4] - max(p[1] for p in soll)) < 1e-3,
+      "3D: dreht in dieselbe Richtung wie der 2D-Inhalt")
 x3.winkel = 0; x3.skalierung = 2.0; x3._c3 = None
 b3 = x3.welt3d()[0].bbox3()
 check(abs((b3[3] - b3[0]) - 2 * (b0[3] - b0[0])) < 1e-3 and abs(b3[5] - 2 * b0[5]) < 1e-3, "3D: Massstab")
