@@ -2377,7 +2377,8 @@ def kanal_kette_schrank(punkte, breite, geschlossen=False, vorhandene=()):
                 t = (q[0] - p1[0]) * u[0] + (q[1] - p1[1]) * u[1]
                 sq = (q[0] - p1[0]) * nx + (q[1] - p1[1]) * ny
                 sr = (r[0] - p1[0]) * nx + (r[1] - p1[1]) * ny
-                if not (0.0 <= t <= laenge and abs(sq) < w / 2.0 - 1e-6) or abs(sr - sq) < 1e-9:
+                ueber = breite / 2.0 - 1e-6              # beside the end, but the bodies would overlap
+                if not (-ueber <= t <= laenge + ueber and abs(sq) < w / 2.0 - 1e-6) or abs(sr - sq) < 1e-9:
                     continue
                 ziel = (w / 2.0 if sr > sq else -w / 2.0)
                 lam = (ziel - sq) / (sr - sq)
@@ -2385,6 +2386,56 @@ def kanal_kette_schrank(punkte, breite, geschlossen=False, vorhandene=()):
                     seg[si][ende] = (q[0] + (r[0] - q[0]) * lam, q[1] + (r[1] - q[1]) * lam)
                     break
     return [(tuple(a), tuple(b)) for a, b in seg]
+
+
+def kanal_fang(p1, p2, breite, maus, von=None, rand=0.0):
+    """Snap point on the centre line of a straight duct p1-p2 while another duct is drawn from
+    `von` to the mouse (mouse on the duct, `rand` = margin around it) -> (x, y, kind) or None.
+    Near an end: the middle of that end - or, if the new piece would only just miss it, the point
+    of the centre line straight ahead, so that the piece stays at a right angle. Elsewhere: the
+    middle of the duct or the point straight ahead (T junction)."""
+    lg = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+    if lg < 1e-9:
+        return None
+    ux, uy = _kn_einheit(p2[0] - p1[0], p2[1] - p1[1])
+    h = breite / 2.0
+
+    def lok(p):
+        dx, dy = p[0] - p1[0], p[1] - p1[1]
+        return dx * ux + dy * uy, -dx * uy + dy * ux
+
+    def welt(t):
+        return p1[0] + ux * t, p1[1] + uy * t
+    t, s = lok(maus)
+    if abs(s) > h + rand or not -rand <= t <= lg + rand:
+        return None
+    lot = None
+    if von is not None:
+        tv, sv = lok(von)
+        if abs(sv) > h:                                  # not drawn along the duct itself
+            lot = tv
+    ende = 0.0 if t <= lg / 2.0 else lg
+    if abs(t - ende) <= min(h + rand, lg / 2.0):
+        if lot is not None and abs(lot - ende) < h:
+            return welt(lot) + ("mittelpunkt",)
+        return welt(ende) + ("mittelpunkt",)
+    if lot is not None and h <= lot <= lg - h and abs(t - lot) <= max(h, rand):
+        return welt(lot) + ("lot",)
+    if abs(t - lg / 2.0) <= rand:
+        return welt(lg / 2.0) + ("mittelpunkt",)
+    return None
+
+
+def kanal_schluss(punkte, breite, pt):
+    """Does the point `pt` close the duct chain `punkte`? It lies on the line of the first piece,
+    less than half a duct width away from its start -> True (the start moves to `pt`)."""
+    if len(punkte) < 3:
+        return False
+    a, b = punkte[0], punkte[1]
+    ux, uy = _kn_einheit(b[0] - a[0], b[1] - a[1])
+    dx, dy = pt[0] - a[0], pt[1] - a[1]
+    return (abs(dx * uy - dy * ux) < 1e-6 and abs(dx * ux + dy * uy) < breite / 2.0
+            and math.hypot(pt[0] - punkte[-1][0], pt[1] - punkte[-1][1]) > breite / 2.0)
 
 
 def _kn_schnitt(p, d, q, e):

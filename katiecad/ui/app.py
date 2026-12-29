@@ -82,7 +82,7 @@ from katiecad.model.core import (
     BEFEHLE, PdfSeite, ist_dunkel,
     E_DEVICES, E_LINES, E_CABLE, E_CLAMPS, E_PIN, ELEKTRO_LAYER, FTEXT_LAYER,
     Layer, Layout, Element, Linie, Kreis, Bogen, Rechteck, Polylinie, Text,
-    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, KANAL_STIPPLE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
+    Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_kette_schrank, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, KANAL_STIPPLE, kanal_formstueck, kanal_aus_koerper, kanal_fang, kanal_schluss, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
     wand_verknuepfen, wand_in_linien, wand_verbinden, wand_schliessen,
     Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, LogoFeld, konturen_aus_elementen, bereich_an_punkt,
     AttributDefinition, Leitung, Verbindungspunkt, Querverweis,
@@ -4099,12 +4099,55 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             return None
         tol = 12.0 / self._ctx_skala()
         liste = self._ctx_liste()
+        if self.aktives_werkzeug.get() in ("kanal", "kanal_sk") and self.osnap_modi["mittelpunkt"].get():
+            r = self._kanal_snap(liste, x, y, tol, ref)
+            if r is not None:
+                return r
         if self.aktuelle_polylinie and self.aktives_werkzeug.get() in ("polylinie", "spline", "wand", "raum", "decke", "dach", "kanal", "kanal_sk"):
             liste = list(liste) + [Polylinie(list(self.aktuelle_polylinie))]
         res = self._finde_snap_in_liste(liste, x, y, tol, ref)
         if res is None and self._ctx()[0] == "layout":
             res = self._snap_viewports(x, y)             # model content seen through the viewports
         return res
+
+    def _kanal_snap(self, liste, x, y, tol, ref):
+        """Drawing a cable duct: snap to the centre line of the duct under the mouse (existing ducts
+        and the start of the chain being drawn, see kanal_fang). Points of other objects near the
+        mouse win. -> (x, y, kind) or None."""
+        zug = self.aktuelle_polylinie
+        von = zug[-1] if zug else None
+        kand = []
+        if len(zug) >= 3:                                # close the chain
+            st = self._kanal_stuecke(zug)[0].punkte
+            r = kanal_fang(st[0], st[1], self._kanal_breite, (x, y), von, tol)
+            if r is not None and math.hypot(r[0] - st[0][0], r[1] - st[0][1]) < self._kanal_breite / 2.0:
+                a, b = zug[0], zug[1]                    # on the clicked line (it may be an edge)
+                ux, uy = b[0] - a[0], b[1] - a[1]
+                l2 = ux * ux + uy * uy or 1.0
+                t = ((von[0] - a[0]) * ux + (von[1] - a[1]) * uy) / l2
+                pt = (a[0] + ux * t, a[1] + uy * t)
+                kand.append((pt if kanal_schluss(zug, self._kanal_breite, pt) else a) + ("mittelpunkt",))
+        if self._kanal_ausrichtung == "mitte":
+            for el in liste:
+                if not (isinstance(el, Kabelkanal) and el.art == "gerade" and len(el.punkte) >= 2):
+                    continue
+                l = self.layers.get(el.layer)
+                if (l and not l.sichtbar) or _etage_aus(self, el):
+                    continue
+                r = kanal_fang(el.punkte[0], el.punkte[1], el.breite, (x, y), von, tol)
+                if r is not None and (r[2] != "lot" or self.osnap_modi["lot"].get()):
+                    kand.append(r)
+        if not kand:
+            return None
+        andere = self._finde_snap_in_liste([el for el in liste if not isinstance(el, Kabelkanal)], x, y, tol, ref)
+        if andere is not None and andere[2] not in ("naechster", "lot"):
+            return andere
+        return min(kand, key=lambda k: math.hypot(k[0] - x, k[1] - y))
+
+    def _kanal_schliesst(self, pt):
+        """The point closes the duct chain being drawn (snapped to its start)."""
+        return bool(self.osnap.get() and self.osnap_modi["mittelpunkt"].get()
+                    and kanal_schluss(self.aktuelle_polylinie, self._kanal_breite, pt))
 
     def _vp_fang_kandidaten(self, ohne_tueren=False):
         """Snap candidates (3D point, kind) of the whole model; cached until the next redraw."""
@@ -5123,6 +5166,10 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
                 schluss_tol = 12.0 / self.view["zoom"] if werkzeug in ("raum", "decke", "dach") else 1e-9
                 if (len(self.aktuelle_polylinie) >= 3
                         and math.hypot(pt[0] - p0[0], pt[1] - p0[1]) < schluss_tol):
+                    self._polylinie_abschliessen(geschlossen=True)
+                    return
+                if werkzeug in ("kanal", "kanal_sk") and self._kanal_schliesst(pt):
+                    self.aktuelle_polylinie[0] = pt      # start moves along its own line: flush corner
                     self._polylinie_abschliessen(geschlossen=True)
                     return
                 if math.hypot(pt[0] - lp[0], pt[1] - lp[1]) < 1e-9:
@@ -9981,8 +10028,9 @@ class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansic
             label((a[0] + pt[0]) / 2, (a[1] + pt[1]) / 2,
                   f"{math.hypot(pt[0] - a[0], pt[1] - a[1]) / einh:.2f} {unit}")
         elif w in ("kanal", "kanal_sk") and self.aktuelle_polylinie:
-            pts = list(self.aktuelle_polylinie) + [pt]
-            for st in self._kanal_stuecke(pts):
+            zu = self._kanal_schliesst(pt)               # preview of the closed frame
+            pts = [pt] + list(self.aktuelle_polylinie[1:]) if zu else list(self.aktuelle_polylinie) + [pt]
+            for st in self._kanal_stuecke(pts, zu):
                 zeige(st)
             a = self.aktuelle_polylinie[-1]
             label((a[0] + pt[0]) / 2, (a[1] + pt[1]) / 2,

@@ -52,6 +52,25 @@ check(abs(st[0][1][0] - 970) < 1e-6 and st[0][0] == (300.0, -300.0), "Schrank: E
 st2 = core.kanal_kette_schrank([(300, -300), (900, -300)], 60, False, [((1000, 0), (1000, -600), 60)])
 check(st2[0][1] == (900.0, -300.0), "Schrank: Ende ausserhalb eines Kanals bleibt")
 
+# object snap while drawing: centre line of the other duct
+KF_ = core.kanal_fang
+A, B = (100.0, 100.0), (700.0, 100.0)
+check(KF_(A, B, 60, (110, 125)) == (100.0, 100.0, "mittelpunkt"), "Fang: Mitte des Endes")
+check(KF_(A, B, 60, (695, 80)) == (700.0, 100.0, "mittelpunkt"), "Fang: anderes Ende")
+check(KF_(A, B, 60, (110, 125), von=(110, 560)) == (110.0, 100.0, "mittelpunkt"), "Fang: letztes Stueck bleibt gerade")
+check(KF_(A, B, 60, (110, 125), von=(300, 560)) == (100.0, 100.0, "mittelpunkt"), "Fang: schraeg kommend -> Mitte des Endes")
+check(KF_(A, B, 60, (110, 100), von=(-400, 100)) == (100.0, 100.0, "mittelpunkt"), "Fang: in Verlaengerung stumpf an das Ende")
+check(KF_(A, B, 60, (310, 120), von=(300, 560)) == (300.0, 100.0, "lot"), "Fang: T-Abzweig im Lot")
+check(KF_(A, B, 60, (405, 110), rand=12) == (400.0, 100.0, "mittelpunkt"), "Fang: Kanalmitte")
+check(KF_(A, B, 60, (110, 200), rand=12) is None and KF_(A, B, 60, (250, 100)) is None, "Fang: daneben nichts")
+zug = [(100, 100), (640, 100), (640, 560), (110, 560)]
+check(core.kanal_schluss(zug, 60, (110, 100)) and not core.kanal_schluss(zug, 60, (110, 130))
+      and not core.kanal_schluss(zug, 60, (140, 100)) and not core.kanal_schluss(zug[:2], 60, (110, 100)), "Kette schliessen")
+rahmen = core.kanal_kette_schrank([(110, 100)] + zug[1:], 60, True)
+check(len(rahmen) == 4 and rahmen[0] == ((80.0, 100.0), (670.0, 100.0)) and rahmen[3] == ((110.0, 530.0), (110.0, 130.0)), "geschlossener Rahmen buendig")
+neben = core.kanal_kette_schrank([(90, 560), (90, 100)], 60, False, [(A, B, 60)])
+check(neben[0][1] == (90.0, 130.0), "knapp neben dem Ende: keine Ueberlappung")
+
 # alignment: line = left / right edge of the duct
 vl = core.kanal_versatz([(0, 0), (1000, 0), (1000, 1000)], "links", 60)
 vr = core.kanal_versatz([(0, 0), (1000, 0), (1000, 1000)], "rechts", 60)
